@@ -49,7 +49,8 @@ lobby:
   heading: "<heading>Lobby</heading>"
   location: "<neutral><label>Lobby:</label> {place}"
   new-accounts: "<neutral><label>New accounts:</label> {place}"
-  at: "at {location}"
+  # {teleport} is the command, after /characters, that takes you there
+  at: "at {location} <click:run_command:'/characters {teleport}'>teleport</click>"
   same: "<hint>the lobby</hint>"
   unset: "<hint>not set, players stay where they are</hint>"
   # A line per class: where its mannequin of the selection screen stands
@@ -63,6 +64,7 @@ lobby:
     location: "<positive>The lobby is removed."
     new-accounts: "<positive>The lobby of new accounts is removed; new accounts go to the lobby."
     mannequin: "<positive>The mannequin of {class} is removed."
+  not-set: "<negative>That place is not set. <hint><accent>/characters lobby</accent> shows those that are.</hint>"
   failed: "<negative>lobby.yml could not be saved, so the lobby did not change: {error}"
 
 # The selection screen in the lobby: the text above each mannequin; {class} is its class, {level} the experience

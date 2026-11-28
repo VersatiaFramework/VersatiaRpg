@@ -97,8 +97,9 @@ the files of the plugin that adds it.
 | `/characters start` | the same | operators | shows what new characters start with |
 | `/characters start <location\|inventory\|effects> set [class]` | the same | operators | sets that part from you, for every class or one class |
 | `/characters start <location\|inventory\|effects> clear [class]` | the same | operators | removes that part, so that every class's (or vanilla's) applies |
-| `/characters lobby` | the same | operators | shows the lobby and the lobby of new accounts |
+| `/characters lobby` | the same | operators | shows the lobby and the lobby of new accounts, each with a click teleporting there |
 | `/characters lobby <set\|clear> [new-accounts]` | the same | operators | sets a place of the lobby where you stand, or removes it |
+| `/characters lobby tp [new-accounts]` | the same | operators | teleports you to a place of the lobby |
 | `/characters skin refresh <player>` | the same | operators | puts the player's skin on again and says which look and rank they wear |
 | `/stats` | `versatia.stats.command.stats` | everyone | shows your stats and what each source gives them |
 | `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |

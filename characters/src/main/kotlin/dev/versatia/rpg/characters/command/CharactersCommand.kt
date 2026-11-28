@@ -86,6 +86,10 @@ internal object CharactersCommand {
                     subcommand(LobbyPlace.NEW_ACCOUNTS.id) { anyExecutor { sender, _ -> lobbyEditor.clear(sender, LobbyPlace.NEW_ACCOUNTS) } }
                     anyExecutor { sender, _ -> lobbyEditor.clear(sender, LobbyPlace.LOBBY) }
                 }
+                subcommand("tp") {
+                    subcommand(LobbyPlace.NEW_ACCOUNTS.id) { playerExecutor { player, _ -> lobbyEditor.teleport(player, LobbyPlace.NEW_ACCOUNTS) } }
+                    playerExecutor { player, _ -> lobbyEditor.teleport(player, LobbyPlace.LOBBY) }
+                }
                 subcommand("mannequin") {
                     subcommand("set") {
                         stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
@@ -94,6 +98,10 @@ internal object CharactersCommand {
                     subcommand("clear") {
                         stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
                         anyExecutor { sender, args -> lobbyEditor.clearMannequin(sender, args["class"] as String) }
+                    }
+                    subcommand("tp") {
+                        stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
+                        playerExecutor { player, args -> lobbyEditor.teleportToMannequin(player, args["class"] as String) }
                     }
                 }
                 anyExecutor { sender, _ -> lobbyEditor.show(sender) }

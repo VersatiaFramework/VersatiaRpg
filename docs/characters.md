@@ -110,11 +110,11 @@ in the lobby; should the save fail, they play it on where they left it and read 
 A player who plays no character joins in the lobby, if `lobby.yml` has a place for them: `new-accounts`
 for a player without characters, `location` for any other, and `location` for both when `new-accounts`
 is not set. Without a place, they join where vanilla puts them. `/characters lobby set [new-accounts]`
-writes a place from where the admin stands, `/characters lobby clear [new-accounts]` removes it, and
-`/versatia reload characters` reads a hand edit.
+writes a place from where the admin stands, `/characters lobby clear [new-accounts]` removes it, `/characters lobby tp [new-accounts]` (a click of
+`/characters lobby`) teleports there, and `/versatia reload characters` reads a hand edit.
 
 The selection screen: where `lobby.yml` places a mannequin per class (`mannequins`, written by
-`/characters lobby mannequin set|clear <class>`), each player in the lobby sees a mannequin of each of
+`/characters lobby mannequin set|clear <class>`, `tp <class>` teleporting there), each player in the lobby sees a mannequin of each of
 their slots, theirs alone (entities visible to them only, never saved with the world). A character's
 mannequin wears its look and its armour and off hand, with `selection.character` above it (class,
 level, play time); a free slot's wears the skin of `free-slots` in `skins.yml`, with `selection.free`.
