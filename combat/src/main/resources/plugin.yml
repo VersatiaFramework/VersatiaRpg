@@ -1,0 +1,10 @@
+name: VersatiaRpg-Combat
+version: '${version}'
+main: dev.versatia.rpg.combat.CombatPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Combat mode for players, started by a hit and kept by every further one, with its own pace of health and food regeneration.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore

@@ -1,0 +1,16 @@
+name: VersatiaRpg-Skills
+version: '${version}'
+main: dev.versatia.rpg.skills.SkillsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: A skill bar on the hotbar for the skills any plugin adds with @Skill, each always on its slot.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+  - VersatiaModule-Database
+# Optional: with VersatiaRpg-Combat, a skill's hit starts combat mode as any hit does, and out-of-combat: sneak asks
+# for Shift out of it; with VersatiaRpg-Characters, the skills and the bar belong to the character played
+softdepend:
+  - VersatiaRpg-Combat
+  - VersatiaRpg-Characters

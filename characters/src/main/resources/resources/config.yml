@@ -1,0 +1,12 @@
+# The classes of the server, by id, in the order players see them: each class is one character slot per player.
+# A class id is lower-case letters, digits, _ and -; the name players read is in messages/characters.yml (class.<id>).
+# A class removed here keeps its characters, which nobody can play until it is back.
+classes: [warrior, mage, archer]
+
+# Whether a player who left playing a character plays it on when they join; false puts the character away as they join
+# and sends them to the lobby with nothing, to choose a character again
+resume-last-character: true
+
+# Where a new character starts, what it carries and its effects, for every class and per class: starts.yml
+# The skin of each class, by rank: skins.yml
+# Where players who play no character are sent: lobby.yml

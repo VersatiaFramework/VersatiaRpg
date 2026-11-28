@@ -1,0 +1,168 @@
+# VersatiaRpg-Characters
+
+Every player has a character slot per class of `config.yml`. A slot is free until the player first plays
+that class; from then on it holds the character, until an admin deletes it. Each character has its own
+vanilla state, and the player plays one at a time.
+
+## What a character keeps
+
+| Data | Each character its own | Shared by the player's characters |
+|---|---|---|
+| place, respawn point (bed or anchor) | ✓ | |
+| inventory with armour and off hand, ender chest | ✓ | |
+| health, food, saturation, exhaustion, potion effects | ✓ | |
+| experience bar (level, progress, total) | ✓ | |
+| game mode, advancements, statistics, recipes | | ✓ |
+
+A plugin that gives the experience bar another meaning, such as RPG levels, keeps it right; the bar
+already belongs to the character.
+
+## Playing a character
+
+`/character play <class>`, or `Characters.play(player, classId)` from code:
+
+1. A free slot first fires `CharacterCreateEvent`, which another plugin may deny.
+2. `CharacterSelectEvent`, which another plugin may deny too.
+3. The state of the character left is captured and saved, with the new character and the mark of the
+   one played, in one transaction.
+4. Once that is saved, the player gets the target's state: the one it was left with, or, for a new
+   character, its start ([The start](#the-start)). The first character of a player starts the same
+   way: nothing the player carried before comes along.
+5. The events of [events.md](events.md) follow.
+
+While the change is being saved, the player cannot pick up, drop or move items, so that what was
+captured stays theirs.
+
+## The start
+
+A new character starts with full health and food, an empty ender chest, at experience level 1, and
+with what `starts.yml` gives its class:
+
+```yaml title="plugins/VersatiaRpg-Characters/starts.yml"
+every-class:
+  location:
+    ==: org.bukkit.Location
+    world_key: minecraft:overworld
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    pitch: 0.0
+    yaw: 0.0
+classes:
+  mage:
+    effects:
+    - ==: PotionEffect
+      effect: minecraft:speed
+      duration: 600
+      amplifier: 0
+      ambient: false
+      has-particles: true
+      has-icon: true
+```
+
+The file holds locations, items and effects as Bukkit writes them; items go by slot under `inventory`.
+
+| Part | Without it anywhere |
+|---|---|
+| `location`, where it starts | the spawn of the first world |
+| `inventory`, the items by slot (0-35, armour 36-39, off hand 40) | nothing |
+| `effects`, potion effects | none |
+
+Each part comes from the class's own start, else from `every-class`, else from the column above; a part
+replaces the one below it whole, so a class's inventory is its whole inventory. `/characters start
+<part> set [class]` writes a part from the admin (where they stand, what they carry, the effects they
+have), for every class without a class, and `/characters start <part> clear [class]` removes it;
+`/versatia reload characters` reads a hand edit.
+
+## Skins
+
+A player wears the skin of their look: the look named after the class of the character they play, or
+`none` while they play none, unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
+look, a server's own variant of a class). `skins.yml` gives each look a skin per rank, the texture value
+and signature mineskin.org makes of a PNG file:
+
+```yaml
+ranks:
+  noble: group.noble
+  premium: group.premium
+looks:
+  warrior:
+    default: {value: "ewogICJ0aW1l...", signature: "QDBxAm9v..."}
+    noble: {value: "ewogICJ0aW1l...", signature: "kR3fT0aX..."}
+```
+
+A player holds the first rank whose permission they are given (`isPermissionSet` and `hasPermission`,
+so an op holds none for being op), or `default`; a rank without a skin of its own wears `default`'s.
+A look without a skin for the player wears their own skin, which the plugin keeps from before its first
+change. Paper sends a new skin as a respawn of the player, so a skin goes on a tick after a join, and
+nothing is sent when the skin stays the same. It goes on when a character becomes the one a player
+plays, after a deletion, at every start and reload of the plugin, and on `Characters.refreshSkin` and
+`/characters skin refresh <player>`, which also says which look and rank the player wears. A rank
+change shows at the next of these; the plugin follows no permission plugin.
+
+## Joining and the lobby
+
+With `resume-last-character: true`, the default, in `config.yml`, a player who left playing a character
+plays it on when they join, and `CharacterSelectedEvent` fires. With `false`, the character is put away
+as they join, its state saved in the database as at a switch, and they play no character, with nothing,
+in the lobby; should the save fail, they play it on where they left it and read `resume.failed`.
+
+A player who plays no character joins in the lobby, if `lobby.yml` has a place for them: `new-accounts`
+for a player without characters, `location` for any other, and `location` for both when `new-accounts`
+is not set. Without a place, they join where vanilla puts them. `/characters lobby set [new-accounts]`
+writes a place from where the admin stands, `/characters lobby clear [new-accounts]` removes it, and
+`/versatia reload characters` reads a hand edit.
+
+The selection screen: where `lobby.yml` places a mannequin per class (`mannequins`, written by
+`/characters lobby mannequin set|clear <class>`), each player in the lobby sees a mannequin of each of
+their slots, theirs alone (entities visible to them only, never saved with the world). A character's
+mannequin wears its look and its armour and off hand, with `selection.character` above it (class,
+level, play time); a free slot's wears the skin of `free-slots` in `skins.yml`, with `selection.free`.
+`CharacterSlotShowEvent` lets a plugin change the look and the text, or hide a slot; on
+`Characters.refreshSkin` and `/characters skin refresh <player>` the player's mannequins take the skins
+and texts it gives then, in place. A click, left or right, plays the character as `/character play`
+does; players in the lobby are hidden from each other until they play a character. While anyone is in
+the lobby, the chunks of the mannequins' places stay loaded.
+
+## Where the state lives
+
+Every character's state is in the database, and so is which character each player plays (the column
+`playing`): the player file is never read for it, so a player may join any server of a network sharing
+the database. The state of the character a player plays goes into the store every minute, which the
+database's autosave writes (`stores.autosave`, 5 minutes by default), when they leave, when the plugin
+stops and at every switch; at a join it is given back from the database. Plugins and tools that change
+a player in the vanilla way, an inventory editor or a trade, need nothing for characters: what they
+change is captured with the rest. A crash loses what changed since the last write; a crash during a
+switch leaves the database with the switch done, which the next join applies, and nothing is doubled.
+A player who quits while dead is saved as vanilla's respawn would leave them, so that their loot never
+drops twice.
+
+## Data
+
+One table, `characters` under the plugin's prefix (`characters_` by default), one row per character:
+the id, the player's UUID, the class, the times, the play time, its state and whether its player
+plays it. Items are stored
+as `ItemStack.serializeItemsAsBytes` writes them, which Paper upgrades when the game version changes.
+A player's characters are loaded before they join; when the database cannot be read, the login is
+refused, so nobody plays on missing data. Another plugin keeping data per character keys it by
+`character.id` in its own tables and deletes it on `CharacterDeletedEvent`.
+
+## Corner cases
+
+- **A class removed from `classes`** keeps its characters; `/character` lists them as unavailable and
+  nobody can play them until the class is back. A class without a name in the messages (`class.<id>`)
+  fails the start or the reload, naming it.
+- **A character deleted while its player plays it** ends at once: the player goes, with nothing, to the
+  lobby, else to the location of every class, and plays no character. Deleted while they are offline,
+  the same happens when they join.
+- **A world removed** since a character was left sends the character to its class's start location
+  when it is played again.
+- **A start for a class `config.yml` does not list** fails the start or the reload, naming it: remove
+  it or add the class.
+- **Combat mode**: with VersatiaRpg-Combat on the server, a player in combat mode cannot change or
+  create a character; `CharacterSelectEvent` comes denied with `play.in-combat` and the time left.
+- **The player quits during a switch**: the state of the character left is saved; they come back
+  playing it, and the switch did not happen.
+- **No character played**: a player who never created one plays as on any server, in the lobby of
+  new accounts if there is one; the plugin changes nothing else about them. What they carry then is replaced when they create their first character, so on a
+  server that installs the plugin late, players lose what they had before choosing a character.

@@ -1,0 +1,314 @@
+# Events
+
+Every event the plugins of VersatiaRpg fire, all on the server thread. An event fired before something
+happens is named in the present and may be denied; one fired after it is named in the past and only
+informs.
+
+## VersatiaRpg-Characters
+
+Package `dev.versatia.rpg.characters.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`CharacterCreateEvent`](#charactercreateevent) | before a character is created in a free slot | deny it, with a reason the player reads |
+| [`CharacterSelectEvent`](#characterselectevent) | before a player starts playing a character | deny it, with a reason the player reads |
+| [`CharacterCreatedEvent`](#charactercreatedevent) | after a character was created | hand out a starter kit |
+| [`CharacterSelectedEvent`](#characterselectedevent) | after a player started playing a character, at a join too | apply its own data of that character |
+| [`CharacterDeselectedEvent`](#characterdeselectedevent) | after a player stopped playing a character without leaving | put away its own data of that character |
+| [`CharacterDeletedEvent`](#characterdeletedevent) | after an admin deleted a character | delete its own data of that character |
+| [`CharacterSkinChangeEvent`](#characterskinchangeevent) | before a player takes the skin of their look | name another look, or cancel it to keep the skin they have |
+| [`LobbyEnteredEvent`](#lobbyenteredevent) | after a player came to play no character, at a join too | give what a player in the lobby has |
+| [`CharacterSlotShowEvent`](#characterslotshowevent) | before a player in the lobby is shown the mannequin of a slot | name another look, change its text, or cancel it to hide the slot |
+
+Playing a character that does not exist yet fires, in this order: `CharacterCreateEvent`,
+`CharacterSelectEvent`, then, once the change is saved, `CharacterDeselectedEvent` for the character
+left (if any), `CharacterCreatedEvent` and `CharacterSelectedEvent`. Switching to an existing
+character fires the same without the two creation events. Leaving the server fires none: a plugin
+reads `characters[player]` (the injected `Characters`) in its own `PlayerQuitEvent` handler, which runs
+before the session ends.
+
+### Listening
+
+A plugin listening to these events compiles against the plugin
+(`compileOnly("dev.versatia:VersatiaRpg-Characters:<version>")`) and names it in `plugin.yml`: under
+`depend` when it needs it, under `softdepend` when it runs without it too. A Versatia plugin of the
+second kind marks the listener `@ConditionalOnPlugin("VersatiaRpg-Characters")`.
+
+A deniable event takes a whole sentence from the denying plugin's messages; one cancelled without
+a reason shows the plugin's own sentence, `play.create-denied` or `play.select-denied` of its messages.
+
+```kotlin
+class CharacterRules(private val combat: CombatTags, private val messages: Messages) : Listener {
+    @EventHandler
+    fun onSelect(event: CharacterSelectEvent) {
+        if (combat.isTagged(event.player)) event.deny(messages["combat.no-switch"].get())
+    }
+}
+```
+
+### CharacterCreateEvent
+
+Before `player` gets a character of the class `classId` in its free slot, as the first step of
+playing it. Denied, nothing is created and the player reads the reason.
+
+| Property | |
+|---|---|
+| `player` | who would play it |
+| `classId` | the class, as `classes` of config.yml names it |
+
+### CharacterSelectEvent
+
+Before `player` starts playing `target` instead of `current`. Denied, nothing changes and the player
+reads the reason. A `target` that `CharacterCreateEvent` has just allowed is not saved yet.
+
+| Property | |
+|---|---|
+| `player` | who switches |
+| `current` | the character played now, null while they play none |
+| `target` | the character to play |
+
+### CharacterCreatedEvent
+
+After `character` was created for `player`, who plays it by then; `CharacterSelectedEvent` follows.
+A plugin gives a starter kit of its own here: by then the character has the start of its class from
+`starts.yml` ([characters.md](characters.md#the-start)), at experience level 1.
+
+| Property | |
+|---|---|
+| `player` | who plays it |
+| `character` | the new character |
+
+### CharacterSelectedEvent
+
+After `character` became the one `player` plays: they joined the server playing it, or switched to it.
+A plugin that keeps data of its own per character applies it here. A listener may raise the player's
+maximum health, a class's bonus: the character's health follows, full for a new character.
+
+| Property | |
+|---|---|
+| `player` | who plays it |
+| `character` | the character |
+
+### CharacterDeselectedEvent
+
+After `player` stopped playing `character` without leaving the server, its state put away; another
+character follows. A plugin that keeps data of its own per character puts it away here.
+
+| Property | |
+|---|---|
+| `player` | who played it |
+| `character` | the character left, its play time counting the session that ended |
+
+### CharacterDeletedEvent
+
+After an admin deleted `character`, whose player may be offline. A plugin that keeps data of its own
+per character deletes it here, by `character.id`.
+
+| Property | |
+|---|---|
+| `character` | the deleted character; `character.account` is its player's UUID |
+
+### CharacterSkinChangeEvent
+
+Before `player` takes the skin of `look`, a look of `skins.yml`: the class of `character`, or `none`
+while they play no character. It fires when a character becomes the one a player plays, a tick after a
+player joins, at every start and reload of the plugin, and on `Characters.refreshSkin` and
+`/characters skin refresh`. A listener may set `look` to another look, one per season for example; a
+look `skins.yml` lacks leaves the player their own skin, and the console names it once. Cancelled, the
+player keeps the skin they have.
+
+| Property | |
+|---|---|
+| `player` | who takes the skin |
+| `character` | the character they play, null while they play none |
+| `look` | the look whose skin they take, which a listener may change |
+
+### LobbyEnteredEvent
+
+After `player` came to play no character: they joined without one, their character was put away as
+they joined (`resume-last-character: false`) or deleted. They stand in the lobby if `lobby.yml` has one
+for them, at the selection screen if it places mannequins; `CharacterSelectedEvent` tells when they
+leave it. A plugin gives here what a player in the lobby has: music, an item, a scoreboard.
+
+| Property | |
+|---|---|
+| `player` | who plays no character now |
+
+### CharacterSlotShowEvent
+
+Before `player`, in the lobby, is shown the mannequin of their slot of `classId`: when they come to the
+lobby, at every reload of the plugin, and again on `Characters.refreshSkin` and `/characters skin
+refresh`, after which the mannequin takes the look and text the event gives then. A listener may set
+`look` to another look (one per gender of the server's own, say), change `text`, or cancel the event,
+which shows no mannequin for that slot (a class not open to this player).
+
+| Property | |
+|---|---|
+| `player` | who sees the mannequin, they alone |
+| `classId` | the slot's class |
+| `character` | the character in the slot, null for a free slot |
+| `look` | the look whose skin the mannequin wears, of `looks` or, for a free slot, of `free-slots` |
+| `text` | the text above the mannequin, `selection.character` or `selection.free` of the messages |
+
+## VersatiaRpg-Stats
+
+Package `dev.versatia.rpg.stats.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`StatsChangedEvent`](#statschangedevent) | after a part changed an entity's stats | follow each stat changed, with its old and new value |
+
+### StatsChangedEvent
+
+After a source's part, given or removed, changed stats of `entity`, and after a reload of `stats.yml`
+changed the values of its stats on a player online or an entity with parts. A vanilla attribute
+changed by anything else, such as vanilla's own equipment, fires none.
+
+| Property | |
+|---|---|
+| `entity` | the living entity, a player or a mob |
+| `changes` | each stat changed, with its `old` and `new` value |
+
+## VersatiaRpg-Items
+
+Package `dev.versatia.rpg.items.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`ItemCreateEvent`](#itemcreateevent) | while new items of a type are made, before anyone gets them | write values of its own into the item's data, such as a tier rolled for it |
+| [`ItemStatsEvent`](#itemstatsevent) | whenever the stats of an item are read, for what it gives and for its lore | change what the item gives from its data |
+
+### ItemCreateEvent
+
+While `item`, new items of `type`, is made by `items.create` or `/items give`, before its look is given
+and before anyone gets it.
+
+| Property | |
+|---|---|
+| `item` | the new stack, to write values of the listener's own into its data |
+| `type` | its type of `items.yml` |
+
+### ItemStatsEvent
+
+Whenever the stats of `item` are read: for the part `items` of VersatiaRpg-Stats and for the lore, so
+both show the same numbers. While VersatiaModule-ItemViews renders a lore for a player, it fires on
+the thread of their connection, as an asynchronous event: a listener reads only the item and the
+event.
+
+| Property | |
+|---|---|
+| `item` | a copy of the item, to read its data |
+| `type` | its type of `items.yml` |
+| `stats` | what the item gives, starting as its type's; the listener changes it |
+
+## VersatiaRpg-Combat
+
+Package `dev.versatia.rpg.combat.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`CombatStartEvent`](#combatstartevent) | before a player enters combat mode | cancel it |
+| [`CombatStartedEvent`](#combatstartedevent) | after a player entered combat mode | follow it |
+| [`CombatEndedEvent`](#combatendedevent) | after a player left combat mode | follow it, by its cause |
+
+A hit that only resets the timer of combat mode fires none of them.
+
+### CombatStartEvent
+
+Before `player` enters combat mode. Cancelled, the player stays out of combat mode; the hit itself is not
+affected, so a plugin that protects players cancels the hit (`EntityDamageByEntityEvent`) instead.
+
+| Property | |
+|---|---|
+| `player` | who would enter combat mode |
+| `opponent` | the other side of the hit, null when a plugin called `Combat.enter` |
+
+### CombatStartedEvent
+
+After `player` entered combat mode.
+
+| Property | |
+|---|---|
+| `player` | who is in combat mode |
+| `opponent` | the other side of the hit, null when a plugin called `Combat.enter` |
+
+### CombatEndedEvent
+
+After `player` left combat mode.
+
+| Property | |
+|---|---|
+| `player` | who left combat mode |
+| `cause` | `EXPIRED` (no hit for `duration`), `DEATH`, `QUIT`, or `ENDED` (`Combat.leave`, or the plugin stopping) |
+
+## VersatiaRpg-Skills
+
+Package `dev.versatia.rpg.skills.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`SkillUseEvent`](#skilluseevent) | before a player uses a skill that is ready | deny it, with a reason the player reads; set the level it is used at; change the cooldown it starts |
+| [`SkillUsedEvent`](#skillusedevent) | after a player used a skill | play a sound, count it for a quest |
+| [`SkillGrantedEvent`](#skillgrantedevent) | after a player learned a skill | tell them where it is |
+| [`SkillRevokedEvent`](#skillrevokedevent) | after a player forgot a skill | follow it |
+| [`SkillIconShowEvent`](#skilliconshowevent) | before a skill's icon shows on a player's bar | add lines below its lore, such as a proficiency of the server's own |
+
+A deniable event takes a whole sentence from the denying plugin's messages; one cancelled without a
+reason shows VersatiaRpg-Skills' own sentence, `use-denied` of `messages/skills.yml`. With
+VersatiaRpg-Characters, the player's skills are those of the character they play.
+
+### SkillUseEvent
+
+Before `player` uses the skill `id`, which they know and which is ready: they picked its slot, or a
+plugin called `Skills.use`. A skill still cooling down fires none; the
+player reads `cooling-down` instead. Denied, the skill is not used and no cooldown starts.
+
+| Property | |
+|---|---|
+| `player` | who uses it |
+| `id` | the skill |
+| `level` | the level it is used at, 1 unless a listener sets another, such as one growing with the player's level; the skill reads it as `use.level` |
+| `cooldown` | the cooldown this use starts, the skill's own unless a listener changes it |
+
+### SkillUsedEvent
+
+After `player` used the skill `id`; its cooldown has started.
+
+| Property | |
+|---|---|
+| `player` | who used it |
+| `id` | the skill |
+| `level` | the level it was used at |
+
+### SkillGrantedEvent
+
+After `player` learned the skill `id` through `Skills.grant`; its icon is on the bar.
+
+| Property | |
+|---|---|
+| `player` | who learned it |
+| `id` | the skill |
+| `place` | its place on the bar, 0 being the first (slot 1), null when every place was taken |
+
+### SkillRevokedEvent
+
+After `player` forgot the skill `id` through `Skills.revoke`; its place is free, or taken by a skill
+that had none.
+
+| Property | |
+|---|---|
+| `player` | who forgot it |
+| `id` | the skill |
+
+### SkillIconShowEvent
+
+Before the icon of the skill `id` shows on the bar of `player`, whenever VersatiaRpg-Skills makes it:
+when it first shows, when its cooldown starts or ends, at a reload of VersatiaRpg-Skills and after
+`Skills.refresh(player)`, which a plugin calls once what it adds has changed. The count of a cooling
+icon going down fires none. A line takes the look of the style `skillLore` wherever it sets none.
+
+| Property | |
+|---|---|
+| `player` | whose bar it is |
+| `id` | the skill |
+| `lines` | the lines below the skill's lore, none until a listener adds them |

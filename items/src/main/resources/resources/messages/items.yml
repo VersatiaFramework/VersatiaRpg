@@ -1,0 +1,49 @@
+# The texts of VersatiaRpg-Items.
+# The name of each type of items.yml and, optionally, its description, a line or a list of lines, and what it is, in
+# place of the kind of its slot (lore.kind below), under its id: short_sword has item.short_sword.name,
+# item.short_sword.lore and item.short_sword.kind
+item: {}
+#item:
+#  short_sword:
+#    name: "Short sword"
+#    lore:
+#      - "The light sword of a recruit."
+#    kind: "Sword"
+
+# The lore of items; every line takes the style itemLore
+lore:
+  # Lines over a part, shown only while the part has lines: header.<part>, for the parts of other plugins too
+  header:
+    stats: "<heading>Stats</heading>"
+    requirements: "<heading>Requirements</heading>"
+  # The first line of the part stats: what an item is, by the slot it gives its stats in; leave a slot out for none
+  kind:
+    hand: "Weapon"
+    off_hand: "Off hand"
+    head: "Helmet"
+    chest: "Chestplate"
+    legs: "Leggings"
+    feet: "Boots"
+  # A line of the part stats: {stat} is the stat's name, {value} what the item gives, {percent} the same times 100 (for a
+  # fraction such as minecraft:knockback_resistance). A stat may have a line of its own, stat.<namespace>.<name>, such as
+  # stat.minecraft.attack_damage
+  stat-line: "<label>{stat}:</label> {value}"
+  stat: {}
+  # The lines of the part requirements: {classes} are the names of the classes, {stat} and {amount} a stat and its least
+  # value, {percent} that value times 100
+  requirement:
+    level: "<label>Level:</label> {level}"
+    classes: "<label>Class:</label> {classes}"
+    stat: "<label>{stat}:</label> {amount}"
+
+# /items give <player> <type> [amount]
+give:
+  given: "<positive>Gave {player} {amount} × {item}."
+  dropped: "<warning>The inventory of {player} was full; {amount} of them lie at their feet."
+  unknown-type: '<negative>There is no item type {id}. <hint>Types: {types}</hint>'
+  offline: "<negative>{name} is not online."
+# /items list
+list:
+  heading: "<heading>Item types</heading>"
+  type: "<neutral>{name} <hint>{id}</hint>"
+  none: "<neutral>items.yml has no types yet."

@@ -1,0 +1,22 @@
+name: VersatiaRpg-Characters
+version: '${version}'
+main: dev.versatia.rpg.characters.CharactersPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Character slots, one per class, each character with its own place, inventory, health and skin.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+  - VersatiaModule-Database
+# Optional: CommandAPI registers /character and /characters; with VersatiaRpg-Combat, nobody changes characters in combat mode
+softdepend:
+  - CommandAPI
+  - VersatiaRpg-Combat
+permissions:
+  versatia.characters.command.character:
+    description: Lists and plays one's own characters with /character.
+    default: true
+  versatia.characters.command.characters:
+    description: Lists and deletes the characters of any player with /characters.
+    default: op

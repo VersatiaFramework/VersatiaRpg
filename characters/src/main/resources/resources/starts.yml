@@ -1,0 +1,10 @@
+# What a new character starts with. every-class applies to every class; a class under classes may have
+# parts of its own, which win over those of every class, each part on its own:
+# - location: where it starts; without one anywhere, the spawn of the first world
+# - inventory: the items by slot (0-35, armour 36-39, off hand 40); without one anywhere, nothing
+# - effects: the potion effects; without them anywhere, none
+# Every new character also starts with full health and food, at experience level 1.
+# /characters start <location|inventory|effects> set [class] writes a part from where you stand, what you carry
+# or the effects you have, and /characters start <part> clear [class] removes it; you may edit this file too.
+every-class: {}
+classes: {}

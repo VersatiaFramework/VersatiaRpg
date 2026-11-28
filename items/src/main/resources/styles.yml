@@ -1,0 +1,18 @@
+# The defaults for the styles of this plugin's own. The file stays in the JAR: when the plugin starts,
+# VersatiaCore adds what the server lacks to plugins/VersatiaCore/styles.yml, the one file an admin
+# edits, and what that file already defines wins
+# Every line of the lore of items of items.yml, upright instead of vanilla's purple italic; as a section, a scope
+# whose names (label, heading, accent) apply only in the lore
+itemLore: "<gray><!italic>"
+# With VersatiaModule-ItemViews, for a player who misses a requirement of an item (lore.unusable of config.yml):
+# the whole item, its name and every line, with lore.unusable: item
+unusableItem:
+  style: "<red>"
+  heading: "<red>"
+  label: "<red>"
+  accent: "<red>"
+# a requirement they miss, with lore.unusable: requirements
+unmetRequirement:
+  style: "<red>"
+  label: "<red>"
+  accent: "<red>"

@@ -1,0 +1,22 @@
+# The texts of VersatiaRpg-Stats.
+# The name of each stat of stats.yml, as players read it, under its namespace: rpg:critical_chance is
+# stat.rpg.critical_chance. A vanilla attribute takes its name from each player's game language, unless it has one
+# here too, such as stat.minecraft.armor, which every player then reads.
+stat: {}
+#stat:
+#  rpg:
+#    critical_chance: "Critical chance"
+
+# /stats [player]: {stat} is a stat's name, {value} its value, {sources} what each source gives it
+sheet:
+  heading: "<heading>Your stats</heading>"
+  heading-of: "<heading>Stats of {player}</heading>"
+  line: "<neutral><label>{stat}:</label> {value} <hint>{sources}</hint>"
+  plain: "<neutral><label>{stat}:</label> {value}"
+  empty: "<neutral>No plugin gives a stat yet, and stats.yml has none."
+  # What one source gives a stat: {amount} added, {percent} more of it, its whole multiplied by {factor}
+  add: "{source} {amount}"
+  multiply: "{source} {percent}%"
+  multiply-total: "{source} ×{factor}"
+  who: '<negative>Name a player: <accent>/stats \<player></accent>'
+  offline: "<negative>{name} is not online."

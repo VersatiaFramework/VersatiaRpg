@@ -1,0 +1,25 @@
+# The skins players wear. A character wears the look named after its class, a player who plays no character the
+# look none, unless another plugin names another look. A look has a skin per rank: the texture value and signature
+# mineskin.org gives for a skin's PNG file. A player whose look has no skin here wears their own.
+
+# The ranks a skin may depend on, each with its permission, tried from the top: a player holds the first rank whose
+# permission they are given (being op is not enough), or the rank default. Changes show when a player joins or changes
+# character, or with /characters skin refresh <player>.
+ranks: {}
+#ranks:
+#  noble: group.noble
+#  premium: group.premium
+
+# Each look's skins by rank: default, then any rank of ranks; a rank without a skin of its own wears default's.
+looks: {}
+#looks:
+#  warrior:
+#    default:
+#      value: "ewogICJ0aW1lc3RhbXAiIDogMTcw..."
+#      signature: "QDBxAm9vZ0..."
+#    premium:
+#      value: "..."
+#      signature: "..."
+
+# The skins of a free slot's mannequin on the selection screen, a grey one by custom, by look and rank like looks
+free-slots: {}

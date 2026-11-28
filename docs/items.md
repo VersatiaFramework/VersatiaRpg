@@ -1,0 +1,113 @@
+# VersatiaRpg-Items
+
+Types of items in `items.yml`: the material an item of a type is made of, the stats it gives in its slot
+through VersatiaRpg-Stats, what a player needs to wear or hold it, and the lore that tells it. The
+material's own attributes are gone, their effect and their lines alike: an item gives only its type's
+stats.
+
+## Types
+
+```yaml
+# plugins/VersatiaRpg-Items/items.yml
+items:
+  short_sword:
+    material: iron_sword
+    model: rpg:short_sword      # optional, a model of the server's resource pack
+    slot: hand                  # hand, off_hand, head, chest, legs or feet; the material's own by default
+    stats:
+      minecraft:attack_damage: 6
+      minecraft:attack_speed: -2.4
+      rpg:critical_chance: 5
+    requires:
+      level: 10
+      classes: [warrior, barbarian]
+      stats: {rpg:strength: 30}
+```
+
+An item keeps its type's id in its data (`versatiarpg-items:type`), beside the values other plugins
+write there. Its name (`item.<id>.name` of `messages/items.yml`), lore, model and material follow the
+type, given again whenever the item is touched: when it changes in a player's inventory, when they join,
+when they open the inventory it lies in, and at a reload of the plugin. The stats are vanilla attributes
+and stats of the stats.yml of VersatiaRpg-Stats; a stat the server lacks, a class VersatiaRpg-Characters
+does not list and a type without a name fail the start or the reload, naming them.
+
+## Requirements
+
+`level` is the vanilla experience level, `classes` the classes of VersatiaRpg-Characters, `stats` the
+least values of stats of the stats.yml of VersatiaRpg-Stats, read without what items give, so that no
+item can be worn on the strength it gives itself. In survival and adventure a player who misses one can
+neither wear nor hold the item: it goes into no armor slot and not into the off hand, the hotbar passes
+over its slot in the direction scrolled, and using it does nothing. A worn item that stops being theirs
+to use (a level lost) moves into their inventory. In creative and spectator nothing is stopped, but only
+the items whose requirements a player meets give stats.
+
+Another plugin adds a kind of its own, written in `requires` under its name, and calls
+`items.refresh(player)` when the state it reads changes for a player:
+
+```kotlin
+class RankRequirement(private val messages: Messages) : Requirement<String> {
+    override fun read(section: ConfigurationSection, key: String) = section.getStringOrThrow(key)
+
+    override fun isMet(player: Player, value: String) = player.hasPermission("group.$value")
+
+    override fun lines(value: String, view: LoreView) = messages["lore.rank"].lines(arg("rank", value))
+}
+
+items.addRequirement(plugin, "rank", RankRequirement(messages))
+```
+
+## Stats
+
+The items a player wears and holds give their stats as the part `items` of VersatiaRpg-Stats, each in its
+type's slot and only while the player meets its requirements. `ItemStatsEvent` lets a plugin change what
+an item gives from its data, such as a tier's multiplier or bonuses; the lore shows the same numbers.
+
+## Lore
+
+```yaml
+# plugins/VersatiaRpg-Items/config.yml
+lore:
+  order: [description, space, stats, space, requirements]
+  hidden-stats: [minecraft:attack_speed]
+```
+
+The parts of Items are `description` (`item.<id>.lore`, then the item's own, `items.describe(item, lines)`,
+kept in its data), `stats` (what the item is, `item.<id>.kind` or
+its slot's `lore.kind.<slot>`, then a line per stat, `lore.stat-line` or a line of its own,
+`lore.stat.<namespace>.<name>`, with `{value}` and `{percent}`, the value times 100) and
+`requirements` (`lore.requirement.*`); the parts of
+other plugins go under their ids (`items.addPart(plugin, "tier", TierPart())`) and stay empty while no
+plugin adds them. A part's header, `lore.header.<part>`, shows only over a part with lines. `space` is an
+empty line only between two parts with lines, and never next to `force-space`, which is an empty line
+wherever it stands. Every line takes the style `itemLore`; a line of another plugin keeps its own
+formatting, the style filling what it leaves open. `items.addNameHook` changes the name, such as an
+upgrade's `+3`, and `items.addScopeHook` puts the whole lore of an item in a style scope, such as its
+tier's, whose names (heading, label, accent) apply inside it.
+
+Without VersatiaModule-ItemViews the lore is written on the item, the same for every player. With it
+the item carries none: the module asks Items for the name and lore of every item a player is sent,
+worked out for that player and the window they have open (`LoreView.viewer`, `LoreView.context`).
+What a player misses of an item's requirements is worked out on the server thread, when what it reads
+may have changed (joining, a level, a character, a required stat, `items.refresh`), and shows by
+`lore.unusable`: `requirements` puts the lines they miss in the style `unmetRequirement`, `item` the
+whole item, name and every line, in `unusableItem`. Parts, name hooks and the lines of kinds of
+requirement then run on the threads of players' connections, and so does `ItemStatsEvent`, as an
+asynchronous event.
+
+```yaml
+# plugins/VersatiaRpg-Items/config.yml
+lore:
+  unusable: item
+```
+
+## Corner cases
+
+- **An item whose type items.yml no longer has** keeps its look and gives nothing.
+- **A kind of requirement no plugin adds** is met by nobody; once the server started it is logged, and a
+  later reload of Items naming it fails.
+- **A worn item whose requirements stop being met while the inventory is full** stays on: it gives
+  nothing, shows as unusable, and moves into the inventory at the next change there that leaves a free
+  slot (storage first, then the hotbar).
+- **In creative mode** a player can put on and hold any item, one they cannot use too, which then gives
+  nothing. Back in survival or adventure such an item goes from their armour and off hand into the
+  inventory at once, where there is room, and the hotbar passes over it again.

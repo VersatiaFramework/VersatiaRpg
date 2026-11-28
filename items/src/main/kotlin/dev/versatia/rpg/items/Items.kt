@@ -1,0 +1,53 @@
+package dev.versatia.rpg.items
+
+import net.kyori.adventure.text.Component
+import org.bukkit.NamespacedKey
+import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.Plugin
+
+/**
+ * The items of items.yml, a bean VersatiaRpg-Items exposes to the plugins started after it. Server thread only. An item
+ * keeps the id of its type in its data, beside the values other plugins write there; its name, lore and model follow
+ * items.yml and the messages. docs/items.md tells the rest.
+ */
+interface Items {
+    /** The types of items.yml, by id, in the file's order. */
+    val types: Map<String, ItemType>
+
+    /**
+     * New items of the type [typeId], [amount] of them in one stack, as the listeners of ItemCreateEvent finish them.
+     * Throws for a type items.yml does not have and for more than one stack holds.
+     */
+    fun create(typeId: String, amount: Int = 1): ItemStack
+
+    /** The type of [item], null for an item of no type of items.yml. */
+    fun typeOf(item: ItemStack?): ItemType?
+
+    /** Whether [player] meets every requirement of the type of [item], so that they may wear and hold it; true for an item of no type. */
+    fun canUse(player: Player, item: ItemStack?): Boolean
+
+    /** What [item] gives in its slot: its type's stats as the listeners of ItemStatsEvent change them; none for an item of no type. */
+    fun statsOf(item: ItemStack): Map<NamespacedKey, Double>
+
+    /** Checks again what [player] wears and holds, and what it gives: after the state a kind of [addRequirement] reads changed for them. */
+    fun refresh(player: Player)
+
+    /**
+     * Gives [item] a description of its own, [lines] shown in the part `description` below its type's, such as the
+     * story of a unique item; no lines take it away. The lines stay in the item's data, so they go wherever it goes.
+     */
+    fun describe(item: ItemStack, lines: List<Component>)
+
+    /** Adds [part] to the lore of every item, where `lore.order` of config.yml names [id], until [plugin] stops. */
+    fun addPart(plugin: Plugin, id: String, part: ItemPart)
+
+    /** Adds [hook] to the name of every item until [plugin] stops; hooks apply in the order they were added. */
+    fun addNameHook(plugin: Plugin, hook: ItemNameHook)
+
+    /** Adds [hook], a style around the lore of every item, until [plugin] stops; the scopes of later hooks lie inside earlier ones'. */
+    fun addScopeHook(plugin: Plugin, hook: ItemScopeHook)
+
+    /** Adds [requirement], written under [kind] in the `requires` of items.yml, until [plugin] stops. */
+    fun <T : Any> addRequirement(plugin: Plugin, kind: String, requirement: Requirement<T>)
+}

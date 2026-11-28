@@ -1,0 +1,3 @@
+# Every line of a skill's lore on its icon, and of the lines other plugins add below it, so that none
+# shows in vanilla's purple italic
+skillLore: "<gray><!italic>"

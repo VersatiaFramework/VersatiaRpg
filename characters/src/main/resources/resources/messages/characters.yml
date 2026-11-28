@@ -1,0 +1,105 @@
+# The texts of VersatiaRpg-Characters. {class} is a class's name from class: below, {id} its id from config.yml,
+# {hours} and {minutes} a play time.
+# The name of each class of config.yml's classes, as players read it
+class:
+  warrior: "Warrior"
+  mage: "Mage"
+  archer: "Archer"
+
+# /character: the player's slots, one line per class of config.yml
+list:
+  heading: "<heading>Your characters</heading>"
+  playing: "<neutral>{class} <hint>playing now, {hours} h {minutes} min played</hint>"
+  stashed: "<neutral>{class} <hint>{hours} h {minutes} min played</hint> <click:run_command:'/character play {id}'>[Play]</click>"
+  free: "<neutral>{class} <hint>free slot</hint> <click:run_command:'/character play {id}'>[Create]</click>"
+  # A character of a class config.yml no longer lists, which nobody can play
+  unavailable: "<neutral>{class} <hint>not a class of this server any more</hint>"
+
+# /character play <class>
+play:
+  created: "<positive>You created your {class} and play it now."
+  switched: "<positive>You play your {class} now."
+  already: "<neutral>You already play your {class}."
+  unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
+  dead: "<negative>You cannot change your character while you are dead."
+  busy: "<neutral>Your character is being changed; wait a moment."
+  # With VersatiaRpg-Combat: {seconds} is the time left in combat mode
+  in-combat: "<negative>You cannot change your character in combat. <hint>Combat ends in {seconds} s.</hint>"
+  # When another plugin stops the change without a reason of its own
+  create-denied: "<negative>You cannot create your {class} now."
+  select-denied: "<negative>You cannot play your {class} now."
+  failed: "<negative>Your character could not be changed, since saving failed; nothing changed. <hint>Try again in a moment.</hint>"
+
+# Told to a player whose character an admin deleted while they played it
+deleted: "<warning>An admin deleted your {class}; you play no character now. <hint>Choose one with</hint> <accent>/character</accent>"
+
+# /characters <player> and /characters delete <player> <class>; {created} is the day a character was created
+admin:
+  heading: "<heading>Characters of {player}</heading>"
+  playing: "<neutral>{class} <hint>played now, {hours} h {minutes} min played, created {created}</hint>"
+  stashed: "<neutral>{class} <hint>{hours} h {minutes} min played, created {created}</hint>"
+  none: "<neutral>{player} has no characters."
+  unknown-player: "<negative>{name} has never played on this server."
+  no-character: "<negative>{player} has no {class}."
+  deleted: "<positive>Deleted the {class} of {player}."
+  failed: "<negative>The characters of {player} could not be read or changed: {error}"
+
+# /characters lobby: where players who play no character are sent, as lobby.yml holds it; {place} is at, same or unset
+lobby:
+  heading: "<heading>Lobby</heading>"
+  location: "<neutral><label>Lobby:</label> {place}"
+  new-accounts: "<neutral><label>New accounts:</label> {place}"
+  at: "at {location}"
+  same: "<hint>the lobby</hint>"
+  unset: "<hint>not set, players stay where they are</hint>"
+  # A line per class: where its mannequin of the selection screen stands
+  mannequin: "<neutral><label>Mannequin of {class}:</label> {place}"
+  mannequin-unset: "<hint>not set</hint>"
+  set:
+    location: "<positive>The lobby is where you stand now."
+    new-accounts: "<positive>The lobby of new accounts is where you stand now."
+    mannequin: "<positive>The mannequin of {class} stands where you stand now, facing as you do."
+  cleared:
+    location: "<positive>The lobby is removed."
+    new-accounts: "<positive>The lobby of new accounts is removed; new accounts go to the lobby."
+    mannequin: "<positive>The mannequin of {class} is removed."
+  failed: "<negative>lobby.yml could not be saved, so the lobby did not change: {error}"
+
+# The selection screen in the lobby: the text above each mannequin; {class} is its class, {level} the experience
+# level of the character, {hours} and {minutes} its play time
+selection:
+  character: "<heading>{class}</heading><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
+  free: "<heading>{class}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
+
+# /characters skin refresh <player>; {look} is the look of skins.yml they wear, {rank} the rank of its skin
+skin:
+  refreshed: "<positive>{player} wears the look {look} now, rank {rank}."
+  own: "<positive>{player} wears their own skin now: skins.yml has no skin of the look {look} for them."
+  kept: "<neutral>{player} keeps the skin they have: another plugin kept it."
+  offline: "<negative>{name} is not online."
+
+# /characters start: what new characters start with, as starts.yml holds it; {target} is a line of target: below
+start:
+  heading: "<heading>Start of new characters</heading>"
+  every-class: "<neutral><label>Every class:</label> at {location}, {items} items, {effects} effects"
+  # A class's line lists the parts it has of its own, {parts}
+  class: "<neutral><label>{class}:</label> {parts}"
+  own:
+    location: "at {location}"
+    inventory: "{count} items"
+    effects: "{count} effects"
+    none: "<hint>the start of every class</hint>"
+  target:
+    every-class: "every class"
+    class: "the class {class}"
+  # /characters start <part> set [class]
+  set:
+    location: "<positive>New characters of {target} start where you stand now."
+    inventory: "<positive>New characters of {target} start with what you carry now: {count} items."
+    effects: "<positive>New characters of {target} start with your effects now: {count} effects."
+  # /characters start <part> clear [class]; {location} and {count} are what applies from now on
+  cleared:
+    location: "<positive>New characters of {target} start at {location} now."
+    inventory: "<positive>New characters of {target} start with {count} items now."
+    effects: "<positive>New characters of {target} start with {count} effects now."
+  failed: "<negative>starts.yml could not be saved, so the start did not change: {error}"

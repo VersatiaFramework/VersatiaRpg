@@ -1,0 +1,21 @@
+# The types of items of the server. Each type has an id (lower-case letters, digits, _ and -) and:
+#   material: the Minecraft item it is made of; its own attributes are gone, the item gives only its stats
+#   model: optional, a model of the server's resource pack, namespace:path
+#   slot: where it gives its stats: hand, off_hand, head, chest, legs or feet; by default the material's own slot
+#         (head for a helmet), else hand
+#   stats: what it adds to stats of VersatiaRpg-Stats in its slot: vanilla attributes (minecraft:attack_damage,
+#          minecraft:attack_speed, minecraft:armor) and stats of its stats.yml
+#   requires: what a player needs to wear or hold it: level (an experience level), classes (of VersatiaRpg-Characters),
+#             stats (least values of stats of the stats.yml of VersatiaRpg-Stats, without what items give), and the
+#             kinds of requirement other plugins add
+# The name and the description of each type are in messages/items.yml.
+items: {}
+#items:
+#  short_sword:
+#    material: iron_sword
+#    stats:
+#      minecraft:attack_damage: 6
+#      minecraft:attack_speed: -2.4
+#    requires:
+#      level: 5
+#      classes: [warrior]

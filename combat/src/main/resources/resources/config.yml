@@ -1,0 +1,21 @@
+# How long combat mode lasts after the last hit: every hit resets its timer to this
+duration: 10s
+
+# Which hits put players into combat mode and reset its timer: a player hitting a player (both enter it), a player hitting
+# another creature, a creature hitting a player. A projectile or a primed TNT counts as its source's hit.
+triggers:
+  player-hits-player: true
+  player-hits-creature: true
+  creature-hits-player: true
+
+# The pace at which health and food come back in combat mode, as a multiple of vanilla's: 1.0 is vanilla's own pace
+# (the default, which changes nothing), 0.5 half of it, 0 none. Health is the natural regeneration from a full food bar,
+# food what eating gives.
+regeneration:
+  # Vanilla's default
+  health: 1.0
+  # Vanilla's default
+  food: 1.0
+
+# Whether players read a line when they enter and leave combat mode (messages/combat.yml)
+notify: true

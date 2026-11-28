@@ -1,0 +1,3 @@
+# The lines a player reads when combat mode starts and ends; notify: false in config.yml turns them off
+started: "<neutral>You are in combat."
+ended: "<neutral>You are out of combat."

@@ -1,0 +1,22 @@
+# How many slots of the hotbar, from slot 1 on, are the skill bar: 1 to 8, so that one is always left for items. A
+# slot with a skill holds its icon and never an item; a slot of the bar without a skill holds items as ever.
+bar-size: 6
+
+# How a player out of combat mode (VersatiaRpg-Combat) uses a skill: always, by picking its slot, or sneak, by holding
+# Shift while picking it, so that scrolling through the hotbar uses no skill by accident (without Shift, the action bar
+# says so). In combat mode, picking the slot always uses the skill. A server without VersatiaRpg-Combat has no combat
+# mode, so sneak there means Shift every time.
+out-of-combat: always
+
+# Whether a player may use a skill under water, while their air bar shows, and in the air, standing on nothing while
+# neither swimming, climbing nor riding; a player who may not reads why. A skill may say otherwise for itself, with the
+# same keys next to its icon (in the file of the plugin that adds it)
+use-underwater: false
+use-in-air: false
+
+# The icon of a skill while it cools down, unless the config.yml of the plugin that adds the skill names a
+# cooldown-model for it. Its count is the seconds left.
+cooldown-icon:
+  material: gray_dye
+  # Optional, a model of the server's resource pack, namespace:path
+  # model: rpg:skills/cooldown

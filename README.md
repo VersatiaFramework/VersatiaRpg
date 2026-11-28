@@ -1,0 +1,136 @@
+# VersatiaRpg
+
+An RPG engine for Paper 26.3, built on the [Versatia framework](https://versatia.dev/): one plugin per
+idea, each a thin layer over vanilla Minecraft that brings its concept, its events, its settings and an
+API, and none imposing a server's own formulas. A server's own rules wrap them in a plugin of its own.
+
+| Plugin | What it gives a server |
+|---|---|
+| [VersatiaRpg-Characters](docs/characters.md) | a character slot per class for every player; each character has its own place, inventories, health, food, effects and experience bar |
+| [VersatiaRpg-Combat](docs/combat.md) | combat mode: started by a hit, its timer reset by every further one, with its own pace of health and food regeneration |
+| [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
+| [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
+| [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
+
+> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items and VersatiaRpg-Skills.
+
+Documentation (experimental): [for plugin developers](https://versatia.dev/experimental/plugins/rpg)
+and [for server admins](https://versatia.dev/admin/experimental/rpg). Every event the plugins fire:
+[docs/events.md](docs/events.md).
+
+## Installing
+
+Each plugin is a JAR of its own; none needs another. Put `VersatiaRpg-Characters.jar` into `plugins/`
+and start the server. It needs:
+
+| Plugin | Dependency | What for |
+|---|---|---|
+| VersatiaCore | required | the framework |
+| VersatiaModule-Database | required | the characters' data; a SQLite file in `plugins/VersatiaRpg-Characters/` unless its `database.yml` names another database |
+| CommandAPI | optional | `/character` and `/characters`; without it, characters are played through other plugins only |
+| VersatiaRpg-Combat | optional | with it, nobody changes or creates a character in combat mode |
+
+`VersatiaRpg-Combat.jar` needs VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
+(required) and CommandAPI (optional, for `/stats`). `VersatiaRpg-Items.jar` needs:
+
+| Plugin | Dependency | What for |
+|---|---|---|
+| VersatiaCore | required | the framework |
+| CommandAPI | optional | `/items` |
+| VersatiaRpg-Stats | optional | the stats items give and require; without it, a type of `items.yml` with stats fails the start |
+| VersatiaRpg-Characters | optional | the classes items require; without it, a type requiring classes fails the start |
+| VersatiaModule-ItemViews | optional | the lore rendered for each player, with what they miss of an item's requirements marked; without it, the lore is written on the item, the same for everyone |
+
+`VersatiaRpg-Skills.jar` needs:
+
+| Plugin | Dependency | What for |
+|---|---|---|
+| VersatiaCore | required | the framework |
+| VersatiaModule-Database | required | the skills players know, their places on the bar and their cooldowns; a SQLite file in `plugins/VersatiaRpg-Skills/` unless its `database.yml` names another database |
+| VersatiaRpg-Combat | optional | a skill that hurts someone starts combat mode as any hit does; with `out-of-combat: sneak`, a skill needs Shift out of combat mode |
+| VersatiaRpg-Characters | optional | the skills belong to the character played; without it, to the player |
+
+## Configuring
+
+`plugins/VersatiaRpg-Characters/config.yml` lists the classes, one character slot each:
+
+```yaml
+classes: [warrior, mage, archer]
+```
+
+`plugins/VersatiaRpg-Characters/starts.yml` says where a new character starts, what it carries and its
+effects, for every class and, part by part, for one class; the `/characters start` commands write it from
+where an admin stands, what they carry and the effects they have. Every new character starts at
+experience level 1, with full health and food. `skins.yml` gives the skin of each class by rank,
+`lobby.yml` where players who play no character are sent, and `resume-last-character: false` in
+`config.yml` makes every player join in the lobby, their character put away.
+
+The names players read are in `plugins/VersatiaRpg-Characters/messages/characters.yml`, `class.<id>`,
+with every other text of the plugin. `/versatia reload characters` applies a change. See
+[docs/characters.md](docs/characters.md).
+
+`plugins/VersatiaRpg-Combat/config.yml` says how long combat mode lasts, which hits start it and the
+pace of health and food regeneration in it; `/versatia reload combat` applies a change. See
+[docs/combat.md](docs/combat.md).
+
+`plugins/VersatiaRpg-Stats/stats.yml` lists the server's stats besides vanilla's attributes, with their
+defaults and bounds, and `messages/stats.yml` their names; `/versatia reload stats` applies a change. See
+[docs/stats.md](docs/stats.md).
+
+`plugins/VersatiaRpg-Items/items.yml` lists the types of items, with their material, stats and
+requirements, `messages/items.yml` their names and descriptions, and `config.yml` the order of the parts
+of every lore; `/versatia reload items` applies a change. See [docs/items.md](docs/items.md).
+
+`plugins/VersatiaRpg-Skills/config.yml` says how many slots of the hotbar the bar takes, whether a skill
+needs Shift out of combat (no by default) and the icon of a skill that cools down; each skill's name, lore and icon are in
+the files of the plugin that adds it.
+`/versatia reload skills` applies a change. See [docs/skills.md](docs/skills.md).
+
+## Commands
+
+| Command | Permission | Default | Does |
+|---|---|---|---|
+| `/character` | `versatia.characters.command.character` | everyone | lists your slots, with buttons to play or create |
+| `/character play <class>` | the same | everyone | plays your character of the class, creating it in its free slot |
+| `/characters <player>` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
+| `/characters delete <player> <class>` | the same | operators | deletes a character |
+| `/characters start` | the same | operators | shows what new characters start with |
+| `/characters start <location\|inventory\|effects> set [class]` | the same | operators | sets that part from you, for every class or one class |
+| `/characters start <location\|inventory\|effects> clear [class]` | the same | operators | removes that part, so that every class's (or vanilla's) applies |
+| `/characters lobby` | the same | operators | shows the lobby and the lobby of new accounts |
+| `/characters lobby <set\|clear> [new-accounts]` | the same | operators | sets a place of the lobby where you stand, or removes it |
+| `/characters skin refresh <player>` | the same | operators | puts the player's skin on again and says which look and rank they wear |
+| `/stats` | `versatia.stats.command.stats` | everyone | shows your stats and what each source gives them |
+| `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |
+| `/items list` | `versatia.items.command.items` | operators | lists the types of `items.yml` |
+| `/items give <player> <type> [amount]` | the same | operators | gives items of a type, what the inventory cannot hold dropped at the player's feet |
+
+## Other plugins
+
+A plugin injects `Characters` (the character a player plays, their slots, playing one from code) or
+`Combat` (whether a player is in combat mode, starting and ending it, the pace of regeneration) or
+`Stats` (giving a part of an entity's stats, reading what they add up to) or `Items` (making items of a
+type, what an item gives, whether a player may use it, parts of the lore and kinds of requirement of its
+own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown), adds skills
+with `@Skill`, and listens to the events of [docs/events.md](docs/events.md): stop a character from being
+created or played, hand out a starter kit, follow who plays what, stop combat mode from starting, add a
+cost to a skill.
+
+## Building
+
+Requires JDK 25 and the Versatia artifacts in the local Maven repository (see the
+[workspace scripts](https://github.com/VersatiaFramework)):
+
+```bash
+./gradlew build -x deployPlugin
+./gradlew publishToMavenLocal
+```
+
+Each plugin is a subproject named after its directory (`characters` is VersatiaRpg-Characters); its
+server JAR is `<directory>/build/libs/<plugin>-<version>-plugin.jar`, which carries the CommandAPI
+Kotlin DSL, while the plain JAR is the published artifact. Copy `local.properties.example` to
+`local.properties` and set `pluginsDir` to have `./gradlew build` copy every plugin to your server.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE).

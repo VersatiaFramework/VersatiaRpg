@@ -1,0 +1,20 @@
+name: VersatiaRpg-Stats
+version: '${version}'
+main: dev.versatia.rpg.stats.StatsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: The stats of players and mobs, summed up from the parts other plugins give, vanilla attributes included.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+# Optional: CommandAPI registers /stats
+softdepend:
+  - CommandAPI
+permissions:
+  versatia.stats.command.stats:
+    description: Shows one's own stats with /stats.
+    default: true
+  versatia.stats.command.stats.others:
+    description: Shows the stats of any player online with /stats <player>.
+    default: op

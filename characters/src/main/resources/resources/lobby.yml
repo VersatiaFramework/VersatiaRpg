@@ -1,0 +1,9 @@
+# Where a player who plays no character is sent: when they join, and when their character is deleted or, with
+# resume-last-character: false in config.yml, put away as they join. A player without characters, a new account above
+# all, goes to new-accounts, any other player to location; without new-accounts everyone goes to location, and without
+# location nobody is sent anywhere. /characters lobby set [new-accounts] writes one from where you stand and
+# /characters lobby clear [new-accounts] removes it; you may edit this file too.
+# mannequins: where the selection screen's mannequin of each class stands, facing as the location does; a player in
+# the lobby sees one per slot, theirs alone, and plays a character with a click on it.
+# /characters lobby mannequin set <class> writes one from where you stand, /characters lobby mannequin clear <class>
+# removes it.

@@ -1,0 +1,8 @@
+# The stats of the server besides vanilla's attributes (minecraft:max_health, minecraft:attack_damage and every other),
+# which are there by themselves. Each is an id, namespace:name, with its value while no plugin gives it anything
+# (default, 0 when left out) and, optionally, the least and the most it can be (min, max). What a stat does is up to the
+# plugin that reads it; its name players read is in messages/stats.yml.
+stats: {}
+#stats:
+#  rpg:critical_chance: {default: 0, min: 0, max: 100}
+#  rpg:monster_damage: {default: 0}

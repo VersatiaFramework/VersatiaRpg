@@ -1,0 +1,21 @@
+name: VersatiaRpg-Items
+version: '${version}'
+main: dev.versatia.rpg.items.ItemsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Types of items in a file, with the stats they give, what they require and the lore that tells it.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+# Optional: CommandAPI registers /items; VersatiaRpg-Stats gives the stats of items and checks those they require,
+# VersatiaRpg-Characters checks the classes they require; VersatiaModule-ItemViews renders their lore for each player
+softdepend:
+  - CommandAPI
+  - VersatiaRpg-Stats
+  - VersatiaRpg-Characters
+  - VersatiaModule-ItemViews
+permissions:
+  versatia.items.command.items:
+    description: Lists the types of items.yml and gives items of them with /items.
+    default: op

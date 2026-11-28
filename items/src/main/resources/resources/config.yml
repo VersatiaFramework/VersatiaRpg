@@ -1,0 +1,11 @@
+lore:
+  # The lore of every item, top to bottom: the parts of VersatiaRpg-Items (description, stats, requirements), those other
+  # plugins add under their names (a part no plugin adds stays empty), space for an empty line that shows only between
+  # two parts with lines, and force-space for an empty line that always shows. A part's header from messages/items.yml
+  # shows over it only while it has lines.
+  order: [description, space, stats, space, requirements]
+  # Stats items give that their lore leaves out, such as minecraft:attack_speed
+  hidden-stats: []
+  # With VersatiaModule-ItemViews, how an item looks to a player who misses one of its requirements: item, the whole
+  # item in the style unusableItem; requirements, only the requirements they miss, in the style unmetRequirement
+  unusable: requirements
