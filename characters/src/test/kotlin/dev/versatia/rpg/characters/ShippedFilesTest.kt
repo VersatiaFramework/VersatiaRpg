@@ -47,7 +47,7 @@ class ShippedFilesTest {
 
     @Test
     fun `the shipped skins give no rank and no look`() {
-        val skins = yaml("/resources/skins.yml")
+        val skins = yaml("/resources/skins/players.yml")
         assertEquals(emptyList(), RanksMapper.map(skins.getConfigurationSection("ranks")!!))
         assertEquals(emptyMap(), LooksMapper.map(skins.getConfigurationSection("looks")!!))
         assertEquals(emptyMap(), LooksMapper.map(skins.getConfigurationSection("free-slots")!!))

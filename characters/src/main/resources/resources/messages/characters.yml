@@ -73,10 +73,10 @@ selection:
   character: "<heading>{class}</heading><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
   free: "<heading>{class}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
 
-# /characters skin refresh <player>; {look} is the look of skins.yml they wear, {rank} the rank of its skin
+# /characters skin refresh <player>; {look} is the look of the skins folder they wear, {rank} the rank of its skin
 skin:
   refreshed: "<positive>{player} wears the look {look} now, rank {rank}."
-  own: "<positive>{player} wears their own skin now: skins.yml has no skin of the look {look} for them."
+  own: "<positive>{player} wears their own skin now: the skins folder has no skin of the look {look} for them."
   kept: "<neutral>{player} keeps the skin they have: another plugin kept it."
   offline: "<negative>{name} is not online."
 

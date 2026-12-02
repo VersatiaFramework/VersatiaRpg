@@ -8,5 +8,16 @@ classes: [warrior, mage, archer]
 resume-last-character: true
 
 # Where a new character starts, what it carries and its effects, for every class and per class: starts.yml
-# The skin of each class, by rank: skins.yml
+# The skins, by look and rank: every .yml file of the skins folder (skins/players.yml holds the players' skins)
 # Where players who play no character are sent: lobby.yml
+
+# The skin API for other servers, read-only: GET /v1/skins lists the looks and their ranks, GET /v1/skins/<look>[/<rank>]
+# gives a skin's value and signature; GET /v1/groups[/<path>] does the same for the skins of the own groups. Every
+# request carries `Authorization: Bearer <token>`. Off by default. It listens on
+# host:port, 127.0.0.1 by default: reach it from another server through a tunnel or a TLS reverse proxy, not directly.
+# The token is a secret: keep it here, or write ${env:NAME} to read it from an environment variable, or ${file:PATH}.
+skin-api:
+  enabled: false
+  host: 127.0.0.1
+  port: 8760
+  token: ""
