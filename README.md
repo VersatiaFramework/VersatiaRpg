@@ -11,7 +11,7 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
 | [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
-| [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot or are hit |
+| [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot, are hit or stand up from sneaking |
 
 > In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills and VersatiaRpg-Stealth.
 

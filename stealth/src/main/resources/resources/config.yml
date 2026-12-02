@@ -5,6 +5,8 @@ check-interval: 250ms
 # The light at a player's feet, 0 (darkest) to 15, sky light included as the time of day dims it. A player becomes hidden
 # at hide-at-most or darker and visible again only at show-at-least or brighter; a light between the two changes
 # nothing, so a flickering light does not toggle them. show-at-least must be greater than hide-at-most.
+# To hide every player beyond the range whatever the light, write hide-at-most: 15 (every light is dark enough) and
+# show-at-least: 16 (no light ends stealth).
 light:
   hide-at-most: 6
   show-at-least: 8
@@ -23,13 +25,34 @@ range:
   crouch-modifier: -1.0
 
 # The shortest time between two changes of whether a player is hidden, for everyone and for each viewer (one walking
-# back and forth across the edge of the range); an attack, a shot or a hit shows the player at once all the same
+# back and forth across the edge of the range); a reveal (below) shows the player at once all the same
 min-change-interval: 1s
 
-# A hidden player is seen by everyone for duration after an attack, a shot (bow, crossbow, trident) or a hit taken,
-# as the switches below say; each further one starts the time again
+# A hidden player is seen by everyone for duration after an attack, a shot (bow, crossbow, trident), a hit taken or
+# standing up from sneaking, as the switches below say; each further one starts the time again
 reveal:
   duration: 3s
   on-attack: true
   on-shot: true
   on-hit: true
+  on-stand-up: true
+
+# Particles which only the viewer who loses sight of a player (vanish) or sees them again (appear) sees, around that
+# player; nobody else, since others may see the player all along. A player leaving the server or becoming a spectator
+# shows none. enabled: false turns them all off; an empty list, [], one of them.
+# Each particle: particle (as /particle names it; one that needs a colour takes color: '#rrggbb', and dust a size),
+# count (1 unless given), lift (blocks above the feet, 1.0 unless given), spread ({x, y, z}, how far they scatter) and
+# speed; with ring: <radius>, the count stands on a circle of that radius around the player, drawn in towards them.
+particles:
+  enabled: true
+  # A puff of vapour rising off the body
+  vanish:
+    - {particle: white_smoke, count: 40, lift: 1.0, spread: {x: 0.3, y: 0.6, z: 0.3}, speed: 0.03}
+    - {particle: cloud, count: 20, lift: 1.0, spread: {x: 0.35, y: 0.5, z: 0.35}, speed: 0.04}
+    - {particle: poof, count: 12, lift: 1.0, spread: {x: 0.25, y: 0.4, z: 0.25}, speed: 0.02}
+  # Vapour drawn in from three rings, at the legs, the chest and the head, and a puff, as if the player condensed
+  appear:
+    - {particle: white_smoke, ring: 1.3, count: 14, lift: 0.4, speed: 0.12}
+    - {particle: white_smoke, ring: 1.3, count: 14, lift: 1.0, speed: 0.12}
+    - {particle: white_smoke, ring: 1.3, count: 14, lift: 1.6, speed: 0.12}
+    - {particle: poof, count: 8, lift: 1.0, spread: {x: 0.2, y: 0.4, z: 0.2}, speed: 0.01}

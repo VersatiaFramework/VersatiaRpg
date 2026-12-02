@@ -19,6 +19,13 @@ class StealthSettingsTest {
     }
 
     @Test
+    fun `no light ends stealth at 16`() {
+        assertEquals(16, ShowLevel.map(yaml("level: 16"), "level"))
+        assertContains(assertFailsWith<ConfigurationValueException> { ShowLevel.map(yaml("level: 17"), "level") }.message.orEmpty(), "or 16")
+        StealthSettings().apply { hideAtMost = 15; showAtLeast = 16 }.checkLight()
+    }
+
+    @Test
     fun `a crouch modifier is from -1 to 0`() {
         assertEquals(-0.5, CrouchModifier.map(yaml("crouch-modifier: -0.5"), "crouch-modifier"))
         assertContains(assertFailsWith<ConfigurationValueException> { CrouchModifier.map(yaml("crouch-modifier: 0.5"), "crouch-modifier") }.message.orEmpty(), "from -1")
@@ -49,7 +56,7 @@ class StealthSettingsTest {
         assertEquals(-1.0, CrouchModifier.map(range, "crouch-modifier"))
         for (key in listOf("transmit-base", "receive-base")) assertEquals(6.0E7, WaypointRange.map(range, key))
         val light = config.getConfigurationSection("light")!!
-        StealthSettings().apply { hideAtMost = LightLevel.map(light, "hide-at-most"); showAtLeast = LightLevel.map(light, "show-at-least") }.checkLight()
-        for (key in listOf("min-change-interval", "reveal.duration", "reveal.on-attack", "reveal.on-shot", "reveal.on-hit")) assertTrue(config.contains(key), "config.yml lacks $key")
+        StealthSettings().apply { hideAtMost = LightLevel.map(light, "hide-at-most"); showAtLeast = ShowLevel.map(light, "show-at-least") }.checkLight()
+        for (key in listOf("min-change-interval", "reveal.duration", "reveal.on-attack", "reveal.on-shot", "reveal.on-hit", "reveal.on-stand-up", "particles.enabled")) assertTrue(config.contains(key), "config.yml lacks $key")
     }
 }

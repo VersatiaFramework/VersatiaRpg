@@ -7,6 +7,8 @@ import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.rpg.stealth.RangeBases
 import dev.versatia.rpg.stealth.TransmitRange
+import dev.versatia.rpg.stealth.effect.SightParticle
+import dev.versatia.rpg.stealth.effect.SightParticlesMapper
 import dev.versatia.util.config.ConfigurationValueException
 import dev.versatia.util.config.getDoubleOrThrow
 import dev.versatia.util.config.getDurationOrThrow
@@ -26,7 +28,7 @@ internal class StealthSettings {
     @Value("light.hide-at-most", mapper = LightLevel::class)
     var hideAtMost = 6
 
-    @Value("light.show-at-least", mapper = LightLevel::class)
+    @Value("light.show-at-least", mapper = ShowLevel::class)
     var showAtLeast = 8
 
     @Value("range.transmit-base", mapper = WaypointRange::class)
@@ -53,6 +55,18 @@ internal class StealthSettings {
     @Value("reveal.on-hit")
     var revealOnHit = true
 
+    @Value("reveal.on-stand-up")
+    var revealOnStandUp = true
+
+    @Value("particles.enabled")
+    var particlesEnabled = true
+
+    @Value("particles.vanish", mapper = SightParticlesMapper::class)
+    var vanishParticles = emptyList<SightParticle>()
+
+    @Value("particles.appear", mapper = SightParticlesMapper::class)
+    var appearParticles = emptyList<SightParticle>()
+
     /** Equal or crossed thresholds leave no band where nothing changes, most likely a typo: it fails the start or the reload. */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun checkLight() = check(showAtLeast > hideAtMost) {
@@ -78,6 +92,13 @@ internal object CrouchModifier : ValueMapper<Double> {
 internal object WaypointRange : ValueMapper<Double> {
     override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
         if (it !in 0.0..RangeBases.VANILLA) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be a range in blocks from 0 to 60000000 (vanilla's), got $it")
+    }
+}
+
+/** The light level that ends stealth, 0 to 15, or 16: no light does. */
+internal object ShowLevel : ValueMapper<Int> {
+    override fun map(section: ConfigurationSection, key: String) = section.getIntOrThrow(key).also {
+        if (it !in 0..16) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be a light level from 0 to 15, or 16 for no light to end stealth, got $it")
     }
 }
 

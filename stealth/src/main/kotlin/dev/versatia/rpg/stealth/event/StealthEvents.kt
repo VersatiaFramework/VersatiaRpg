@@ -63,6 +63,34 @@ class StealthHideEvent(val player: Player, val viewer: Player) : Event(), Cancel
     }
 }
 
+/** After stealth hid [player] from [viewer], who no longer sees them; fired only while a plugin listens to it. */
+class StealthHiddenEvent(val player: Player, val viewer: Player) : Event() {
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
+/**
+ * After stealth stopped hiding [player] from [viewer], who sees them again unless another plugin hides them: [ended] is
+ * null when [viewer] came within range, or why stealth ended, before [StealthEndedEvent]. Fired only while a plugin
+ * listens to it.
+ */
+class StealthShownEvent(val player: Player, val viewer: Player, val ended: StealthEndCause?) : Event() {
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
 /** After [player] left stealth, for [cause]; everyone who could not see them sees them again. */
 class StealthEndedEvent(val player: Player, val cause: StealthEndCause) : Event() {
     override fun getHandlers() = handlerList
@@ -88,6 +116,9 @@ enum class StealthEndCause {
 
     /** The player was hit by a creature or its projectile. */
     HIT,
+
+    /** The player stopped sneaking. */
+    STAND_UP,
 
     /** A plugin revealed the player (`Stealth.reveal`). */
     REVEALED,

@@ -322,6 +322,8 @@ Package `dev.versatia.rpg.stealth.event`.
 | [`StealthStartEvent`](#stealthstartevent) | before a player in the dark enters stealth | cancel it, such as in combat mode |
 | [`StealthStartedEvent`](#stealthstartedevent) | after a player entered stealth | tell them they are hidden |
 | [`StealthHideEvent`](#stealthhideevent) | before a player in stealth is hidden from one viewer beyond the range | cancel it, for a viewer who notices hidden players |
+| [`StealthHiddenEvent`](#stealthhiddenevent) | after stealth hid a player from one viewer | show that viewer alone how the player vanished |
+| [`StealthShownEvent`](#stealthshownevent) | after stealth stopped hiding a player from one viewer | show that viewer alone how the player appeared |
 | [`StealthEndedEvent`](#stealthendedevent) | after a player left stealth | follow it, by its cause |
 
 ### StealthStartEvent
@@ -352,6 +354,28 @@ Fired only while a plugin listens to it.
 | `player` | who would be hidden |
 | `viewer` | from whom |
 
+### StealthHiddenEvent
+
+After stealth hid `player` from `viewer`, who no longer sees them; `isHidden(player, viewer)` already says so. Fired
+only while a plugin listens to it.
+
+| Property | |
+|---|---|
+| `player` | who was hidden |
+| `viewer` | from whom |
+
+### StealthShownEvent
+
+After stealth stopped hiding `player` from `viewer`, who sees them again unless another plugin hides them. When stealth
+ends, it fires for every viewer the player was hidden from, before `StealthEndedEvent`. Fired only while a plugin listens
+to it.
+
+| Property | |
+|---|---|
+| `player` | who is seen again |
+| `viewer` | by whom |
+| `ended` | null when `viewer` came within range; otherwise why stealth ended, a `StealthEndedEvent` cause (`QUIT` and `ENDED` are no appearing) |
+
 ### StealthEndedEvent
 
 After `player` left stealth; everyone who could not see them sees them again.
@@ -359,4 +383,4 @@ After `player` left stealth; everyone who could not see them sees them again.
 | Property | |
 |---|---|
 | `player` | who left stealth |
-| `cause` | `LIGHT` (`light.show-at-least` reached), `ATTACK`, `SHOT`, `HIT`, `REVEALED` (`Stealth.reveal`), `QUIT`, or `ENDED` (the player became a spectator, or the plugin stopped) |
+| `cause` | `LIGHT` (`light.show-at-least` reached), `ATTACK`, `SHOT`, `HIT`, `STAND_UP` (stopped sneaking), `REVEALED` (`Stealth.reveal`), `QUIT`, or `ENDED` (the player became a spectator, or the plugin stopped) |

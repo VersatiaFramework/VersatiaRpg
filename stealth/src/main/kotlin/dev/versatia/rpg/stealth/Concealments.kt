@@ -4,9 +4,12 @@ import dev.versatia.Phase
 import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.rpg.stealth.config.StealthSettings
+import dev.versatia.rpg.stealth.effect.SightEffects
 import dev.versatia.rpg.stealth.event.StealthEndCause
 import dev.versatia.rpg.stealth.event.StealthEndedEvent
+import dev.versatia.rpg.stealth.event.StealthHiddenEvent
 import dev.versatia.rpg.stealth.event.StealthHideEvent
+import dev.versatia.rpg.stealth.event.StealthShownEvent
 import dev.versatia.rpg.stealth.event.StealthStartEvent
 import dev.versatia.rpg.stealth.event.StealthStartedEvent
 import java.util.UUID
@@ -30,7 +33,7 @@ import org.bukkit.plugin.Plugin
  * another plugin's hiding stays. Server thread only.
  */
 @LocalBean
-internal class Concealments(private val plugin: Plugin, private val settings: StealthSettings) : Listener {
+internal class Concealments(private val plugin: Plugin, private val settings: StealthSettings, private val effects: SightEffects) : Listener {
     private val states = HashMap<UUID, State>()
 
     // Reused by every check, grown to the most crowded world
@@ -109,8 +112,9 @@ internal class Concealments(private val plugin: Plugin, private val settings: St
     private fun end(state: State, cause: StealthEndCause, now: Long) {
         state.inStealth = false
         state.changedAt = now
-        for (sight in state.viewers.values) if (sight.hidden) sight.viewer.showPlayer(plugin, state.player)
+        val shown = state.viewers.values.filter { it.hidden }
         state.viewers.clear()
+        for (sight in shown) show(state.player, sight.viewer, cause)
         StealthEndedEvent(state.player, cause).callEvent()
     }
 
@@ -120,12 +124,25 @@ internal class Concealments(private val plugin: Plugin, private val settings: St
         if (beyond == (sight?.hidden == true) || sight != null && !hasPassed(now, sight.changedAt, minChange)) return
         // A denied hide counts as a change, so the event is asked again only after minChange
         val hidden = beyond && (!askViewers || StealthHideEvent(state.player, viewer).callEvent())
-        if (hidden) viewer.hidePlayer(plugin, state.player) else if (sight?.hidden == true) viewer.showPlayer(plugin, state.player)
+        val wasHidden = sight?.hidden == true
         if (sight == null) state.viewers[viewer.uniqueId] = Sight(viewer, hidden, now)
         else {
             sight.hidden = hidden
             sight.changedAt = now
         }
+        if (hidden) hide(state.player, viewer) else if (wasHidden) show(state.player, viewer, null)
+    }
+
+    private fun hide(player: Player, viewer: Player) {
+        viewer.hidePlayer(plugin, player)
+        effects.vanished(player, viewer)
+        if (StealthHiddenEvent.getHandlerList().registeredListeners.isNotEmpty()) StealthHiddenEvent(player, viewer).callEvent()
+    }
+
+    private fun show(player: Player, viewer: Player, ended: StealthEndCause?) {
+        viewer.showPlayer(plugin, player)
+        if (ended != StealthEndCause.QUIT && ended != StealthEndCause.ENDED) effects.appeared(player, viewer)
+        if (StealthShownEvent.getHandlerList().registeredListeners.isNotEmpty()) StealthShownEvent(player, viewer, ended).callEvent()
     }
 
     private fun ensureCapacity(size: Int) {
