@@ -11,8 +11,9 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
 | [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
+| [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot or are hit |
 
-> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items and VersatiaRpg-Skills.
+> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills and VersatiaRpg-Stealth.
 
 Documentation (experimental): [for plugin developers](https://versatia.dev/experimental/plugins/rpg)
 and [for server admins](https://versatia.dev/admin/experimental/rpg). Every event the plugins fire:
@@ -30,7 +31,7 @@ and start the server. It needs:
 | CommandAPI | optional | `/character` and `/characters`; without it, characters are played through other plugins only |
 | VersatiaRpg-Combat | optional | with it, nobody changes or creates a character in combat mode |
 
-`VersatiaRpg-Combat.jar` needs VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
+`VersatiaRpg-Combat.jar` and `VersatiaRpg-Stealth.jar` need VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
 (required) and CommandAPI (optional, for `/stats`). `VersatiaRpg-Items.jar` needs:
 
 | Plugin | Dependency | What for |
@@ -73,6 +74,10 @@ with every other text of the plugin. `/versatia reload characters` applies a cha
 pace of health and food regeneration in it; `/versatia reload combat` applies a change. See
 [docs/combat.md](docs/combat.md).
 
+`plugins/VersatiaRpg-Stealth/config.yml` says how dark hides a player and how bright shows them again, the
+players' waypoint ranges, how often it is checked, the shortest time between two changes and what reveals a player for how long;
+`/versatia reload stealth` applies a change. See [docs/stealth.md](docs/stealth.md).
+
 `plugins/VersatiaRpg-Stats/stats.yml` lists the server's stats besides vanilla's attributes, with their
 defaults and bounds, and `messages/stats.yml` their names; `/versatia reload stats` applies a change. See
 [docs/stats.md](docs/stats.md).
@@ -112,10 +117,11 @@ A plugin injects `Characters` (the character a player plays, their slots, playin
 `Combat` (whether a player is in combat mode, starting and ending it, the pace of regeneration) or
 `Stats` (giving a part of an entity's stats, reading what they add up to) or `Items` (making items of a
 type, what an item gives, whether a player may use it, parts of the lore and kinds of requirement of its
-own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown), adds skills
+own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Stealth`
+(whether a player is in stealth and from whom they are hidden, revealing them), adds skills
 with `@Skill`, and listens to the events of [docs/events.md](docs/events.md): stop a character from being
 created or played, hand out a starter kit, follow who plays what, stop combat mode from starting, add a
-cost to a skill.
+cost to a skill, keep players out of stealth or let a viewer notice them.
 
 ## Building
 

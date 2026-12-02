@@ -1,0 +1,10 @@
+name: VersatiaRpg-Stealth
+version: '${version}'
+main: dev.versatia.rpg.stealth.StealthPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Stealth for players, who are hidden in the dark from everyone beyond their locator bar range until they attack, shoot or are hit.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore

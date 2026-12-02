@@ -312,3 +312,51 @@ icon going down fires none. A line takes the look of the style `skillLore` where
 | `player` | whose bar it is |
 | `id` | the skill |
 | `lines` | the lines below the skill's lore, none until a listener adds them |
+
+## VersatiaRpg-Stealth
+
+Package `dev.versatia.rpg.stealth.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`StealthStartEvent`](#stealthstartevent) | before a player in the dark enters stealth | cancel it, such as in combat mode |
+| [`StealthStartedEvent`](#stealthstartedevent) | after a player entered stealth | tell them they are hidden |
+| [`StealthHideEvent`](#stealthhideevent) | before a player in stealth is hidden from one viewer beyond the range | cancel it, for a viewer who notices hidden players |
+| [`StealthEndedEvent`](#stealthendedevent) | after a player left stealth | follow it, by its cause |
+
+### StealthStartEvent
+
+Before `player`, whose feet are at `light.hide-at-most` or darker, enters stealth. Cancelled, they stay seen,
+and the event fires again at the next check while it stays dark.
+
+| Property | |
+|---|---|
+| `player` | who would enter stealth |
+
+### StealthStartedEvent
+
+After `player` entered stealth; from the same check on they are hidden from everyone beyond the range.
+
+| Property | |
+|---|---|
+| `player` | who is in stealth |
+
+### StealthHideEvent
+
+Before `player`, in stealth, is hidden from `viewer`, who is beyond the range of their locator bar dot.
+Cancelled, `viewer` keeps seeing them, and the event fires again for the pair after `min-change-interval`.
+Fired only while a plugin listens to it.
+
+| Property | |
+|---|---|
+| `player` | who would be hidden |
+| `viewer` | from whom |
+
+### StealthEndedEvent
+
+After `player` left stealth; everyone who could not see them sees them again.
+
+| Property | |
+|---|---|
+| `player` | who left stealth |
+| `cause` | `LIGHT` (`light.show-at-least` reached), `ATTACK`, `SHOT`, `HIT`, `REVEALED` (`Stealth.reveal`), `QUIT`, or `ENDED` (the player became a spectator, or the plugin stopped) |
