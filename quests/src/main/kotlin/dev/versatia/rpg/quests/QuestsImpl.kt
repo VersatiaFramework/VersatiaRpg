@@ -73,16 +73,45 @@ internal class QuestsImpl(
         change(player, quest, QuestObjectiveChangedEvent.Cause.MOVE) { definition, run, now -> definition.move(run, objective, now) }
 
     override fun complete(player: Player, quest: String): QuestResult {
+        refusalToComplete(player, quest)?.let { return it }
+        objectiveOf(player, quest)?.conditions?.forEach { it.consume(player) }
+        return change(player, quest, QuestObjectiveChangedEvent.Cause.COMPLETE) { found, current, now ->
+            found.move(current, requireNotNull(found.objectives[requireNotNull(current).objective]?.next), now)
+        }
+    }
+
+    /** Why [player] cannot complete the objective [quest] is at now, such as [QuestResult.CONDITIONS_UNMET]; null when they can. */
+    fun refusalToComplete(player: Player, quest: String): QuestResult? {
         book.refresh()
-        val owner = characters.ownerOf(player) ?: return QuestResult.NO_OWNER
+        if (characters.ownerOf(player) == null) return QuestResult.NO_OWNER
         val definition = book[quest] ?: return QuestResult.UNKNOWN_QUEST
-        val run = progresses[player][QuestKey(owner, quest)]
+        val run = runsOf(player)?.get(quest)
         if (run?.status != QuestStatus.ACTIVE) return QuestResult.NOT_ACTIVE
         val objective = definition.objectives[run.objective] ?: return QuestResult.UNKNOWN_OBJECTIVE
-        val next = objective.next ?: return QuestResult.NOT_ALLOWED
-        if (progressOf(player, run, objective).any { !it.second.isMet }) return QuestResult.CONDITIONS_UNMET
-        objective.conditions.forEach { it.consume(player) }
-        return change(player, quest, QuestObjectiveChangedEvent.Cause.COMPLETE) { found, current, now -> found.move(current, next, now) }
+        if (objective.next == null) return QuestResult.NOT_ALLOWED
+        return QuestResult.CONDITIONS_UNMET.takeIf { progressOf(player, run, objective).any { !it.second.isMet } }
+    }
+
+    /** What [step] would make of [quest] for [player] now, changing nothing: [QuestResult.DONE] when it would change it. */
+    fun trial(player: Player, quest: String, step: (Quest, QuestRun?, Instant) -> Step): QuestResult {
+        book.refresh()
+        if (characters.ownerOf(player) == null) return QuestResult.NO_OWNER
+        val definition = book[quest] ?: return QuestResult.UNKNOWN_QUEST
+        return when (val result = step(definition, runsOf(player)?.get(quest), Instant.now())) {
+            is Step.Refused -> result.result
+            is Step.To -> QuestResult.DONE
+        }
+    }
+
+    /** The objective the active [quest] of [player] is at; null when it is not active or its file lost it. */
+    fun objectiveOf(player: Player, quest: String) =
+        runsOf(player)?.get(quest)?.takeIf { it.status == QuestStatus.ACTIVE }?.let { run -> book[quest]?.objectives?.get(run.objective) }
+
+    /** Whether every condition of the objective the active [quest] of [player] is at is met. */
+    fun conditionsMet(player: Player, quest: String): Boolean {
+        val run = runsOf(player)?.get(quest) ?: return false
+        val objective = objectiveOf(player, quest) ?: return false
+        return progressOf(player, run, objective).all { it.second.isMet }
     }
 
     override fun finish(player: Player, quest: String) =

@@ -34,6 +34,7 @@ class SoftDependenciesTest {
         assertEquals(setOf("VersatiaRpg-Items"), conditionsOf("ItemsBridge"))
         assertEquals(setOf("VersatiaRegions"), conditionsOf("RegionCondition"))
         assertEquals(setOf("Citizens"), conditionsOf("NpcCompletion"))
+        for (name in listOf("QuestAction", "QuestCondition")) assertEquals(setOf("VersatiaNpcs"), conditionsOf(name), name)
         for (name in listOf("ItemCondition", "KillCounter", "ObjectiveTask", "ConditionRegistry")) assertEquals(emptySet(), conditionsOf(name), name)
     }
 

@@ -9,6 +9,12 @@ counted: "<neutral>{quest}: {condition} <hint>{have}/{need}</hint>"
 # A right click on an objective's NPC while a condition is not met: the first line, then one per condition missing
 missing: "<warning>{quest}: you still need"
 missing-line: "<warning>{condition} <hint>{have}/{need}</hint>"
+# Under a dialogue choice that cannot be picked: the conditions of the objective it completes are not met ({missing}
+# lists each, as dialogue.condition writes it), or its quest is not where the choice expects it
+dialogue:
+  conditions-unmet: "<warning>You still need {missing}."
+  condition: "{condition} <hint>{have}/{need}</hint>"
+  unavailable: "<negative>Not now."
 # A plugin denied a start without a sentence of its own
 denied: "<negative>You cannot start {quest} now."
 # /quests: {player} is the player named, {quest} a quest, {objective} and {from} ids of objectives

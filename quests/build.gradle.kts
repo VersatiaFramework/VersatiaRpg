@@ -14,6 +14,8 @@ dependencies {
     compileOnly(project(":items"))
     compileOnly("dev.versatia:VersatiaRegions:${libs.versions.versatia.get()}")
     compileOnly(libs.citizens) { isTransitive = false }
+    // VersatiaNpcs is a soft dependency on the server: the dialogue action and condition quest
+    compileOnly("dev.versatia:VersatiaNpcs:${libs.versions.versatia.get()}")
     // /quests, written with the CommandAPI Kotlin DSL, which the JAR carries; CommandAPI is a soft dependency
     compileOnly(libs.commandapi.paper.core)
     implementation(libs.commandapi.kotlin.paper)
