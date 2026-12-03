@@ -2,14 +2,20 @@ plugins {
     id("versatia-rpg-plugin")
 }
 
-// VersatiaAPI brings the Paper API and Kotlin, for compilation only: on the server these classes come from
-// VersatiaCore (see plugin.yml)
+// The starter brings VersatiaAPI (with the Paper API and Kotlin) and the Database module's API, for compilation
+// only: on the server these classes come from VersatiaCore and the module's plugin (see plugin.yml)
 dependencies {
-    compileOnly(libs.versatia.api)
+    compileOnly(libs.versatia.starter)
     ksp(libs.versatia.ksp)
+    // VersatiaRpg-Characters is a soft dependency on the server: with it, every character runs quests of its own
+    compileOnly(project(":characters"))
+    // /quests, written with the CommandAPI Kotlin DSL, which the JAR carries; CommandAPI is a soft dependency
+    compileOnly(libs.commandapi.paper.core)
+    implementation(libs.commandapi.kotlin.paper)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.versatia.api)
+    testImplementation(libs.versatia.database)
     // SnakeYAML, which reads the quest files, comes with the Paper API, left to the test runtime classpath
     testImplementation(libs.paper.api)
     testRuntimeOnly(libs.junit.platform.launcher)

@@ -1,0 +1,32 @@
+# What a player reads of their quests. {quest} is a quest's title, in the style quest ({quest.id} its id); {objective}
+# the text of the objective it is at
+started: "<positive>New quest: {quest}. <hint>{objective}</hint>"
+objective: "<neutral>{quest}: <hint>{objective}</hint>"
+completed: "<positive>Quest completed: {quest}."
+failed: "<negative>Quest failed: {quest}."
+# A plugin denied a start without a sentence of its own
+denied: "<negative>You cannot start {quest} now."
+# /quests: {player} is the player named, {quest} a quest, {objective} and {from} ids of objectives
+command:
+  help: '<neutral><heading>/quests</heading> <hint>start \<player> \<quest> [start], next|back \<player> \<quest> \<objective>, finish|fail|remove \<player> \<quest>, list \<player></hint>'
+  started: "<positive>{player} starts {quest} anew, at {objective}."
+  moved: "<positive>{quest} of {player} is at {objective} now."
+  finished: "<positive>{player} completed {quest}, at {objective}."
+  failed: "<positive>{player} failed {quest}, at {objective}."
+  removed: "<positive>{player} may start {quest} anew."
+  unknown-player: "<negative>No player called {player} is online."
+  no-owner: "<negative>{player} plays no character, so they have no quests now."
+  unknown-quest: "<negative>There is no quest {quest}; quests/ holds {quests}."
+  unknown-objective: "<negative>{quest} has no objective {objective} to go to."
+  already-started: "<negative>{player} has started {quest} before."
+  not-started: "<negative>{player} has not started {quest}."
+  not-active: "<negative>{player} does not run {quest} now."
+  not-allowed: "<negative>{quest} does not lead from {from} to {objective}."
+  denied: "<negative>A plugin did not let {player} start {quest}; they read why."
+  list-heading: "<neutral><heading>Quests of {player}</heading>"
+  list-active: "<neutral>{quest} <hint>at {objective}</hint>"
+  list-completed: "<positive>{quest} <hint>completed at {objective}</hint>"
+  list-failed: "<negative>{quest} <hint>failed at {objective}</hint>"
+  list-none: "<neutral>{player} has started no quest."
+  # Before a reply, while a changed quest file fails: {error} says why
+  files-failed: "<negative>The quest files have mistakes, so quests are as read before. <hint>{error}</hint>"
