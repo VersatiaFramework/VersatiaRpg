@@ -79,7 +79,7 @@ have), for every class without a class, and `/characters start <part> clear [cla
 A player wears the skin of their look: the look named after the class of the character they play, or
 `none` while they play none, unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
 look, a server's own variant of a class). The skins live in the `skins/` folder of the data folder: every
-`.yml` file of it is read, and their `ranks`, `looks`, `free-slots` and own groups add up, so the definitions may be
+`.yml` file of it is read, and their `ranks`, `looks` and `free-slots` add up, so the definitions may be
 spread over several files. `skins/players.yml` holds the players' skins, shipped with the plugin. Each look has a skin per rank: the
 texture value and signature mineskin.org makes of a PNG file:
 
@@ -102,34 +102,19 @@ A plugin reads the looks with `Characters.skin(look, rank)`, which gives the loo
 when it has none for it, and `Characters.skinIds()`, every look with its ranks. Other servers read them through the skin
 API below.
 
-### Own groups
+### Other plugins and NPCs
 
-`ranks`, `looks` and `free-slots` are made for the skins of the players. For anything else, such as the NPCs, a file may
-group skins as it likes: every other top-level key is a group, which holds groups and skins to any depth. A skin is an
-entry with a `value` and a `signature`; it has no ranks and sits in a group.
-
-```yaml
-# skins/npcs.yml
-village:
-  smith: {value: "ewogICJ0aW1l...", signature: "QDBxAm9v..."}
-  guards:
-    captain: {value: "ewogICJ0aW1l...", signature: "kR3fT0aX..."}
-```
-
-Plugins read them with `Characters.groupSkin("village/guards/captain")` and `Characters.groupSkins("village")`, which
-gives the skins of the group and of the groups within it by their full paths. A plugin letting a person choose a skin
-reads `Characters.skinFiles()`, each file with the paths of its skins (`looks/<look>/<rank>`,
-`free-slots/<look>/<rank>` and the group paths), and the chosen one with `Characters.skinAt(path)`. Groups and their skins are named like
-classes: 1 to 64 lower-case letters, digits, `_` or `-`. The groups of the same name add up over the files; a skin given
-twice, or a path that is a skin in one file and a group in another, fails the start, naming both files. So does any
-other top-level key that is no group. The groups change nothing about what players wear.
+A plugin letting a person choose a skin reads `Characters.skinFiles()`, each file with the paths of its skins
+(`looks/<look>/<rank>` and `free-slots/<look>/<rank>`), and the chosen one with `Characters.skinAt(path)`. The skins of
+NPCs are no part of this folder: they live in `plugins/VersatiaNpcs/skins.yml`, and a top-level key other than `ranks`,
+`looks` and `free-slots` fails the start, saying so. With VersatiaNpcs on the server, NPCs may also wear the looks of
+this folder: `/npcs skin set characters <look> <rank>`.
 
 ### The skin API
 
 For other servers, `skin-api` in config.yml opens a read-only HTTP API, off by default. `GET /v1/skins` gives every
 look with its ranks; `GET /v1/skins/<look>[/<rank>]` gives the skin's `value` and `signature` with the rank it is, or 404
-when no file gives the look a skin. `GET /v1/groups` gives the path of every skin of the own groups, and
-`GET /v1/groups/<path>` the skin at the path, or the paths of the skins of that group, or 404. Every request carries `Authorization: Bearer <token>`, the token set in config.yml
+when no file gives the look a skin. Every request carries `Authorization: Bearer <token>`, the token set in config.yml
 (or read from `${env:NAME}`), and a request without it gets 401. The API listens on `host:port`, `127.0.0.1:8760` by
 default: reach it from another server through a tunnel or a TLS reverse proxy, never straight from the internet. An
 enabled API with an empty token fails the start.

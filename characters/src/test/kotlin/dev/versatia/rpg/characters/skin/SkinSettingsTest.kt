@@ -117,82 +117,29 @@ class SkinSettingsTest {
     private fun failure(vararg files: String) = assertFailsWith<IllegalStateException> { catalog(*files) }.message.orEmpty()
 
     @Test
-    fun `own groups give their skins by path, in the order of the file`() {
-        val npcs = catalog("village:\n  smith: ${entry()}\n  guards:\n    captain: ${entry()}\n  empty: {}\nbandits:\n  chief: ${entry()}\n")
-        assertEquals(listOf("village/smith", "village/guards/captain", "bandits/chief"), npcs.groups.keys.toList())
-        assertEquals(listOf("village/guards/captain"), npcs.groupSkins("village/guards").keys.toList())
-        assertEquals(setOf("village/smith", "village/guards/captain"), npcs.groupSkins("village").keys)
-        assertEquals(emptySet(), npcs.groupSkins("vill").keys)
-        assertEquals(emptySet(), npcs.looks.keys)
-    }
-
-    @Test
-    fun `ranks, looks and free-slots are not groups`() {
-        val players = catalog("ranks:\n  premium: group.premium\nlooks:\n  warrior:\n${skin("default")}free-slots:\n  warrior:\n${skin("premium")}")
-        assertEquals(emptyMap(), players.groups)
-        assertEquals(setOf("warrior"), players.looks.keys)
-        assertEquals(setOf("warrior"), players.freeSlots.keys)
-    }
-
-    @Test
-    fun `groups of the same name add up over files`() {
-        val merged = catalog("village:\n  smith: ${entry()}\n", "village:\n  baker: ${entry()}\n")
-        assertEquals(listOf("village/smith", "village/baker"), merged.groups.keys.toList())
-    }
-
-    @Test
-    fun `a skin of a group given in two files fails, naming both`() {
-        val message = failure("village:\n  smith: ${entry()}\n", "village:\n  smith: ${entry()}\n")
-        assertContains(message, "village/smith")
+    fun `a top-level key other than ranks, looks and free-slots fails, pointing to VersatiaNpcs`() {
+        val message = failure("village:\n  smith: ${entry()}\n")
+        assertContains(message, "village")
         assertContains(message, "skins/a.yml")
-        assertContains(message, "skins/b.yml")
-    }
-
-    @Test
-    fun `a path that is a skin in one file and a group in another fails`() {
-        val skinFirst = failure("village:\n  smith: ${entry()}\n", "village:\n  smith: {}\n")
-        val groupFirst = failure("village:\n  smith: {}\n", "village:\n  smith: ${entry()}\n")
-        for (message in listOf(skinFirst, groupFirst)) {
-            assertContains(message, "village/smith")
-            assertContains(message, "skins/a.yml")
-            assertContains(message, "skins/b.yml")
-        }
-    }
-
-    @Test
-    fun `a broken group or skin fails naming the file and the place`() {
-        val cases = mapOf(
-            "version: 1\n" to "version",
-            "village:\n  smith: text\n" to "village.smith",
-            "village:\n  Smith: ${entry()}\n" to "village.Smith",
-            "village:\n  smith: {value: \"$value\"}\n" to "village.smith",
-            "village:\n  smith: {value: \"not base64!\", signature: \"$signature\"}\n" to "village.smith.value",
-            "smith: ${entry()}\n" to "outside a group",
-            "village:\n  smith:\n    value: \"$value\"\n    signature: \"$signature\"\n    more: {}\n" to "village.smith",
-        )
-        for ((yaml, place) in cases) {
-            val message = failure(yaml)
-            assertContains(message, "skins/a.yml")
-            assertContains(message, place)
-        }
+        assertContains(message, "plugins/VersatiaNpcs/skins.yml")
     }
 
     @Test
     fun `each file gives the paths of its skins, which skinAt reads`() {
         val read = catalog(
             "ranks:\n  premium: group.premium\nlooks:\n  warrior:\n${skin("default")}${skin("premium")}free-slots:\n  warrior:\n${skin("default")}",
-            "village:\n  guards:\n    captain: ${entry()}\n",
+            "looks:\n  mage:\n${skin("default")}",
             "ranks: {}\n",
         )
         assertEquals(
             mapOf(
                 "a" to listOf("looks/warrior/default", "looks/warrior/premium", "free-slots/warrior/default"),
-                "b" to listOf("village/guards/captain"),
+                "b" to listOf("looks/mage/default"),
             ),
             read.files,
         )
         for (path in read.files.values.flatten()) assertEquals(Skin(value, signature), read.skinAt(path), path)
-        for (path in listOf("looks/warrior", "looks/warrior/vip", "looks/mage/default", "village/guards", "")) {
+        for (path in listOf("looks/warrior", "looks/warrior/vip", "looks/mage/premium", "village/guards", "")) {
             assertEquals(null, read.skinAt(path), path)
         }
     }

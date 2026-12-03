@@ -12,8 +12,7 @@ resume-last-character: true
 # Where players who play no character are sent: lobby.yml
 
 # The skin API for other servers, read-only: GET /v1/skins lists the looks and their ranks, GET /v1/skins/<look>[/<rank>]
-# gives a skin's value and signature; GET /v1/groups[/<path>] does the same for the skins of the own groups. Every
-# request carries `Authorization: Bearer <token>`. Off by default. It listens on
+# gives a skin's value and signature. Every request carries `Authorization: Bearer <token>`. Off by default. It listens on
 # host:port, 127.0.0.1 by default: reach it from another server through a tunnel or a TLS reverse proxy, not directly.
 # The token is a secret: keep it here, or write ${env:NAME} to read it from an environment variable, or ${file:PATH}.
 skin-api:

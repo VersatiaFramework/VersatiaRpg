@@ -31,6 +31,7 @@ and start the server. It needs:
 | VersatiaModule-Database | required | the characters' data; a SQLite file in `plugins/VersatiaRpg-Characters/` unless its `database.yml` names another database |
 | CommandAPI | optional | `/character` and `/characters`; without it, characters are played through other plugins only |
 | VersatiaRpg-Combat | optional | with it, nobody changes or creates a character in combat mode |
+| VersatiaNpcs | optional | with it, NPCs may wear the looks of the `skins` folder (`/npcs skin set characters <look> <rank>`) |
 
 `VersatiaRpg-Combat.jar` and `VersatiaRpg-Stealth.jar` need VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
 (required) and CommandAPI (optional, for `/stats`). `VersatiaRpg-Items.jar` needs:

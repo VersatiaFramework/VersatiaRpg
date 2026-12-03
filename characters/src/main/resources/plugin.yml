@@ -9,10 +9,12 @@ description: Character slots, one per class, each character with its own place, 
 depend:
   - VersatiaCore
   - VersatiaModule-Database
-# Optional: CommandAPI registers /character and /characters; with VersatiaRpg-Combat, nobody changes characters in combat mode
+# Optional: CommandAPI registers /character and /characters; with VersatiaRpg-Combat, nobody changes characters in combat
+# mode; with VersatiaNpcs, NPCs may wear the skins of the looks
 softdepend:
   - CommandAPI
   - VersatiaRpg-Combat
+  - VersatiaNpcs
 permissions:
   versatia.characters.command.character:
     description: Lists and plays one's own characters with /character.

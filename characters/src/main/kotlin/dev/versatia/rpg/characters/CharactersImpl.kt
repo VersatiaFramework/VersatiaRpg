@@ -42,10 +42,6 @@ internal class CharactersImpl(
 
     override fun skinIds() = skinSettings.catalog.skinIds()
 
-    override fun groupSkin(path: String): Skin? = skinSettings.catalog.groups[path]
-
-    override fun groupSkins(group: String) = skinSettings.catalog.groupSkins(group)
-
     override fun skinFiles() = skinSettings.catalog.files
 
     override fun skinAt(path: String): Skin? = skinSettings.catalog.skinAt(path)

@@ -26,15 +26,13 @@ internal data class Pick(val rank: String, val skin: Skin?)
 
 /**
  * Every skin of the skins folder, read at once: the ranks, each look's skin per rank, the skin per rank of a look's
- * free slot on the selection screen, and the skins of the folder's own groups by path. Immutable, so a reader on another
+ * free slot on the selection screen. Immutable, so a reader on another
  * thread (the skin API) sees one whole reading.
  */
 internal data class SkinCatalog(
     val ranks: List<Rank>,
     val looks: Map<String, Map<String, Skin>>,
     val freeSlots: Map<String, Map<String, Skin>>,
-    /** The skins of the own groups, each under its path such as `village/guards/captain`, in the order of the files. */
-    val groups: Map<String, Skin> = emptyMap(),
     /** Each file giving a skin, by its name without `.yml`, with the paths of its skins as [skinAt] reads them. */
     val files: Map<String, List<String>> = emptyMap(),
 ) {
@@ -52,15 +50,15 @@ internal data class SkinCatalog(
     fun skin(look: String, rank: String): Skin? = looks[look]?.let { it[rank] ?: it[SkinSettings.DEFAULT_RANK] }
 
     /**
-     * The skin at [path]: `looks/<look>/<rank>` or `free-slots/<look>/<rank>`, of exactly that rank, else a skin of the
-     * own groups; null when no file gives one there.
+     * The skin at [path]: `looks/<look>/<rank>` or `free-slots/<look>/<rank>`, of exactly that rank; null when no file
+     * gives one there.
      */
     fun skinAt(path: String): Skin? {
         val parts = path.split('/')
         val section = when (parts.first()) {
             "looks" -> looks
             "free-slots" -> freeSlots
-            else -> return groups[path]
+            else -> return null
         }
         return if (parts.size == 3) section[parts[1]]?.get(parts[2]) else null
     }
@@ -68,23 +66,18 @@ internal data class SkinCatalog(
     /** Each look with the ranks it has a skin for. */
     fun skinIds(): Map<String, Set<String>> = looks.mapValues { it.value.keys }
 
-    /** The skins of [group] and of the groups within it, by their full path; every skin of the own groups for "". */
-    fun groupSkins(group: String = ""): Map<String, Skin> = if (group.isEmpty()) groups else groups.filterKeys { it.startsWith("$group/") }
-
     companion object {
         val EMPTY = SkinCatalog(emptyList(), emptyMap(), emptyMap())
 
         /**
-         * Reads the skins of [files], each a file name and its YAML. A rank, a look, a free slot or a skin of a group
-         * named twice in two files fails, naming both, while the groups of the same name add up. Every file is read whole
-         * before any of them is used, so a failure keeps the old skins.
+         * Reads the skins of [files], each a file name and its YAML. A rank, a look or a free slot named twice in two
+         * files fails, naming both, and so does a top-level key other than [SkinSettings.SECTIONS]. Every file is read
+         * whole before any of them is used, so a failure keeps the old skins.
          */
         fun read(files: List<Pair<String, YamlConfiguration>>): SkinCatalog {
             val ranks = LinkedHashMap<String, Pair<String, Rank>>()
             val looks = HashMap<String, Pair<String, Map<String, Skin>>>()
             val freeSlots = HashMap<String, Pair<String, Map<String, Skin>>>()
-            val groups = HashMap<String, String>()
-            val groupSkins = LinkedHashMap<String, Pair<String, Skin>>()
             val filePaths = LinkedHashMap<String, List<String>>()
             for ((name, yaml) in files) {
                 try {
@@ -95,11 +88,14 @@ internal data class SkinCatalog(
                     }
                     val fileLooks = yaml.getConfigurationSection("looks")?.let(LooksMapper::map).orEmpty()
                     val fileFreeSlots = yaml.getConfigurationSection("free-slots")?.let(LooksMapper::map).orEmpty()
-                    val own = GroupsReader.read(yaml)
+                    for (key in yaml.getKeys(false) - SkinSettings.SECTIONS) {
+                        throw ConfigurationValueException(
+                            "Value at \"$key\" is none of ${SkinSettings.SECTIONS.joinToString()}; the skins of NPCs go to plugins/VersatiaNpcs/skins.yml",
+                        )
+                    }
                     giveOnce(looks, fileLooks, name, "look")
                     giveOnce(freeSlots, fileFreeSlots, name, "free slot")
-                    addGroups(groups, groupSkins, own, name)
-                    val paths = pathsOf("looks", fileLooks) + pathsOf("free-slots", fileFreeSlots) + own.skins.keys
+                    val paths = pathsOf("looks", fileLooks) + pathsOf("free-slots", fileFreeSlots)
                     if (paths.isNotEmpty()) filePaths[name.removeSuffix(".yml")] = paths
                 } catch (e: ConfigurationValueException) {
                     throw IllegalStateException("skins/$name: ${e.message}", e)
@@ -111,7 +107,6 @@ internal data class SkinCatalog(
                 ranks.values.map { it.second },
                 looks.mapValues { it.value.second },
                 freeSlots.mapValues { it.value.second },
-                groupSkins.entries.associate { it.key to it.value.second },
                 filePaths,
             )
             val known = catalog.ranks.map { it.id }.toSet() + SkinSettings.DEFAULT_RANK
@@ -132,20 +127,6 @@ internal data class SkinCatalog(
         private fun pathsOf(section: String, looks: Map<String, Map<String, Skin>>) =
             looks.flatMap { (look, skins) -> skins.keys.map { rank -> "$section/$look/$rank" } }
 
-        /** Adds the groups and skins [read] of the file [name]: a path is one group over all files, or one skin of one. */
-        private fun addGroups(groups: MutableMap<String, String>, skins: MutableMap<String, Pair<String, Skin>>, read: FileGroups, name: String) {
-            for (group in read.groups) {
-                skins[group]?.let { (other, _) -> throw IllegalStateException("$group is a skin in skins/$other and a group in skins/$name; rename one") }
-                groups.putIfAbsent(group, name)
-            }
-            for ((path, skin) in read.skins) {
-                groups[path]?.let { other -> throw IllegalStateException("$path is a group in skins/$other and a skin in skins/$name; rename one") }
-                skins.putIfAbsent(path, name to skin)?.let { (other, _) ->
-                    throw IllegalStateException("The skin $path is given in skins/$other and in skins/$name; give it once")
-                }
-            }
-        }
-
         /** A skin for a rank the ranks do not list is a mistake, most likely a typo: it fails the start or the reload. */
         private fun verifyRanks(kind: String, skins: Map<String, Map<String, Skin>>, files: Map<String, String>, known: Set<String>) {
             for ((look, bySkin) in skins) {
@@ -160,8 +141,8 @@ internal data class SkinCatalog(
 
 /**
  * The skins of the data folder's `skins/` folder, every `.yml` file of it read at start and at every reload: the ranks,
- * each look's skin per rank, the skin per rank of a look's free slot on the selection screen, and the skins of the own
- * groups of the files. See docs/characters.md.
+ * each look's skin per rank and the skin per rank of a look's free slot on the selection screen. See
+ * docs/characters.md.
  */
 @LocalBean
 internal class SkinSettings(private val plugin: CharactersPlugin) {
@@ -201,7 +182,7 @@ internal class SkinSettings(private val plugin: CharactersPlugin) {
         /** The rank of a player given none of `ranks`. */
         const val DEFAULT_RANK = "default"
 
-        /** The top-level keys of a skin file with a meaning of their own; every other one is a group of skins. */
+        /** The top-level keys of a skin file; any other one fails the start or the reload. */
         val SECTIONS = setOf("ranks", "looks", "free-slots")
     }
 }
@@ -230,45 +211,6 @@ internal object LooksMapper : SectionMapper<Map<String, Map<String, Skin>>>() {
         skins.getKeys(false).associateWith { rank -> skinOf(skins.getConfigurationSectionOrThrow(rank)) }
     }
 
-}
-
-/** The groups of one skin file by path, and the skins in them. */
-internal data class FileGroups(val groups: List<String>, val skins: Map<String, Skin>)
-
-/**
- * The own groups of a skin file: every top-level key but [SkinSettings.SECTIONS]. A group holds groups and skins to any
- * depth; an entry with a `value` or a `signature` is a skin, which needs both, sits in a group and holds none.
- */
-internal object GroupsReader {
-    fun read(file: ConfigurationSection): FileGroups {
-        val groups = ArrayList<String>()
-        val skins = LinkedHashMap<String, Skin>()
-
-        fun entry(parent: ConfigurationSection, id: String, path: String) {
-            val place = parent.pathOf(id)
-            if (!ClassIds.ID.matches(id)) {
-                throw ConfigurationValueException("Value at \"$place\" is under $id; a group or a skin is named like a class, 1 to 64 lower-case letters, digits, _ or -")
-            }
-            val section = parent.getConfigurationSection(id)
-                ?: throw ConfigurationValueException("Value at \"$place\" is neither a group of skins nor a skin with a value and a signature")
-            val keys = section.getKeys(false)
-            if ("value" !in keys && "signature" !in keys) {
-                groups += path
-                for (child in keys) entry(section, child, "$path/$child")
-                return
-            }
-            if (path == id) throw ConfigurationValueException("Value at \"$place\" is a skin outside a group; put it in a group")
-            if (keys.any(section::isConfigurationSection)) {
-                throw ConfigurationValueException("Value at \"$place\" is a skin and holds a group too; a skin holds only its value and signature")
-            }
-            skins[path] = skinOf(section)
-        }
-
-        for (id in file.getKeys(false)) {
-            if (id !in SkinSettings.SECTIONS) entry(file, id, id)
-        }
-        return FileGroups(groups, skins)
-    }
 }
 
 private fun skinOf(section: ConfigurationSection) = Skin(base64(section, "value"), base64(section, "signature"))

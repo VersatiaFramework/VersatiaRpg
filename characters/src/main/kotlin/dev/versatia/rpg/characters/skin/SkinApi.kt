@@ -24,9 +24,6 @@ import java.util.logging.Logger
  * - `GET /v1/skins`: each look with the ranks it has a skin for.
  * - `GET /v1/skins/<look>[/<rank>]`: the skin of the look for the rank (the default one when it has none for it), as its
  *   `value` and `signature`, with the rank it is. 404 when no file gives the look a skin.
- * - `GET /v1/groups`: the path of every skin of the own groups.
- * - `GET /v1/groups/<path>`: the skin at the path, as its `value` and `signature`; for a group, the paths of its skins.
- *   404 when no file gives a skin there.
  */
 @LocalBean
 internal class SkinApi(private val settings: SkinSettings, private val logger: Logger) {
@@ -86,16 +83,6 @@ internal class SkinApi(private val settings: SkinSettings, private val logger: L
             val catalog = settings.catalog
             when {
                 segments == listOf("v1", "skins") -> respond(exchange, 200, listJson(catalog.skinIds()))
-                segments.take(2) == listOf("v1", "groups") -> {
-                    val path = segments.drop(2).joinToString("/")
-                    val skin = catalog.groups[path]
-                    val within = catalog.groupSkins(path).keys
-                    when {
-                        skin != null -> respond(exchange, 200, groupSkinJson(path, skin))
-                        path.isEmpty() || within.isNotEmpty() -> respond(exchange, 200, pathsJson(within))
-                        else -> respond(exchange, 404, """{"error":"no skin at this path"}""")
-                    }
-                }
                 segments.size in 3..4 && segments[0] == "v1" && segments[1] == "skins" -> {
                     val look = segments[2]
                     val rank = segments.getOrNull(3) ?: SkinSettings.DEFAULT_RANK
@@ -119,11 +106,6 @@ internal class SkinApi(private val settings: SkinSettings, private val logger: L
 
     private fun skinJson(look: String, rank: String, skin: Skin) =
         "{\"look\":${quote(look)},\"rank\":${quote(rank)},\"value\":${quote(skin.value)},\"signature\":${quote(skin.signature)}}"
-
-    private fun pathsJson(paths: Set<String>) = paths.joinToString(separator = ",", prefix = "{\"skins\":[", postfix = "]}") { quote(it) }
-
-    private fun groupSkinJson(path: String, skin: Skin) =
-        "{\"path\":${quote(path)},\"value\":${quote(skin.value)},\"signature\":${quote(skin.signature)}}"
 
     private fun respond(exchange: HttpExchange, status: Int, body: String) {
         val bytes = body.toByteArray(StandardCharsets.UTF_8)
