@@ -1,0 +1,18 @@
+name: VersatiaRpg-Economy
+version: '${version}'
+main: dev.versatia.rpg.economy.EconomyPlugin
+api-version: '26.3'
+description: Waluta postaci — każda postać ma własną sakiewkę.
+depend:
+  - VersatiaCore
+  - VersatiaModule-Database
+  - VersatiaRpg-Characters
+softdepend:
+  - CommandAPI
+permissions:
+  versatia.versatia-rpg-economy.command.economy:
+    description: Umożliwia sprawdzanie własnej sakiewki komendą /economy balance.
+    default: true
+  versatia.versatia-rpg-economy.command.manage:
+    description: Umożliwia sprawdzanie i zmianę sakiewek postaci komendami /economy check, give, take i set.
+    default: op

@@ -1,0 +1,14 @@
+economy:
+  usage: "<hint>Użycie: /economy balance, /economy check|give|take|set \\<gracz> [ilość]</hint>"
+  balance:
+    self: "<neutral>W sakiewce masz <accent>{amount}</accent>.</neutral>"
+    other: "<neutral>Sakiewka gracza {player}: <accent>{amount}</accent>.</neutral>"
+  given: "<positive>Dodano {amount} graczowi {player}.</positive> <neutral>Stan sakiewki: {balance}.</neutral>"
+  taken: "<positive>Zabrano {amount} graczowi {player}.</positive> <neutral>Stan sakiewki: {balance}.</neutral>"
+  set: "<positive>Ustawiono sakiewkę gracza {player} na {amount}.</positive>"
+  error:
+    own-unavailable: "<warning>Nie masz teraz sakiewki: wybierz postać i spróbuj za chwilę.</warning>"
+    player-not-found: "<negative>Nie znaleziono gracza «{player}» online.</negative>"
+    unavailable: "<negative>Gracz {player} nie gra żadną postacią albo jej sakiewka jeszcze się wczytuje.</negative>"
+    insufficient: "<negative>Gracz {player} ma za mało w sakiewce: {balance}.</negative>"
+    refused: "<negative>Nie można zmienić sakiewki gracza {player}: kwota jest nieprawidłowa albo sakiewka jest zajęta.</negative>"

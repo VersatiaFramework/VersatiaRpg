@@ -1,0 +1,5 @@
+currency:
+  # The name of the currency in the three Polish plural forms: 1 poteflon, 2 poteflony, 5 poteflonów.
+  one: poteflon
+  few: poteflony
+  many: poteflonów

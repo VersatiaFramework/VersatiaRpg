@@ -28,4 +28,4 @@ dependencyResolutionManagement {
 }
 
 // One subproject per plugin; the plugin is named after the directory: characters is VersatiaRpg-Characters
-include("characters", "combat", "stats", "items", "skills", "stealth")
+include("characters", "combat", "stats", "items", "skills", "stealth", "economy")
