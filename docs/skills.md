@@ -40,12 +40,18 @@ cooldown-icon:
 | `out-of-combat` | `always`, the default: picking its slot uses a skill; `sneak`: out of combat mode, only with Shift held, so that scrolling through the hotbar uses none by accident. A server without VersatiaRpg-Combat has no combat mode, so `sneak` means Shift every time there |
 | `use-underwater` | whether a player may use a skill under water, while their air bar shows: `false`, the default, tells them they cannot |
 | `use-in-air` | whether a player may use a skill in the air, standing on nothing while neither swimming, climbing nor riding: `false`, the default, tells them they cannot |
+| `cooldown-icon` | the icon of a skill while it cools down, `material` and an optional `model`, unless the skill's icon names a `cooldown-model` |
 
 A skill may decide `use-underwater` and `use-in-air` for itself, next to its icon (Adding a skill); a key its
 icon leaves out follows this file.
-| `cooldown-icon` | the icon of a skill while it cools down, `material` and an optional `model`, unless the skill's icon names a `cooldown-model` |
 
-`messages/skills.yml` holds the lines players read: `cooling-down`, `use-denied` and `sneak-to-use`.
+With VersatiaRegions on the server, a region forbids skills with the value `skills: false` in its
+`regions.yml`, and a region inside it allows them again with `skills: true`: the innermost region that sets
+`skills` decides, and a place where none does allows them. A player trying one there reads `region`.
+VersatiaRpg-Skills denies its own `SkillUseEvent` at the lowest priority, so a server's glue may lift it.
+
+`messages/skills.yml` holds the lines players read: `cooling-down`, `use-denied`, `underwater`, `in-air`,
+`region` and `sneak-to-use`.
 `styles.yml` ships `skillLore`, the style of every line of a skill's lore on its icon and of the lines
 other plugins add below it; a skill's name
 in a message takes the style `skill` where the server defines one.

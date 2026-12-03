@@ -34,7 +34,7 @@ class ShippedFilesTest {
         val messages = yaml("/resources/messages/skills.yml")
         val key = Regex("messages\\[\"([a-z-]+)\"]")
         val named = File("src/main/kotlin").walk().filter { it.extension == "kt" }.flatMap { file -> key.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
-        assertEquals(setOf("cooling-down", "use-denied", "sneak-to-use"), named)
+        assertEquals(setOf("cooling-down", "use-denied", "sneak-to-use", "region"), named)
         for (name in named) assertTrue(messages.isString(name), "messages/skills.yml lacks $name")
     }
 

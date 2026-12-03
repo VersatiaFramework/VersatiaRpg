@@ -10,7 +10,9 @@ depend:
   - VersatiaCore
   - VersatiaModule-Database
 # Optional: with VersatiaRpg-Combat, a skill's hit starts combat mode as any hit does, and out-of-combat: sneak asks
-# for Shift out of it; with VersatiaRpg-Characters, the skills and the bar belong to the character played
+# for Shift out of it; with VersatiaRpg-Characters, the skills and the bar belong to the character played; with
+# VersatiaRegions, a region may forbid skills
 softdepend:
   - VersatiaRpg-Combat
   - VersatiaRpg-Characters
+  - VersatiaRegions

@@ -50,6 +50,7 @@ and start the server. It needs:
 | VersatiaModule-Database | required | the skills players know, their places on the bar and their cooldowns; a SQLite file in `plugins/VersatiaRpg-Skills/` unless its `database.yml` names another database |
 | VersatiaRpg-Combat | optional | a skill that hurts someone starts combat mode as any hit does; with `out-of-combat: sneak`, a skill needs Shift out of combat mode |
 | VersatiaRpg-Characters | optional | the skills belong to the character played; without it, to the player |
+| VersatiaRegions | optional | a region of its `regions.yml` may forbid skills with `skills: false` |
 
 ## Configuring
 

@@ -6,5 +6,7 @@ use-denied: "<negative>You cannot use {skill} now."
 # A skill a player tries to use under water or in the air, which use-underwater and use-in-air of config.yml forbid
 underwater: "<negative>You cannot use {skill} under water."
 in-air: "<negative>You cannot use {skill} in the air."
+# A skill a player tries to use in a region of VersatiaRegions whose key skills is false
+region: "<negative>You cannot use {skill} here."
 # In the action bar, when a player out of combat picks the slot of a skill without holding Shift
 sneak-to-use: "<neutral>Hold Shift to use {skill} out of combat."

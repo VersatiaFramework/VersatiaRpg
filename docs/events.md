@@ -261,7 +261,9 @@ VersatiaRpg-Characters, the player's skills are those of the character they play
 
 Before `player` uses the skill `id`, which they know and which is ready: they picked its slot, or a
 plugin called `Skills.use`. A skill still cooling down fires none; the
-player reads `cooling-down` instead. Denied, the skill is not used and no cooldown starts.
+player reads `cooling-down` instead. Denied, the skill is not used and no cooldown starts. In a region of
+VersatiaRegions whose `skills` is `false`, VersatiaRpg-Skills denies it itself, at the lowest priority; a
+listener may lift that with `isCancelled = false`.
 
 | Property | |
 |---|---|

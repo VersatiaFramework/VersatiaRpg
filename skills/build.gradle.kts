@@ -11,6 +11,8 @@ dependencies {
     // and an offensive skill counts as a hit; the skills belong to the character played
     compileOnly(project(":combat"))
     compileOnly(project(":characters"))
+    // VersatiaRegions is a soft dependency on the server: a region may forbid skills (regions.yml key skills)
+    compileOnly("dev.versatia:VersatiaRegions:${libs.versions.versatia.get()}")
 
     testImplementation(kotlin("test"))
     // The starter's exports reach compilation only; the tests run the API classes themselves
