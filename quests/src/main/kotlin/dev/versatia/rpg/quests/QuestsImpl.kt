@@ -180,7 +180,10 @@ internal class QuestsImpl(
     /** [quest] in a message, `{quest}`: its title for [player]. */
     fun nameOf(quest: Quest, player: Player) = QuestName(quest.id, text.parse(quest.title, arg("player", player)))
 
-    private fun textOf(quest: Quest, objective: String, player: Player) = text.parse(quest.objectives.getValue(objective).text, arg("player", player))
+    private fun textOf(quest: Quest, objective: String, player: Player) = textOf(quest.objectives.getValue(objective).text, player)
+
+    /** A text of a quest file, an objective's or a checklist line's, for [player]. */
+    fun textOf(input: String, player: Player) = text.parse(input, arg("player", player))
 
     private fun change(player: Player, quest: String, cause: QuestObjectiveChangedEvent.Cause, step: (Quest, QuestRun?, Instant) -> Step): QuestResult {
         book.refresh()

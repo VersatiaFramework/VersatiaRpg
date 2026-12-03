@@ -1,6 +1,20 @@
 objectives:
   # How often, in ticks (20 a second), an objective with completion: auto is checked and completed once its conditions
-  # are met
+  # are met, and the markers and the action bar are drawn again
   check-interval-ticks: 20
   # With VersatiaRegions: the layer whose regions the condition region names (region: harbour)
   region-layer: quest-regions
+  # With Citizens: particles above the NPC an active objective names, which only the player running it sees
+  marker:
+    enabled: true
+    # A particle without data, such as HAPPY_VILLAGER or END_ROD
+    particle: HAPPY_VILLAGER
+    # How near, in blocks, the player must be to see them
+    range: 48.0
+  # With Citizens: the distance to the nearest NPC of an active objective, on the action bar, or "near" within its
+  # near-distance
+  action-bar:
+    enabled: true
+journal:
+  # Besides /quest, the journal as a book in the corner of the inventory's crafting grid, a click opening it
+  crafting-slot: false

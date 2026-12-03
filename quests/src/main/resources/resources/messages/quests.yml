@@ -15,6 +15,31 @@ dialogue:
   conditions-unmet: "<warning>You still need {missing}."
   condition: "{condition} <hint>{have}/{need}</hint>"
   unavailable: "<negative>Not now."
+# The action bar, with Citizens: the distance in blocks to the nearest NPC of an active objective, or that it is within
+# the objective's near-distance
+bar:
+  distance: "<neutral>Objective {distance} m away"
+  far: "<neutral>Objective over {distance} m away"
+  near: "<neutral>Objective <hint>nearby</hint>"
+# The journal, a book (/quest): what a section opens with, a quest's name, the objective an active one is at, its
+# checklist ({text} a line) and its conditions; a condition met at once (a region) is a goal, without counting. Inside
+# <journal> the styles may differ from the chat's, for the book's light paper
+journal:
+  title: "Quests"
+  active: "<journal><heading>Active"
+  completed: "<journal><heading>Completed"
+  failed: "<journal><heading>Failed"
+  quest: "<journal><bold>{quest}"
+  quest-completed: "<journal><positive><bold>{quest}"
+  objective: "<journal><italic>{objective}"
+  checklist-done: "<journal><positive>[x] {text}"
+  checklist-pending: "<journal>[ ] {text}"
+  condition-met: "<journal><positive>✔ {condition} {have}/{need}"
+  condition-pending: "<journal>• {condition} <hint>{have}/{need}</hint>"
+  goal-met: "<journal><positive>✔ {condition}"
+  goal-pending: "<journal>• {condition}"
+  empty: "<journal>No quests yet."
+  nobody: "<negative>Choose a character first: quests are a character's own."
 # A plugin denied a start without a sentence of its own
 denied: "<negative>You cannot start {quest} now."
 # /quests: {player} is the player named, {quest} a quest, {objective} and {from} ids of objectives

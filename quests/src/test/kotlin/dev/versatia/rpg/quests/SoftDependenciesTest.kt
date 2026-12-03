@@ -35,9 +35,13 @@ class SoftDependenciesTest {
         assertEquals(setOf("VersatiaRegions"), conditionsOf("RegionCondition"))
         assertEquals(setOf("Citizens"), conditionsOf("NpcCompletion"))
         for (name in listOf("QuestAction", "QuestCondition")) assertEquals(setOf("VersatiaNpcs"), conditionsOf(name), name)
+        assertEquals(setOf("Citizens"), conditionsOf("MarkerTask"))
+        for (name in listOf("QuestJournal", "JournalSlot")) assertEquals(emptySet(), conditionsOf(name), name)
         for (name in listOf("ItemCondition", "KillCounter", "ObjectiveTask", "ConditionRegistry")) assertEquals(emptySet(), conditionsOf(name), name)
     }
 
     @Test
-    fun `the command exists only with CommandAPI`() = assertEquals(setOf("CommandAPI"), conditionsOf("QuestsCommand"))
+    fun `the commands exist only with CommandAPI`() {
+        for (name in listOf("QuestsCommand", "JournalCommand")) assertEquals(setOf("CommandAPI"), conditionsOf(name), name)
+    }
 }

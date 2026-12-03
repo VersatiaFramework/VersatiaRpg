@@ -1,2 +1,8 @@
 # A quest's title in every plugin's messages
 quest: "<gold>"
+# The quest journal, a book: its paper is light, so inside it the names it uses take darker colours
+journal:
+  heading: "<dark_green><bold>"
+  quest: "<dark_purple>"
+  positive: "<dark_green>"
+  hint: "<dark_blue>"

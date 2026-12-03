@@ -20,6 +20,9 @@ softdepend:
   - VersatiaRpg-Items
   - VersatiaNpcs
 permissions:
+  versatia.quests.command.quest:
+    description: Opens one's quest journal with /quest.
+    default: true
   versatia.quests.command.quests:
     description: Changes and lists the quests of online players with /quests.
     default: op
