@@ -29,6 +29,10 @@ data class ItemType(
     val requiredParameters: List<String> = emptyList(),
     /** The names of the values an item of the type may be made with. */
     val optionalParameters: List<String> = emptyList(),
+    /** Whether a player may drop the items; an item that may not be dropped stays in the inventory when they die. */
+    val droppable: Boolean = true,
+    /** Whether a player may trade the items, with a villager or, with VersatiaTrade, with another player. */
+    val tradeable: Boolean = true,
 ) {
     /** The names of all values an item of the type may be made with, the required ones first. */
     val parameters get() = requiredParameters + optionalParameters

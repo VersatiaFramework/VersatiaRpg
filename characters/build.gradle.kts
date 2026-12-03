@@ -12,7 +12,8 @@ dependencies {
     implementation(libs.commandapi.kotlin.paper)
     // VersatiaRpg-Combat is a soft dependency on the server: in combat mode no character can be changed
     compileOnly(project(":combat"))
-    // VersatiaNpcs is a soft dependency on the server: it offers the looks of skins.yml as NPC skins
+    // VersatiaNpcs is a soft dependency on the server: it offers the looks of skins.yml as NPC skins, and its dialogues
+    // remember per character
     compileOnly("dev.versatia:VersatiaNpcs:${libs.versions.versatia.get()}")
 
     testImplementation(kotlin("test"))

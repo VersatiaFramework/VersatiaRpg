@@ -31,7 +31,7 @@ and start the server. It needs:
 | VersatiaModule-Database | required | the characters' data; a SQLite file in `plugins/VersatiaRpg-Characters/` unless its `database.yml` names another database |
 | CommandAPI | optional | `/character` and `/characters`; without it, characters are played through other plugins only |
 | VersatiaRpg-Combat | optional | with it, nobody changes or creates a character in combat mode |
-| VersatiaNpcs | optional | with it, NPCs may wear the looks of the `skins` folder (`/npcs skin set characters <look> <rank>`) |
+| VersatiaNpcs | optional | with it, NPCs may wear the looks of the `skins` folder (`/npcs skin set characters <look> <rank>`), and their dialogues remember per character |
 
 `VersatiaRpg-Combat.jar` and `VersatiaRpg-Stealth.jar` need VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
 (required) and CommandAPI (optional, for `/stats`). `VersatiaRpg-Items.jar` needs:
@@ -43,6 +43,8 @@ and start the server. It needs:
 | VersatiaRpg-Stats | optional | the stats items give and require; without it, a type of `items.yml` with stats fails the start |
 | VersatiaRpg-Characters | optional | the classes items require; without it, a type requiring classes fails the start |
 | VersatiaModule-ItemViews | optional | the lore rendered for each player, with what they miss of an item's requirements marked; without it, the lore is written on the item, the same for everyone |
+| VersatiaNpcs | optional | items in its dialogues: the actions `give` and `take` and the condition `item` |
+| VersatiaTrade | optional | keeps the items of a type with `tradeable: false` out of trades between players |
 
 `VersatiaRpg-Skills.jar` needs:
 
@@ -62,6 +64,7 @@ and start the server. It needs:
 | VersatiaModule-Database | required | the wallets; a SQLite file in `plugins/VersatiaRpg-Economy/` unless its `database.yml` names another database |
 | CommandAPI | optional | `/money` and `/economy` |
 | VersatiaRpg-Characters | optional | a wallet for every character; without it, one for every player |
+| VersatiaNpcs | optional | money in its dialogues: the actions `give-money` and `take-money` and the condition `money` |
 
 ## Configuring
 

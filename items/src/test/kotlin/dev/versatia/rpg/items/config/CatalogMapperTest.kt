@@ -56,6 +56,17 @@ class CatalogMapperTest {
     }
 
     @Test
+    fun `a type may be dropped and traded unless it says otherwise`() {
+        val types = read("items:\n  stick: {material: stick}\n  ring: {material: emerald, droppable: false, tradeable: false}\n").types
+        assertEquals(true to true, types.getValue("stick").let { it.droppable to it.tradeable })
+        assertEquals(false to false, types.getValue("ring").let { it.droppable to it.tradeable })
+    }
+
+    @Test
+    fun `a flag that is no boolean fails naming its place`() =
+        assertContains(failure("items:\n  ring: {material: emerald, slot: hand, droppable: maybe}\n"), "items.ring.droppable")
+
+    @Test
     fun `a type without requires requires nothing`() =
         assertEquals(ItemRequirements(), read("items:\n  stick: {material: stick, slot: hand}\n").types.getValue("stick").requirements)
 

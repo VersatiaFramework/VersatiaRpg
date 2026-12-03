@@ -20,12 +20,14 @@ class SoftDependenciesTest {
     }
 
     @Test
-    fun `only the bridges need Stats, Characters and ItemViews, only the command CommandAPI`() {
+    fun `only the bridges need other plugins, only the command CommandAPI`() {
         for (name in listOf("StatsBridge", "RequiredStatsWatch")) assertEquals(setOf("VersatiaRpg-Stats"), conditionsOf(name), name)
         for (name in listOf("CharactersBridge", "ClassWatch")) assertEquals(setOf("VersatiaRpg-Characters"), conditionsOf(name), name)
         for (name in listOf("ViewsBridge", "ItemsView")) assertEquals(setOf("VersatiaModule-ItemViews"), conditionsOf(name), name)
         assertEquals(setOf("CommandAPI"), conditionsOf("ItemsCommand"))
-        for (name in listOf("ItemsImpl", "ItemTypes", "ItemLooks", "ItemUse", "Requirements", "LoreRefresh", "LoreExtensions", "ItemSettings", "LoreSettings")) {
+        for (name in listOf("DialogueItems", "GiveItemAction", "TakeItemAction", "HasItemCondition")) assertEquals(setOf("VersatiaNpcs"), conditionsOf(name), name)
+        assertEquals(setOf("VersatiaTrade"), conditionsOf("TradeLock"))
+        for (name in listOf("ItemsImpl", "ItemTypes", "ItemLooks", "ItemUse", "Requirements", "LoreRefresh", "LoreExtensions", "ItemSettings", "LoreSettings", "ItemLocks")) {
             assertEquals(emptySet(), conditionsOf(name), name)
         }
     }

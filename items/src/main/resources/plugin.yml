@@ -9,12 +9,15 @@ description: Types of items in a file, with the stats they give, what they requi
 depend:
   - VersatiaCore
 # Optional: CommandAPI registers /items; VersatiaRpg-Stats gives the stats of items and checks those they require,
-# VersatiaRpg-Characters checks the classes they require; VersatiaModule-ItemViews renders their lore for each player
+# VersatiaRpg-Characters checks the classes they require; VersatiaModule-ItemViews renders their lore for each player;
+# VersatiaNpcs lets its dialogues give, take and name items; VersatiaTrade keeps items that are not tradeable out of trades
 softdepend:
   - CommandAPI
   - VersatiaRpg-Stats
   - VersatiaRpg-Characters
   - VersatiaModule-ItemViews
+  - VersatiaNpcs
+  - VersatiaTrade
 permissions:
   versatia.items.command.items:
     description: Lists the types of items.yml and gives items of them with /items.

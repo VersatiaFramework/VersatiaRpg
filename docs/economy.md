@@ -58,6 +58,20 @@ class Shop(private val economy: Economy, private val messages: Messages) {
 
 Every change fires `BalanceChangedEvent` ([events](events.md#versatiarpg-economy)).
 
+## Dialogues
+
+With VersatiaNpcs on the server, its dialogues give, take and show money, a whole number of coins above 0:
+
+| Name | Kind | Does |
+|---|---|---|
+| `give-money: 5` | action | adds the coins to the player's money; refuses while they have no wallet (`dialogue.no-wallet`) or cannot hold so much (`dialogue.too-much`) |
+| `take-money: 5` | action | takes the coins; refuses while they have less (`dialogue.insufficient`) or no wallet |
+| `money: 5` | condition | holds while the player has at least so many coins |
+| `<money:5>` | tag | "5 coins", as every plugin's messages show an amount |
+
+The tag is a server tag (`MoneyTag`): it works in every plugin's texts, with or without VersatiaNpcs, and written without
+a number, `<money>`, it leaves the style of amounts to the server.
+
 ## Corner cases
 
 - **A deleted character** takes its money along.

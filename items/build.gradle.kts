@@ -16,6 +16,9 @@ dependencies {
     // require, and the classes they require
     compileOnly(project(":stats"))
     compileOnly(project(":characters"))
+    // VersatiaNpcs and VersatiaTrade are soft dependencies on the server: items in dialogues, and items kept out of trades
+    compileOnly("dev.versatia:VersatiaTrade:${libs.versions.versatia.get()}")
+    compileOnly("dev.versatia:VersatiaNpcs:${libs.versions.versatia.get()}")
 
     testImplementation(kotlin("test"))
     testImplementation(libs.versatia.api)

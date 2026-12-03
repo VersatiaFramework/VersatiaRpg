@@ -110,6 +110,15 @@ NPCs are no part of this folder: they live in `plugins/VersatiaNpcs/skins.yml`, 
 `looks` and `free-slots` fails the start, saying so. With VersatiaNpcs on the server, NPCs may also wear the looks of
 this folder: `/npcs skin set characters <look> <rank>`.
 
+### Dialogues
+
+With VersatiaNpcs on the server, its dialogues remember per character: where a conversation goes on and its flags
+belong to the character the player plays, a player in the lobby talks to no NPC, and deleting a character deletes its
+progress.
+
+The server tag `<class>` (`ClassTag`) gives every plugin's texts, dialogues included, the class of the character
+the argument `player` plays, as `class.<id>` of the messages names it, and nothing in the lobby.
+
 ### The skin API
 
 For other servers, `skin-api` in config.yml opens a read-only HTTP API, off by default. `GET /v1/skins` gives every

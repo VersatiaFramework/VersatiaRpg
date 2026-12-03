@@ -50,6 +50,15 @@ give:
   missing-parameter: "<negative>{type} needs {name}: write {name}:value."
   # {value} given for {name} is not 1 to 64 lower-case letters, digits, _, - or .
   bad-value: '<negative>"{value}" is no value of {name}. <hint>A value is lower-case letters, digits, _, - or .</hint>'
+# With VersatiaNpcs: why a choice of a dialogue that gives or takes items cannot be made now, a sentence shown under it;
+# {item} is the item's name
+dialogue:
+  no-room: "There is no room in your inventory for {amount} × {item}."
+  missing: "You need {amount} × {item}."
+# A player tried to drop or trade an item whose type says it cannot be (droppable: false, tradeable: false in items.yml)
+locked:
+  drop: "<negative>This item cannot be dropped."
+  trade: "<negative>This item cannot be traded."
 # /items list
 list:
   heading: "<heading>Item types</heading>"

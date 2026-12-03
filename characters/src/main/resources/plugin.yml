@@ -10,7 +10,7 @@ depend:
   - VersatiaCore
   - VersatiaModule-Database
 # Optional: CommandAPI registers /character and /characters; with VersatiaRpg-Combat, nobody changes characters in combat
-# mode; with VersatiaNpcs, NPCs may wear the skins of the looks
+# mode; with VersatiaNpcs, NPCs may wear the skins of the looks and dialogues remember per character
 softdepend:
   - CommandAPI
   - VersatiaRpg-Combat

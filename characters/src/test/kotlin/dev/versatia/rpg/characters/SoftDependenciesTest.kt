@@ -27,6 +27,11 @@ class SoftDependenciesTest {
     fun `the lock in combat mode exists only with VersatiaRpg-Combat`() = assertEquals(setOf("VersatiaRpg-Combat"), conditionsOf("CombatLock"))
 
     @Test
+    fun `what concerns NPCs exists only with VersatiaNpcs`() {
+        for (name in listOf("LookSkinSource", "CharacterDialogues")) assertEquals(setOf("VersatiaNpcs"), conditionsOf(name), name)
+    }
+
+    @Test
     fun `the commands need CommandAPI, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("CharacterCommand"))
         assertEquals(setOf("CommandAPI"), conditionsOf("CharactersCommand"))

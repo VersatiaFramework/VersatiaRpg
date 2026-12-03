@@ -6,6 +6,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.rpg.items.ItemRequirements
 import dev.versatia.rpg.items.ItemType
 import dev.versatia.util.config.ConfigurationValueException
+import dev.versatia.util.config.getBooleanOrNull
 import dev.versatia.util.config.getConfigurationSectionOrThrow
 import dev.versatia.util.config.getDoubleOrThrow
 import dev.versatia.util.config.getIntOrNull
@@ -83,7 +84,9 @@ internal object CatalogMapper : SectionMapper<Catalog>() {
             val required = if (type.contains("requires")) type.getConfigurationSectionOrThrow("requires") else null
             val requirements = requirementsOf(required)
             val slot = slotOf(type, material)
-            types[id] = ItemType(id, material, model, equipmentOf(type, slot, parameters), slot, stats, requirements, requiredParameters, optionalParameters)
+            val droppable = type.getBooleanOrNull("droppable") ?: true
+            val tradeable = type.getBooleanOrNull("tradeable") ?: true
+            types[id] = ItemType(id, material, model, equipmentOf(type, slot, parameters), slot, stats, requirements, requiredParameters, optionalParameters, droppable, tradeable)
             if (required != null) requires[id] = required
         }
         return Catalog(types, requires)

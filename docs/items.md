@@ -31,6 +31,11 @@ when they open the inventory it lies in, and at a reload of the plugin. The stat
 and stats of the stats.yml of VersatiaRpg-Stats; a stat the server lacks, a class VersatiaRpg-Characters
 does not list and a type without a name fail the start or the reload, naming them.
 
+`droppable: false` keeps players from dropping the items of a type (`locked.drop` of the messages tells them), a
+dispenser from ejecting them, and keeps them in the inventory of a player who dies. `tradeable: false` keeps them out of
+the trades of villagers and wandering traders and, with VersatiaTrade, of trades between players (`locked.trade`).
+Containers are not restricted. Both are read from the type, so a change applies to the items players hold already.
+
 ## Looks and parameters
 
 `model` is an item model of the server's resource pack, `equipment` (a worn type only) an equipment of it,
@@ -121,6 +126,23 @@ asynchronous event.
 lore:
   unusable: item
 ```
+
+## Dialogues
+
+With VersatiaNpcs on the server, its dialogues give, take and name items. An item is a type of `items.yml`
+(`friend_sword`) or `minecraft:` and a Minecraft item (`minecraft:dirt`), a plain one with no data of its own; a number
+of them is written `{item: friend_sword, amount: 2}`.
+
+| Name | Kind | Does |
+|---|---|---|
+| `give` | action | gives the player the items; refuses while their inventory has no room for them (`dialogue.no-room`) |
+| `take` | action | takes the items from the player's inventory; refuses while they hold fewer (`dialogue.missing`) |
+| `item` | condition | holds while the player has the items in their inventory |
+| `<item:friend_sword>` | tag | the item's name, `item.<id>.name` of the messages, or a Minecraft item's in the player's language |
+
+The tag is a server tag (`ItemTag`): it works in every plugin's texts, with or without VersatiaNpcs. A type whose items
+need parameters cannot be given by a dialogue. Each action is checked against the inventory as it is
+before the choice runs, so a choice taking one item and giving another needs room for both.
 
 ## Corner cases
 

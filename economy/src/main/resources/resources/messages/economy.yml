@@ -18,3 +18,9 @@ unknown-player: "<negative>No player called {player} is online."
 player-without-wallet: "<negative>{player} plays no character, so they have no wallet now."
 insufficient: "<negative>{player} has only {balance}."
 too-much: "<negative>{player} cannot hold that much."
+# With VersatiaNpcs: why a choice of a dialogue that gives or takes money cannot be made now, a sentence shown under it;
+# {money} is the amount
+dialogue:
+  no-wallet: "You have no wallet now: choose a character first."
+  too-much: "You cannot hold {money} more."
+  insufficient: "You need {money}."

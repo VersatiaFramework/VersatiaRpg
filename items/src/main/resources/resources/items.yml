@@ -11,6 +11,8 @@
 #   requires: what a player needs to wear or hold it: level (an experience level), classes (of VersatiaRpg-Characters),
 #             stats (least values of stats of the stats.yml of VersatiaRpg-Stats, without what items give), and the
 #             kinds of requirement other plugins add
+#   droppable: optional, false keeps players from dropping its items, which also stay in the inventory when they die
+#   tradeable: optional, false keeps players from trading its items with villagers and, with VersatiaTrade, with others
 # The name and the description of each type are in messages/items.yml.
 items: {}
 #items:

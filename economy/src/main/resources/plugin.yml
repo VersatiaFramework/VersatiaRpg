@@ -9,10 +9,12 @@ description: Money in whole coins, a wallet for every character, or for every pl
 depend:
   - VersatiaCore
   - VersatiaModule-Database
-# Optional: CommandAPI for /money and /economy; with VersatiaRpg-Characters, every character has a wallet of its own
+# Optional: CommandAPI for /money and /economy; with VersatiaRpg-Characters, every character has a wallet of its own;
+# with VersatiaNpcs, its dialogues give, take and show money
 softdepend:
   - CommandAPI
   - VersatiaRpg-Characters
+  - VersatiaNpcs
 permissions:
   versatia.economy.command.money:
     description: Shows one's own money with /money.
