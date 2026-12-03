@@ -417,3 +417,48 @@ that leaves the money as it was fires none.
 | `player` | whose money changed: that of the character they play, with VersatiaRpg-Characters |
 | `before` | the money before |
 | `after` | the money now |
+
+## VersatiaRpg-Quests
+
+Package `dev.versatia.rpg.quests.event`. `quest` is a quest's id, its path under `quests/` without `.yml`; objectives
+are named by their ids.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`QuestStartEvent`](#queststartevent) | before a player starts a quest | deny it, with a reason the player reads |
+| [`QuestStartedEvent`](#queststartedevent) | after a player started a quest | give what the quest starts with |
+| [`QuestObjectiveChangedEvent`](#questobjectivechangedevent) | after an active quest went to another stage | follow the player's way through it |
+| [`QuestCompletedEvent`](#questcompletedevent) | after a quest reached a finish | give its reward |
+| [`QuestFailedEvent`](#questfailedevent) | after a quest reached a fail | take back what it lent |
+| [`QuestRemovedEvent`](#questremovedevent) | after a quest was forgotten for a player | forget its own data of that quest |
+
+### QuestStartEvent
+
+Before `player` starts `quest` at `objective`, a start objective, through `Quests.start`, a dialogue or `/quests
+start`; `anew` when they ran it before and that run is forgotten. `deny(reason)` keeps the quest from starting, the
+player reading `reason`, a whole sentence from the denying plugin's messages; cancelled without one, the player reads
+`denied` of VersatiaRpg-Quests' messages.
+
+### QuestStartedEvent
+
+After `player` started `quest` at `objective`; it is saved already.
+
+### QuestObjectiveChangedEvent
+
+After the active `quest` of `player` went from the objective `from` to `to`, a stage. `cause` says how: `COMPLETE`
+(its conditions met, by their meeting, a right click on its NPC, a dialogue or a plugin), `MOVE` (a plugin, a dialogue
+or `/quests next`) or `BACK` (`/quests back`). A move to an ending fires `QuestCompletedEvent` or `QuestFailedEvent`
+instead.
+
+### QuestCompletedEvent
+
+After `quest` of `player` went from the objective `from` to `ending`, a finish: the quest is completed.
+
+### QuestFailedEvent
+
+After `quest` of `player` went from the objective `from` to `ending`, a fail: the quest failed.
+
+### QuestRemovedEvent
+
+After `quest` of `player` was forgotten, by `Quests.remove` or `/quests remove`, when it was `status`; they may start
+it again. A deleted character's quests go without it.

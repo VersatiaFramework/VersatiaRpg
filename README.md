@@ -12,6 +12,7 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
 | [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
 | [VersatiaRpg-Economy](docs/economy.md) | money in whole coins, a wallet for every character, or for every player without characters, kept in the database |
+| [VersatiaRpg-Quests](docs/quests.md) | quests whose objectives form a state machine, with kills, items and regions to complete them, NPCs to find and a journal, kept in the database |
 | [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot, are hit or stand up from sneaking |
 
 > In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills, VersatiaRpg-Economy, VersatiaRpg-Stealth and VersatiaRpg-Quests.
@@ -66,6 +67,19 @@ and start the server. It needs:
 | VersatiaRpg-Characters | optional | a wallet for every character; without it, one for every player |
 | VersatiaNpcs | optional | money in its dialogues: the actions `give-money` and `take-money` and the condition `money` |
 
+`VersatiaRpg-Quests.jar` needs:
+
+| Plugin | Dependency | What for |
+|---|---|---|
+| VersatiaCore | required | the framework |
+| VersatiaModule-Database | required | where each player is with their quests; a SQLite file in `plugins/VersatiaRpg-Quests/` unless its `database.yml` names another database |
+| CommandAPI | optional | `/quest` and `/quests` |
+| VersatiaRpg-Characters | optional | quests for every character; without it, for every player |
+| Citizens | optional | objectives completed at an NPC, particles above it and its distance on the action bar |
+| VersatiaRegions | optional | the condition `region` |
+| VersatiaRpg-Items | optional | its types in the condition `item`; without it, materials only |
+| VersatiaNpcs | optional | quests in its dialogues: the action and the condition `quest` |
+
 ## Configuring
 
 `plugins/VersatiaRpg-Characters/config.yml` lists the classes, one character slot each:
@@ -109,6 +123,10 @@ the files of the plugin that adds it.
 `plugins/VersatiaRpg-Economy/messages/economy.yml` names the currency in the forms its numbers take;
 `/versatia reload economy` applies a change. See [docs/economy.md](docs/economy.md).
 
+`plugins/VersatiaRpg-Quests/quests/` holds the quests, a file each, read again whenever one changes; `config.yml` says
+how often objectives are checked, the particles above an objective's NPC, the action bar and whether the journal lies
+in the inventory's crafting grid. `/versatia reload quests` applies a change. See [docs/quests.md](docs/quests.md).
+
 ## Commands
 
 | Command | Permission | Default | Does |
@@ -130,6 +148,8 @@ the files of the plugin that adds it.
 | `/items give <player> <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
 | `/money` | `versatia.economy.command.money` | everyone | shows your money |
 | `/economy balance\|give\|take\|set <player> [amount]` | `versatia.economy.command.economy` | operators | shows or changes the money of a player online |
+| `/quest` | `versatia.quests.command.quest` | everyone | opens your quest journal |
+| `/quests start\|next\|back\|complete\|finish\|fail\|remove\|list <player> ...` | `versatia.quests.command.quests` | operators | starts, moves, ends, forgets or lists the quests of a player online |
 
 ## Other plugins
 
@@ -137,11 +157,12 @@ A plugin injects `Characters` (the character a player plays, their slots, playin
 `Combat` (whether a player is in combat mode, starting and ending it, the pace of regeneration) or
 `Stats` (giving a part of an entity's stats, reading what they add up to) or `Items` (making items of a
 type, what an item gives, whether a player may use it, parts of the lore and kinds of requirement of its
-own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Economy` (the money of a player, adding and taking it) or `Stealth`
+own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Economy` (the money of a player, adding and taking it) or `Quests` (where a
+player is with a quest, starting, moving and ending it, kinds of condition of its own) or `Stealth`
 (whether a player is in stealth and from whom they are hidden, revealing them), adds skills
 with `@Skill`, and listens to the events of [docs/events.md](docs/events.md): stop a character from being
 created or played, hand out a starter kit, follow who plays what, stop combat mode from starting, add a
-cost to a skill, keep players out of stealth or let a viewer notice them.
+cost to a skill, keep players out of stealth or let a viewer notice them, deny a quest's start or reward its end.
 
 ## Building
 
