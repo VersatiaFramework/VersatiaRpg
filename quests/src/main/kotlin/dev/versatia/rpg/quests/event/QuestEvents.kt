@@ -57,6 +57,9 @@ class QuestStartedEvent(val player: Player, val quest: String, val objective: St
 /** After the active [quest] of [player] went from the objective [from] to [to], a stage, for [cause]. */
 class QuestObjectiveChangedEvent(val player: Player, val quest: String, val from: String, val to: String, val cause: Cause) : Event() {
     enum class Cause {
+        /** The objective completed, its conditions met: by their meeting, a right click on its NPC, a dialogue or a plugin. */
+        COMPLETE,
+
         /** A move forward, by a plugin, a dialogue or `/quests next`. */
         MOVE,
 

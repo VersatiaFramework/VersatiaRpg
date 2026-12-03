@@ -30,5 +30,13 @@ class SoftDependenciesTest {
     }
 
     @Test
+    fun `conditions and completions on other plugins exist only with them`() {
+        assertEquals(setOf("VersatiaRpg-Items"), conditionsOf("ItemsBridge"))
+        assertEquals(setOf("VersatiaRegions"), conditionsOf("RegionCondition"))
+        assertEquals(setOf("Citizens"), conditionsOf("NpcCompletion"))
+        for (name in listOf("ItemCondition", "KillCounter", "ObjectiveTask", "ConditionRegistry")) assertEquals(emptySet(), conditionsOf(name), name)
+    }
+
+    @Test
     fun `the command exists only with CommandAPI`() = assertEquals(setOf("CommandAPI"), conditionsOf("QuestsCommand"))
 }

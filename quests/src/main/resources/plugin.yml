@@ -9,10 +9,14 @@ description: Quests whose objectives form a state machine, from a start through 
 depend:
   - VersatiaCore
   - VersatiaModule-Database
-# Optional: CommandAPI for /quests; with VersatiaRpg-Characters, every character runs quests of its own
+# Optional: CommandAPI for /quests; with VersatiaRpg-Characters, every character runs quests of its own; Citizens for
+# objectives completed at an NPC; VersatiaRegions for region conditions; VersatiaRpg-Items for its items in item conditions
 softdepend:
   - CommandAPI
   - VersatiaRpg-Characters
+  - Citizens
+  - VersatiaRegions
+  - VersatiaRpg-Items
 permissions:
   versatia.quests.command.quests:
     description: Changes and lists the quests of online players with /quests.

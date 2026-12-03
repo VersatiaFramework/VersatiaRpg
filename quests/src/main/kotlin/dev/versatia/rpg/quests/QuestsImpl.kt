@@ -10,6 +10,8 @@ import dev.versatia.rpg.quests.event.QuestObjectiveChangedEvent
 import dev.versatia.rpg.quests.event.QuestRemovedEvent
 import dev.versatia.rpg.quests.event.QuestStartEvent
 import dev.versatia.rpg.quests.event.QuestStartedEvent
+import dev.versatia.rpg.quests.objective.ConditionRegistry
+import dev.versatia.rpg.quests.objective.KillTarget
 import dev.versatia.rpg.quests.store.Progresses
 import dev.versatia.rpg.quests.store.QuestKey
 import dev.versatia.text.Presentable
@@ -20,7 +22,9 @@ import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
 import net.kyori.adventure.text.Component
+import org.bukkit.entity.EntityType
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 
 @ExposeSingleton
 internal class QuestsImpl(
@@ -29,6 +33,7 @@ internal class QuestsImpl(
     private val text: Text,
     private val messages: Messages,
     private val logger: Logger,
+    private val registry: ConditionRegistry,
     private val characters: CharactersLink = NoCharacters,
 ) : Quests {
     override val ids: Set<String>
@@ -67,6 +72,19 @@ internal class QuestsImpl(
     override fun move(player: Player, quest: String, objective: String) =
         change(player, quest, QuestObjectiveChangedEvent.Cause.MOVE) { definition, run, now -> definition.move(run, objective, now) }
 
+    override fun complete(player: Player, quest: String): QuestResult {
+        book.refresh()
+        val owner = characters.ownerOf(player) ?: return QuestResult.NO_OWNER
+        val definition = book[quest] ?: return QuestResult.UNKNOWN_QUEST
+        val run = progresses[player][QuestKey(owner, quest)]
+        if (run?.status != QuestStatus.ACTIVE) return QuestResult.NOT_ACTIVE
+        val objective = definition.objectives[run.objective] ?: return QuestResult.UNKNOWN_OBJECTIVE
+        val next = objective.next ?: return QuestResult.NOT_ALLOWED
+        if (progressOf(player, run, objective).any { !it.second.isMet }) return QuestResult.CONDITIONS_UNMET
+        objective.conditions.forEach { it.consume(player) }
+        return change(player, quest, QuestObjectiveChangedEvent.Cause.COMPLETE) { found, current, now -> found.move(current, next, now) }
+    }
+
     override fun finish(player: Player, quest: String) =
         change(player, quest, QuestObjectiveChangedEvent.Cause.MOVE) { definition, run, now -> definition.move(run, definition.firstOf(ObjectiveType.FINISH), now) }
 
@@ -85,6 +103,46 @@ internal class QuestsImpl(
         persist(player)
         QuestRemovedEvent(player, quest, before.status).callEvent()
         return QuestResult.DONE
+    }
+
+    override fun <T : Any> addCondition(plugin: Plugin, kind: String, condition: ObjectiveCondition<T>) = registry.add(plugin, kind, condition)
+
+    /** Each condition of [objective], where [run] is, with how much of it [player] has. */
+    fun progressOf(player: Player, run: QuestRun, objective: Objective) =
+        objective.conditions.mapIndexed { index, condition -> condition to condition.progress(player, run.counted(index)) }
+
+    /** The active quests of [player] with the objective each is at, which their files still have. */
+    fun activeObjectives(player: Player): List<Triple<Quest, QuestRun, Objective>> {
+        book.refresh()
+        return runsOf(player).orEmpty().mapNotNull { (id, run) ->
+            val quest = book[id]?.takeIf { run.status == QuestStatus.ACTIVE } ?: return@mapNotNull null
+            quest.objectives[run.objective]?.let { Triple(quest, run, it) }
+        }
+    }
+
+    /** Completes every active objective of [player] that [completion] completes and whose conditions are met; [where] picks them. */
+    fun completeWhere(player: Player, completion: Completion, where: (Objective) -> Boolean = { true }) =
+        activeObjectives(player).filter { (_, _, objective) -> objective.completion == completion && where(objective) }
+            .map { (quest, run, objective) -> Triple(quest, complete(player, quest.id), progressOf(player, run, objective)) }
+
+    /** Counts a kill of a creature of [type] by [player] toward every kill condition of their active objectives. */
+    fun countKill(player: Player, type: EntityType) {
+        val owner = characters.ownerOf(player) ?: return
+        for ((quest, run, objective) in activeObjectives(player)) {
+            var counts = run.counts
+            objective.conditions.forEachIndexed { index, condition ->
+                val target = condition.value as? KillTarget ?: return@forEachIndexed
+                val counted = run.counted(index)
+                if (target.type != type || counted >= target.amount) return@forEachIndexed
+                counts = counts + (index to counted + 1)
+                messages["counted"].send(
+                    player, arg("quest", nameOf(quest, player)), arg("condition", condition.describe()), arg("have", counted + 1), arg("need", target.amount),
+                )
+            }
+            if (counts == run.counts) continue
+            save(player, QuestKey(owner, quest.id), run.copy(counts = counts))
+            if (objective.completion == Completion.AUTO) complete(player, quest.id)
+        }
     }
 
     /** The quests [player] started, by id; null while they play no character. */

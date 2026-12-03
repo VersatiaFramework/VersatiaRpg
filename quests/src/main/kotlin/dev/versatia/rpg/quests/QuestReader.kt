@@ -72,7 +72,7 @@ internal class QuestReader(private val kinds: Map<String, ConditionKind>, privat
         )
         val allowed = listOf(kind) + kinds.getValue(kind).keys
         value.only(allowed, "a condition $kind")
-        return ObjectiveConditionValue(kind, reading(value, kind) { kinds.getValue(kind).read(value) })
+        return ObjectiveConditionValue(kind, reading(value, kind) { kinds.getValue(kind).read(value) }, kinds.getValue(kind))
     }
 
     // What a kind's read throws besides an error naming the place is still a mistake of the file, named here

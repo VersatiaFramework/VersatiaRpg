@@ -1,5 +1,8 @@
 package dev.versatia.rpg.quests
 
+import net.kyori.adventure.text.Component
+import org.bukkit.entity.Player
+
 /**
  * A quest file as read: its [title] and its objectives by id, in the file's order. Every way through them runs from a
  * start objective, through stages, to a finish or a fail, without a loop; the reader makes sure of it.
@@ -93,8 +96,24 @@ internal class Objective(
 /** A line of an objective's checklist, ticked when [done]. */
 internal data class ChecklistLine(val text: String, val done: Boolean)
 
-/** A condition of an objective: its [kind] (`item`, `kill`) and what that kind read from the file. */
-internal class ObjectiveConditionValue(val kind: String, val value: Any)
+/** A condition of an objective: the name of its kind (`item`, `kill`), what that kind read from the file, and the kind. */
+internal class ObjectiveConditionValue(val name: String, val value: Any, val kind: ConditionKind) {
+    /** How much of it [player] has; [counted] is what the run counted for it, such as kills. */
+    fun progress(player: Player, counted: Int) = kind.progress(player, value, counted)
 
-/** A kind of condition: the keys its entry may hold besides its own name, and how it reads the entry. */
-internal class ConditionKind(val keys: List<String>, val read: (QuestValue) -> Any)
+    fun consume(player: Player) = kind.consume(player, value)
+
+    fun describe() = kind.describe(value)
+}
+
+/**
+ * A kind of condition: the keys its entry may hold besides its own name, how it reads the entry, and what it makes of
+ * what it read for a player; [counted] is what a run counted for the condition, for kinds Quests counts itself.
+ */
+internal class ConditionKind(
+    val keys: List<String>,
+    val read: (QuestValue) -> Any,
+    val progress: (player: Player, value: Any, counted: Int) -> ConditionProgress = { _, _, _ -> ConditionProgress(0, 1) },
+    val consume: (Player, Any) -> Unit = { _, _ -> },
+    val describe: (Any) -> Component = { Component.text(it.toString()) },
+)

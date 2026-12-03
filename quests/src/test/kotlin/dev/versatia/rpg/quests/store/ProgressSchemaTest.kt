@@ -43,6 +43,13 @@ class ProgressSchemaTest {
     }
 
     @Test
+    fun `counts are written in a word and read back, those at 0 left out`() {
+        assertEquals("0=3,2=5", ProgressSchema.textOf(mapOf(2 to 5, 0 to 3, 1 to 0)))
+        assertEquals(mapOf(0 to 3, 2 to 5), ProgressSchema.countsOf("0=3,2=5"))
+        assertEquals(emptyMap(), ProgressSchema.countsOf(""))
+    }
+
+    @Test
     fun `a first save writes every run`() {
         ProgressSchema.save(scope, account, Progress(account).with(landfall, active), null)
         assertEquals(listOf("quest_progress"), upserted.map { it.first })

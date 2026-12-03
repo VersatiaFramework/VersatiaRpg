@@ -4,13 +4,20 @@ started: "<positive>New quest: {quest}. <hint>{objective}</hint>"
 objective: "<neutral>{quest}: <hint>{objective}</hint>"
 completed: "<positive>Quest completed: {quest}."
 failed: "<negative>Quest failed: {quest}."
+# A kill counted toward a condition: {condition} names it, {have} of {need}
+counted: "<neutral>{quest}: {condition} <hint>{have}/{need}</hint>"
+# A right click on an objective's NPC while a condition is not met: the first line, then one per condition missing
+missing: "<warning>{quest}: you still need"
+missing-line: "<warning>{condition} <hint>{have}/{need}</hint>"
 # A plugin denied a start without a sentence of its own
 denied: "<negative>You cannot start {quest} now."
 # /quests: {player} is the player named, {quest} a quest, {objective} and {from} ids of objectives
 command:
-  help: '<neutral><heading>/quests</heading> <hint>start \<player> \<quest> [start], next|back \<player> \<quest> \<objective>, finish|fail|remove \<player> \<quest>, list \<player></hint>'
+  help: '<neutral><heading>/quests</heading> <hint>start \<player> \<quest> [start], next|back \<player> \<quest> \<objective>, complete|finish|fail|remove \<player> \<quest>, list \<player></hint>'
   started: "<positive>{player} starts {quest} anew, at {objective}."
   moved: "<positive>{quest} of {player} is at {objective} now."
+  completed: "<positive>{quest} of {player} is at {objective} now, its objective completed."
+  conditions-unmet: "<negative>{player} does not meet the conditions of {objective} of {quest} yet."
   finished: "<positive>{player} completed {quest}, at {objective}."
   failed: "<positive>{player} failed {quest}, at {objective}."
   removed: "<positive>{player} may start {quest} anew."

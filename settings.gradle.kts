@@ -17,6 +17,8 @@ dependencyResolutionManagement {
         mavenCentral()
         // Needed to resolve the Paper API that VersatiaAPI exports
         maven("https://repo.papermc.io/repository/maven-public/")
+        // Citizens, whose NPCs complete objectives of VersatiaRpg-Quests
+        maven("https://maven.citizensnpcs.co/repo") { content { includeGroup("net.citizensnpcs") } }
     }
 
     // Shared versions and the Versatia artifacts; versatiaVersion is set in gradle.properties

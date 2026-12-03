@@ -9,6 +9,11 @@ dependencies {
     ksp(libs.versatia.ksp)
     // VersatiaRpg-Characters is a soft dependency on the server: with it, every character runs quests of its own
     compileOnly(project(":characters"))
+    // Soft dependencies on the server: item conditions name VersatiaRpg-Items' items, region conditions read
+    // VersatiaRegions, and Citizens' NPCs complete objectives
+    compileOnly(project(":items"))
+    compileOnly("dev.versatia:VersatiaRegions:${libs.versions.versatia.get()}")
+    compileOnly(libs.citizens) { isTransitive = false }
     // /quests, written with the CommandAPI Kotlin DSL, which the JAR carries; CommandAPI is a soft dependency
     compileOnly(libs.commandapi.paper.core)
     implementation(libs.commandapi.kotlin.paper)

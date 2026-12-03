@@ -1,5 +1,7 @@
 package dev.versatia.rpg.quests
 
+import dev.versatia.rpg.quests.objective.KillTarget
+import dev.versatia.rpg.quests.objective.Kills
 import dev.versatia.util.config.ConfigurationValueException
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -8,20 +10,21 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.bukkit.entity.EntityType
 
 /** Quest files read into their state machine, and every mistake named at its place. */
 class QuestReaderTest {
     private data class Wanted(val item: String, val amount: Int, val consume: Boolean)
 
     private val kinds = mapOf(
-        "item" to ConditionKind(listOf("amount", "consume")) { value ->
+        "item" to ConditionKind(listOf("amount", "consume"), { value ->
             Wanted(
                 value["item"].string().also { if (it == "nothing") value["item"].fail("names no item") },
                 value["amount"].takeUnless { it.isAbsent }?.int() ?: 1,
                 value["consume"].takeUnless { it.isAbsent }?.boolean() ?: false,
             )
-        },
-        "region" to ConditionKind(emptyList()) { value -> value["region"].string() },
+        }),
+        "region" to ConditionKind(emptyList(), { value -> value["region"].string() }),
     )
     private val reader = QuestReader(kinds) { require("<nope>" !in it) { "<nope> is no tag" } }
 
@@ -95,7 +98,7 @@ class QuestReaderTest {
         assertEquals(6, wealth.npc)
         assertEquals(100, wealth.nearDistance)
         assertEquals(Completion.NPC, wealth.completion)
-        assertEquals(listOf("item", "region"), wealth.conditions.map(ObjectiveConditionValue::kind))
+        assertEquals(listOf("item", "region"), wealth.conditions.map(ObjectiveConditionValue::name))
         assertEquals(Wanted("friend_sword", 2, true), wealth.conditions[0].value)
         assertEquals("harbour", wealth.conditions[1].value)
     }
@@ -173,6 +176,17 @@ class QuestReaderTest {
         assertContains(failure(objective(extra = "completion: auto")), "is auto, which needs conditions")
         assertContains(failure(objective(extra = "near-distance: 5")), "objectives.start.near-distance\" needs npc")
         assertContains(failure(objective(extra = "completion: sometimes")), "the completions are: auto, npc, dialogue")
+    }
+
+    @Test
+    fun `a kill condition names a creature and how many`() {
+        val killing = QuestReader(mapOf(Kills.NAME to Kills.KIND)) {}
+        fun read(entry: String) = QuestFiles.parse("hunt", objective(extra = "conditions: [$entry]").trimIndent(), killing)
+        val target = read("{kill: minecraft:zombie, amount: 3}").objectives.getValue("start").conditions.single().value
+        assertEquals(KillTarget(EntityType.ZOMBIE, 3), target)
+        assertEquals(KillTarget(EntityType.SKELETON, 1), read("{kill: skeleton}").objectives.getValue("start").conditions.single().value)
+        assertContains(assertFailsWith<ConfigurationValueException> { read("{kill: player}") }.message.orEmpty(), "names no creature")
+        assertContains(assertFailsWith<ConfigurationValueException> { read("{kill: zombie, amount: 0}") }.message.orEmpty(), "is not a number above 0")
     }
 
     @Test

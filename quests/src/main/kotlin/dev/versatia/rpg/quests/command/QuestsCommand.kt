@@ -29,9 +29,9 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
 /**
- * `/quests start|next|back|finish|fail|remove|list` changes and lists the quests of an online player: `start` begins one
+ * `/quests start|next|back|complete|finish|fail|remove|list` changes and lists the quests of an online player: `start` begins one
  * anew, at a start objective, `next` moves it forward, to a stage its objective leads to or any ending, `back` to an
- * objective leading to the one it is at. Registered only while the CommandAPI plugin is on the server.
+ * objective leading to the one it is at, `complete` completes its objective when its conditions are met. Registered only while the CommandAPI plugin is on the server.
  */
 @ConditionalOnPlugin("CommandAPI")
 internal object QuestsCommand {
@@ -61,6 +61,10 @@ internal object QuestsCommand {
                 playerAndQuest(book)
                 objectiveArgument(quests, book) { quest, run -> run?.let { quest.predecessorsOf(it.objective) }.orEmpty() }
                 anyExecutor { sender, args -> change(sender, quests, book, messages, args, "moved") { player, quest -> quests.back(player, quest, args["objective"] as String) } }
+            }
+            subcommand("complete") {
+                playerAndQuest(book)
+                anyExecutor { sender, args -> change(sender, quests, book, messages, args, "completed", quests::complete) }
             }
             subcommand("finish") {
                 playerAndQuest(book)
@@ -132,6 +136,7 @@ internal object QuestsCommand {
             QuestResult.NOT_STARTED -> messages["command.not-started"].send(sender, who, quest)
             QuestResult.NOT_ACTIVE -> messages["command.not-active"].send(sender, who, quest)
             QuestResult.NOT_ALLOWED -> messages["command.not-allowed"].send(sender, quest, arg("from", quests.objective(player, id).orEmpty()), objective)
+            QuestResult.CONDITIONS_UNMET -> messages["command.conditions-unmet"].send(sender, who, quest, objective)
             QuestResult.DENIED -> messages["command.denied"].send(sender, who, quest)
         }
     }

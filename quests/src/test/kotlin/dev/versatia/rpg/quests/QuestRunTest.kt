@@ -52,6 +52,14 @@ class QuestRunTest {
     }
 
     @Test
+    fun `a move forgets what the objective before counted`() {
+        val counted = run("start").copy(counts = mapOf(0 to 2))
+        assertEquals(emptyMap(), to(quest.move(counted, "camp", now)).counts)
+        assertEquals(2, counted.counted(0))
+        assertEquals(0, counted.counted(1))
+    }
+
+    @Test
     fun `any ending ends the run, completed or failed`() {
         assertEquals(QuestStatus.COMPLETED, to(quest.move(run("harbour"), "guard-found", now)).status)
         assertEquals(QuestStatus.FAILED, to(quest.move(run("start"), "gave-up", now)).status)

@@ -16,10 +16,13 @@ internal object ProgressSchema : StoreSchema<UUID, Progress> {
     override val name = TABLE
 
     override fun load(sql: SqlScope, key: UUID): Progress? {
-        val runs = sql.sql("SELECT owner, quest, objective, status, started_at, changed_at FROM {prefix}$TABLE WHERE account = :account", "account" to key)
+        val runs = sql.sql("SELECT owner, quest, objective, status, started_at, changed_at, counts FROM {prefix}$TABLE WHERE account = :account", "account" to key)
             .list {
                 QuestKey(it.uuid("owner"), it.string("quest")) to
-                    QuestRun(it.string("objective"), QuestStatus.valueOf(it.string("status")), it.instant("started_at"), it.instant("changed_at"))
+                    QuestRun(
+                        it.string("objective"), QuestStatus.valueOf(it.string("status")), it.instant("started_at"), it.instant("changed_at"),
+                        countsOf(it.string("counts")),
+                    )
             }
         return if (runs.isEmpty()) null else Progress(key, runs.toMap())
     }
@@ -33,7 +36,7 @@ internal object ProgressSchema : StoreSchema<UUID, Progress> {
                 TABLE,
                 mapOf(
                     "account" to key, "owner" to quest.owner, "quest" to quest.quest, "objective" to run.objective,
-                    "status" to run.status.name, "started_at" to run.startedAt, "changed_at" to run.changedAt,
+                    "status" to run.status.name, "started_at" to run.startedAt, "changed_at" to run.changedAt, "counts" to textOf(run.counts),
                 ),
                 "account", "owner", "quest",
             )
@@ -45,6 +48,12 @@ internal object ProgressSchema : StoreSchema<UUID, Progress> {
             ).update()
         }
     }
+
+    /** The counts of a run as a column holds them, `0=3,2=5`; empty without any. */
+    fun textOf(counts: Map<Int, Int>) = counts.filterValues { it > 0 }.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }
+
+    fun countsOf(text: String) =
+        text.split(',').filter { '=' in it }.associate { it.substringBefore('=').toInt() to it.substringAfter('=').toInt() }
 
     override fun delete(sql: SqlScope, key: UUID) {
         sql.sql("DELETE FROM {prefix}$TABLE WHERE account = :account", "account" to key).update()

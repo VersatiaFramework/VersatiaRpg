@@ -1,0 +1,6 @@
+objectives:
+  # How often, in ticks (20 a second), an objective with completion: auto is checked and completed once its conditions
+  # are met
+  check-interval-ticks: 20
+  # With VersatiaRegions: the layer whose regions the condition region names (region: harbour)
+  region-layer: quest-regions

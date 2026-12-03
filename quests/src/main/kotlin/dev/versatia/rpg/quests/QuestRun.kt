@@ -2,8 +2,19 @@ package dev.versatia.rpg.quests
 
 import java.time.Instant
 
-/** A quest an owner started: the [objective] it is at, or the ending it reached, its [status], and when it began and last changed. */
-internal data class QuestRun(val objective: String, val status: QuestStatus, val startedAt: Instant, val changedAt: Instant)
+/**
+ * A quest an owner started: the [objective] it is at, or the ending it reached, its [status], when it began and last
+ * changed, and what it [counts] for the conditions of its objective, by their position (kills), forgotten at every move.
+ */
+internal data class QuestRun(
+    val objective: String,
+    val status: QuestStatus,
+    val startedAt: Instant,
+    val changedAt: Instant,
+    val counts: Map<Int, Int> = emptyMap(),
+) {
+    fun counted(condition: Int) = counts[condition] ?: 0
+}
 
 /** What a change of a run comes to: the run [To] which it goes, or why it is [Refused]. */
 internal sealed interface Step {
@@ -29,7 +40,7 @@ internal fun Quest.move(run: QuestRun?, target: String, now: Instant): Step {
         ObjectiveType.FAIL -> QuestStatus.FAILED
         else -> QuestStatus.ACTIVE
     }
-    return Step.To(run.copy(objective = target, status = status, changedAt = now))
+    return Step.To(run.copy(objective = target, status = status, changedAt = now, counts = emptyMap()))
 }
 
 /** The active [run] back at [target], an objective leading to the one it is at: the one move the file does not name. */
@@ -37,5 +48,5 @@ internal fun Quest.back(run: QuestRun?, target: String, now: Instant): Step {
     if (run?.status != QuestStatus.ACTIVE) return Step.Refused(QuestResult.NOT_ACTIVE)
     if (target !in objectives) return Step.Refused(QuestResult.UNKNOWN_OBJECTIVE)
     if (target !in predecessorsOf(run.objective)) return Step.Refused(QuestResult.NOT_ALLOWED)
-    return Step.To(run.copy(objective = target, changedAt = now))
+    return Step.To(run.copy(objective = target, changedAt = now, counts = emptyMap()))
 }

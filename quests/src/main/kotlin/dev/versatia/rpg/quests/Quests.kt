@@ -1,6 +1,7 @@
 package dev.versatia.rpg.quests
 
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 
 /**
  * The quests of the players online: those of the character each plays with VersatiaRpg-Characters, every character
@@ -32,6 +33,12 @@ interface Quests {
     /** Moves the active [quest] of [player] to [objective]: a stage its objective's `next` or `branches` name, or any ending. */
     fun move(player: Player, quest: String, objective: String): QuestResult
 
+    /**
+     * Completes the objective the active [quest] of [player] is at, when every condition of it is met: takes what the
+     * conditions use up and moves to its `next`.
+     */
+    fun complete(player: Player, quest: String): QuestResult
+
     /** Moves the active [quest] of [player] to its first finish, which completes it. */
     fun finish(player: Player, quest: String): QuestResult
 
@@ -40,6 +47,12 @@ interface Quests {
 
     /** Forgets [quest] for [player], who may start it again, whether they run it or ended it. */
     fun remove(player: Player, quest: String): QuestResult
+
+    /**
+     * Adds [condition], written under [kind] in the `conditions` of objectives, until [plugin] stops. Register in a
+     * `PLUGIN_START_ONLY` function, so the quests, read once the server has started, find it; a kind belongs to one plugin.
+     */
+    fun <T : Any> addCondition(plugin: Plugin, kind: String, condition: ObjectiveCondition<T>)
 }
 
 /** Where a player is with a quest. */
@@ -79,6 +92,9 @@ enum class QuestResult {
 
     /** The quest does not lead from the objective it is at to the one asked for. */
     NOT_ALLOWED,
+
+    /** A condition of the objective is not met. */
+    CONDITIONS_UNMET,
 
     /** A plugin denied the start; the player read why. */
     DENIED,
