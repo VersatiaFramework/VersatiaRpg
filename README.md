@@ -14,7 +14,7 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | [VersatiaRpg-Economy](docs/economy.md) | money in whole coins, a wallet for every character, or for every player without characters, kept in the database |
 | [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot, are hit or stand up from sneaking |
 
-> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills, VersatiaRpg-Economy and VersatiaRpg-Stealth.
+> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills, VersatiaRpg-Economy, VersatiaRpg-Stealth and VersatiaRpg-Quests.
 
 Documentation (experimental): [for plugin developers](https://versatia.dev/experimental/plugins/rpg)
 and [for server admins](https://versatia.dev/admin/experimental/rpg). Every event the plugins fire:

@@ -1,0 +1,10 @@
+name: VersatiaRpg-Quests
+version: '${version}'
+main: dev.versatia.rpg.quests.QuestsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Quests whose objectives form a state machine, from a start through stages to a finish or a fail.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
