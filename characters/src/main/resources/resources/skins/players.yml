@@ -1,6 +1,10 @@
 # The skins players wear. A character wears the look named after its class, a player who plays no character the
 # look none, unless another plugin names another look. A look has a skin per rank: the texture value and signature
 # mineskin.org gives for a skin's PNG file. A player whose look has no skin here wears their own.
+#
+# This is one file of the skins folder: every .yml file in plugins/VersatiaRpg-Characters/skins/ is read, and their
+# ranks, looks and free-slots add up. A rank, a look or a free slot given in two files fails the start. Any other
+# top-level key of a skin file is a group of skins of its own, for other plugins; see docs/characters.md.
 
 # The ranks a skin may depend on, each with its permission, tried from the top: a player holds the first rank whose
 # permission they are given (being op is not enough), or the rank default. Changes show when a player joins or changes

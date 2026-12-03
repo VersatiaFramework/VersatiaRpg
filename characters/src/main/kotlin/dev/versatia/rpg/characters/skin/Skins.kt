@@ -27,7 +27,7 @@ internal sealed interface Dressed {
     /** The skin [look] has for [rank]. */
     data class Look(val look: String, val rank: String) : Dressed
 
-    /** Their own skin: skins.yml has no skin of [look] for them. */
+    /** Their own skin: the skins folder has no skin of [look] for them. */
     data class Own(val look: String) : Dressed
 
     /** The skin they had: a plugin cancelled [CharacterSkinChangeEvent]. */
@@ -37,7 +37,7 @@ internal sealed interface Dressed {
 /**
  * Puts on each player the skin of their look: the class of the character they play, or `none` while they play none,
  * unless a plugin names another look in [CharacterSkinChangeEvent]; their rank picks the look's skin. A player whose
- * look has no skin in skins.yml wears their own. A rank is held only by a player given its permission, so an op holds
+ * look has no skin in the skins folder wears their own. A rank is held only by a player given its permission, so an op holds
  * none by being op. The skin goes on a tick after a player joins, since Paper sends a new skin as a respawn.
  */
 @LocalBean
@@ -59,15 +59,15 @@ internal class Skins(
         val event = CharacterSkinChangeEvent(player, character, usual)
         if (!event.callEvent()) return Dressed.Kept
         val look = event.look
-        if (look != usual && look !in settings.looks && unknownLooks.add(look)) {
-            logger.warning("A plugin gave ${player.name} the look $look, which skins.yml does not have; whoever is given it wears their own skin")
+        if (look != usual && look !in settings.catalog.looks && unknownLooks.add(look)) {
+            logger.warning("A plugin gave ${player.name} the look $look, which the skins folder does not have; whoever is given it wears their own skin")
         }
         val pick = settings.pick(look) { player.isPermissionSet(it) && player.hasPermission(it) }
         wear(player, pick.skin)
         return if (pick.skin == null) Dressed.Own(look) else Dressed.Look(look, pick.rank)
     }
 
-    /** The skin of [look] for [player]'s rank, of a free slot when [freeSlot]; null when skins.yml has none for it. */
+    /** The skin of [look] for [player]'s rank, of a free slot when [freeSlot]; null when the skins folder has none for it. */
     fun skinFor(player: Player, look: String, freeSlot: Boolean) = settings.pick(look, freeSlot) { player.isPermissionSet(it) && player.hasPermission(it) }.skin
 
     private fun wear(player: Player, skin: Skin?) {
@@ -112,7 +112,7 @@ internal class Skins(
         own -= event.player.uniqueId
     }
 
-    /** skins.yml may have changed: every player online wears what it gives now. */
+    /** The skins folder may have changed: every player online wears what it gives now. */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun refreshOnline() {
         unknownLooks.clear()

@@ -110,11 +110,11 @@ per character deletes it here, by `character.id`.
 
 ### CharacterSkinChangeEvent
 
-Before `player` takes the skin of `look`, a look of `skins.yml`: the class of `character`, or `none`
+Before `player` takes the skin of `look`, a look of `skins/`: the class of `character`, or `none`
 while they play no character. It fires when a character becomes the one a player plays, a tick after a
 player joins, at every start and reload of the plugin, and on `Characters.refreshSkin` and
 `/characters skin refresh`. A listener may set `look` to another look, one per season for example; a
-look `skins.yml` lacks leaves the player their own skin, and the console names it once. Cancelled, the
+look `skins/` lacks leaves the player their own skin, and the console names it once. Cancelled, the
 player keeps the skin they have.
 
 | Property | |

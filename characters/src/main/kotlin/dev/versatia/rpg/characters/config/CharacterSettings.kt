@@ -22,7 +22,7 @@ internal class CharacterSettings {
 
 /** `classes`: at least one id, each made of lower-case letters, digits, `_` and `-`, none twice and none `none`. */
 internal object ClassIds : ValueMapper<List<String>> {
-    /** A class id, and the id of a look or a rank of skins.yml. */
+    /** A class id, and the id of a look or a rank of the skins folder. */
     val ID = Regex("[a-z0-9_-]{1,64}")
 
     override fun map(section: ConfigurationSection, key: String): List<String> {
@@ -33,7 +33,7 @@ internal object ClassIds : ValueMapper<List<String>> {
             throw ConfigurationValueException("Value at \"$path\" holds \"$it\"; a class id is 1 to 64 lower-case letters, digits, _ or -")
         }
         if (SkinSettings.NO_CHARACTER in ids) {
-            throw ConfigurationValueException("Value at \"$path\" holds none, the look of skins.yml for a player who plays no character; give the class another id")
+            throw ConfigurationValueException("Value at \"$path\" holds none, the look of the skins folder for a player who plays no character; give the class another id")
         }
         ids.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let {
             throw ConfigurationValueException("Value at \"$path\" names the class ${it.key} twice; each class has one slot")

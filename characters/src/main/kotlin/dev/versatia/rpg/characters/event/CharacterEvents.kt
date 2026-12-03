@@ -96,8 +96,8 @@ class CharacterDeselectedEvent(val player: Player, val character: Character) : E
 }
 
 /**
- * Before [player] takes the skin of [look], a look of skins.yml: the class of [character], or `none` while they play
- * no character (null). A listener may name another look, such as one per season; a look skins.yml lacks leaves the
+ * Before [player] takes the skin of [look], a look of the skins folder: the class of [character], or `none` while they play
+ * no character (null). A listener may name another look, such as one per season; a look the skins folder lacks leaves the
  * player their own skin. Cancelled, the player keeps the skin they have. Characters puts the skin on when a character
  * becomes the one a player plays, a moment after they join, at every reload and when a plugin asks
  * ([Characters.refreshSkin][dev.versatia.rpg.characters.Characters.refreshSkin]).
@@ -139,7 +139,7 @@ class LobbyEnteredEvent(val player: Player) : Event() {
 
 /**
  * Before [player], in the lobby, is shown the mannequin of their slot of [classId]: [character] in it, or null for a
- * free slot. The mannequin wears the skin of [look] (skins.yml `looks`, or `free-slots` for a free slot), its class by
+ * free slot. The mannequin wears the skin of [look] (the skins folder `looks`, or `free-slots` for a free slot), its class by
  * default, and [text] floats above it. A listener may name another look, change the text, or cancel the event, which
  * shows no mannequin for that slot.
  */

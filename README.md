@@ -73,7 +73,7 @@ classes: [warrior, mage, archer]
 `plugins/VersatiaRpg-Characters/starts.yml` says where a new character starts, what it carries and its
 effects, for every class and, part by part, for one class; the `/characters start` commands write it from
 where an admin stands, what they carry and the effects they have. Every new character starts at
-experience level 1, with full health and food. `skins.yml` gives the skin of each class by rank,
+experience level 1, with full health and food. `skins/` gives the skin of each class by rank,
 `lobby.yml` where players who play no character are sent, and `resume-last-character: false` in
 `config.yml` makes every player join in the lobby, their character put away.
 
