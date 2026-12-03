@@ -10,6 +10,7 @@ import dev.versatia.npcs.dialogue.DialogueValue
 import dev.versatia.npcs.dialogue.Dialogues
 import dev.versatia.npcs.dialogue.Talk
 import dev.versatia.rpg.quests.ObjectiveType
+import dev.versatia.rpg.quests.QuestBook
 import dev.versatia.rpg.quests.QuestResult
 import dev.versatia.rpg.quests.QuestsImpl
 import dev.versatia.rpg.quests.move
@@ -35,6 +36,7 @@ internal class QuestOperation(val quest: String, val action: String, val objecti
 internal class QuestAction(
     private val dialogues: Dialogues,
     private val quests: QuestsImpl,
+    private val book: QuestBook,
     private val messages: Messages,
     private val logger: Logger,
 ) : DialogueAction<QuestOperation> {
@@ -46,7 +48,17 @@ internal class QuestAction(
         val action = questName(value[ACTION], "an action or an objective")
         val objective = value[OBJECTIVE].takeUnless { it.isAbsent }?.let { questName(it, "an objective") }
         if (objective != null && action != START) value[OBJECTIVE].fail("is given for \"$action\"; only start takes an objective, where the quest starts")
-        return QuestOperation(questId(value[ID]), action, objective)
+        val id = questId(value[ID])
+        val quest = questOf(book, value[ID], id)
+        if (objective != null) {
+            requireObjective(quest, value[OBJECTIVE], objective)
+            if (quest != null && quest.objectives.getValue(objective).type != ObjectiveType.START) value[OBJECTIVE].fail("is no start of ${quest.id}; its starts are: ${quest.all(ObjectiveType.START).joinToString()}")
+        }
+        if (action !in BUILT_IN && quest != null) {
+            requireObjective(quest, value[ACTION], action)
+            if (!quest.isReachedByMove(action)) value[ACTION].fail("names $action, which no objective of ${quest.id} leads to")
+        }
+        return QuestOperation(id, action, objective)
     }
 
     override fun check(talk: Talk, value: QuestOperation): Component? {
@@ -100,5 +112,6 @@ internal class QuestAction(
         const val FINISH = "finish"
         const val FAIL = "fail"
         val KEYS = listOf(ID, ACTION, OBJECTIVE)
+        val BUILT_IN = listOf(START, COMPLETE, FINISH, FAIL)
     }
 }

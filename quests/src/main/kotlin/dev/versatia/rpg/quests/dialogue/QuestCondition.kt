@@ -8,6 +8,7 @@ import dev.versatia.npcs.dialogue.DialogueCondition
 import dev.versatia.npcs.dialogue.DialogueValue
 import dev.versatia.npcs.dialogue.Dialogues
 import dev.versatia.npcs.dialogue.Talk
+import dev.versatia.rpg.quests.QuestBook
 import dev.versatia.rpg.quests.QuestStatus
 import dev.versatia.rpg.quests.QuestsImpl
 
@@ -21,7 +22,7 @@ internal class QuestState(val quest: String, val status: QuestStatus?, val objec
  */
 @ConditionalOnPlugin("VersatiaNpcs")
 @LocalBean
-internal class QuestCondition(private val dialogues: Dialogues, private val quests: QuestsImpl) : DialogueCondition<QuestState> {
+internal class QuestCondition(private val dialogues: Dialogues, private val quests: QuestsImpl, private val book: QuestBook) : DialogueCondition<QuestState> {
     @AutoInvoke(Phase.PLUGIN_START_ONLY)
     fun register() = dialogues.condition(QuestAction.NAME, this)
 
@@ -41,7 +42,10 @@ internal class QuestCondition(private val dialogues: Dialogues, private val ques
                 else -> met.fail("is neither true nor false")
             }
         }
-        return QuestState(questId(value[QuestAction.ID]), status, objective, met)
+        val id = questId(value[QuestAction.ID])
+        val quest = questOf(book, value[QuestAction.ID], id)
+        if (objective != null) requireObjective(quest, value[OBJECTIVE], objective)
+        return QuestState(id, status, objective, met)
     }
 
     override fun test(talk: Talk, value: QuestState): Boolean {

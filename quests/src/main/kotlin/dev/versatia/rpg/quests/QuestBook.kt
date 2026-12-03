@@ -41,7 +41,11 @@ internal class QuestBook(plugin: QuestsPlugin, private val text: Text, private v
     }
 
     @EventHandler
-    fun onServerLoad(event: ServerLoadEvent) {
+    fun onServerLoad(event: ServerLoadEvent) = readFirst()
+
+    /** Reads the quests unless they were read since the server started: dialogues, read at that time too, check what they name. */
+    fun readFirst() {
+        if (started) return
         started = true
         readAgain()
     }
