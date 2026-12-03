@@ -1,5 +1,6 @@
 package dev.versatia.rpg.stealth.event
 
+import org.bukkit.entity.Mob
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
 import org.bukkit.event.Event
@@ -45,6 +46,30 @@ class StealthStartedEvent(val player: Player) : Event() {
  * [viewer] keeps seeing them (one who notices hidden players), and the event fires again after `min-change-interval`.
  */
 class StealthHideEvent(val player: Player, val viewer: Player) : Event(), Cancellable {
+    private var cancelled = false
+
+    override fun isCancelled() = cancelled
+
+    override fun setCancelled(cancel: Boolean) {
+        cancelled = cancel
+    }
+
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
+/**
+ * Before [creature] is kept from targeting [player], who is in stealth beyond their transmit range from it, or loses them
+ * as its target. Cancelled, [creature] sees them (a creature that notices hidden players), and the event fires again at
+ * its next try or the next check. Fired only while a plugin listens to it.
+ */
+class StealthCreatureHideEvent(val player: Player, val creature: Mob) : Event(), Cancellable {
     private var cancelled = false
 
     override fun isCancelled() = cancelled

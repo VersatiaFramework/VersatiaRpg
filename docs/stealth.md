@@ -21,6 +21,7 @@ range:
   transmit-base: 60000000
   receive-base: 60000000
   crouch-modifier: -1.0
+hide-from-creatures: true
 min-change-interval: 1s
 reveal:
   duration: 3s
@@ -49,6 +50,7 @@ particles:
 | `range.transmit-base` | the base of every player's `waypoint_transmit_range`, in blocks, 0 to 60000000 (vanilla's) |
 | `range.receive-base` | the base of every player's `waypoint_receive_range`, in blocks, 0 to 60000000 (vanilla's) |
 | `range.crouch-modifier` | the amount of vanilla's crouch modifier (`minecraft:waypoint_transmit_range_crouch`), which multiplies the transmit range by (1 + amount) while a player sneaks, -1 to 0: -1, vanilla's, brings it to 0, -0.5 halves it, 0 makes sneaking change nothing |
+| `hide-from-creatures` | whether creatures do not see players in stealth either: a creature does not take a player in stealth as its target while the player is beyond their transmit range from it, and one already chasing such a player loses them at the next check; creatures have no locator bar, so the range is the player's transmit range alone, sneaking, a worn head or invisibility shrinking it as for players; a target a plugin sets stays |
 | `min-change-interval` | the shortest time between two changes of stealth, and between two changes of whether one viewer sees the player |
 | `reveal.duration` | how long a revealed player is seen by everyone |
 | `reveal.on-attack` | whether a hit the player deals reveals them; a projectile or a primed TNT counts as its source's hit |
@@ -100,4 +102,5 @@ reveal the player as an attack does (`reveal.duration` when no duration is given
 - **Spectators** are never hidden and see everyone, as on the locator bar.
 - **A reload** keeps who is in stealth and from whom they are hidden; the new thresholds apply from the
   next check.
-- **Only players** enter stealth; creatures still target a hidden player.
+- **Only players** enter stealth. With `hide-from-creatures`, a creature the player hits, shoots or is hit by sees them
+  again, since that reveals them; the warden still follows vibrations and smell, which stealth does not hide.

@@ -24,6 +24,11 @@ range:
   # everyone; -0.5 halves it; 0 makes sneaking change nothing. Vanilla's locator bar keeps vanilla's value.
   crouch-modifier: -1.0
 
+# Whether creatures do not see a player in stealth beyond the range: such a player is never taken as a target, and a
+# creature chasing one loses them at the next check. A creature has no locator bar, so the range is the player's
+# transmit range alone (sneaking, a worn head or invisibility shrinking it as for players); a target a plugin sets stays
+hide-from-creatures: true
+
 # The shortest time between two changes of whether a player is hidden, for everyone and for each viewer (one walking
 # back and forth across the edge of the range); a reveal (below) shows the player at once all the same
 min-change-interval: 1s

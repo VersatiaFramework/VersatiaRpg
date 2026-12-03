@@ -57,6 +57,6 @@ class StealthSettingsTest {
         for (key in listOf("transmit-base", "receive-base")) assertEquals(6.0E7, WaypointRange.map(range, key))
         val light = config.getConfigurationSection("light")!!
         StealthSettings().apply { hideAtMost = LightLevel.map(light, "hide-at-most"); showAtLeast = ShowLevel.map(light, "show-at-least") }.checkLight()
-        for (key in listOf("min-change-interval", "reveal.duration", "reveal.on-attack", "reveal.on-shot", "reveal.on-hit", "reveal.on-stand-up", "particles.enabled")) assertTrue(config.contains(key), "config.yml lacks $key")
+        for (key in listOf("min-change-interval", "reveal.duration", "reveal.on-attack", "reveal.on-shot", "reveal.on-hit", "reveal.on-stand-up", "particles.enabled", "hide-from-creatures")) assertTrue(config.contains(key), "config.yml lacks $key")
     }
 }

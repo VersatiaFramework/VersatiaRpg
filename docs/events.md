@@ -324,6 +324,7 @@ Package `dev.versatia.rpg.stealth.event`.
 | [`StealthStartEvent`](#stealthstartevent) | before a player in the dark enters stealth | cancel it, such as in combat mode |
 | [`StealthStartedEvent`](#stealthstartedevent) | after a player entered stealth | tell them they are hidden |
 | [`StealthHideEvent`](#stealthhideevent) | before a player in stealth is hidden from one viewer beyond the range | cancel it, for a viewer who notices hidden players |
+| [`StealthCreatureHideEvent`](#stealthcreaturehideevent) | before a creature is kept from targeting a player in stealth, or loses them | cancel it, for a creature that notices hidden players (a boss) |
 | [`StealthHiddenEvent`](#stealthhiddenevent) | after stealth hid a player from one viewer | show that viewer alone how the player vanished |
 | [`StealthShownEvent`](#stealthshownevent) | after stealth stopped hiding a player from one viewer | show that viewer alone how the player appeared |
 | [`StealthEndedEvent`](#stealthendedevent) | after a player left stealth | follow it, by its cause |
@@ -355,6 +356,17 @@ Fired only while a plugin listens to it.
 |---|---|
 | `player` | who would be hidden |
 | `viewer` | from whom |
+
+### StealthCreatureHideEvent
+
+Before `creature` is kept from taking `player`, in stealth beyond their transmit range from it, as its target, or loses
+them as its target at a check (`hide-from-creatures`). Cancelled, `creature` sees them, and the event fires again at its
+next try or the next check. Fired only while a plugin listens to it.
+
+| Property | |
+|---|---|
+| `player` | who would be hidden |
+| `creature` | the `Mob` it is hidden from |
 
 ### StealthHiddenEvent
 

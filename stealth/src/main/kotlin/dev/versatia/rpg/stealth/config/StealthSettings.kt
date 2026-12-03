@@ -40,6 +40,9 @@ internal class StealthSettings {
     @Value("range.crouch-modifier", mapper = CrouchModifier::class)
     var crouchModifier = TransmitRange.VANILLA_CROUCH
 
+    @Value("hide-from-creatures")
+    var hideFromCreatures = true
+
     @Value("min-change-interval")
     var minChangeInterval = 1.seconds
 
