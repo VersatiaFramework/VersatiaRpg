@@ -11,9 +11,10 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
 | [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
+| [VersatiaRpg-Economy](docs/economy.md) | money in whole coins, a wallet for every character, or for every player without characters, kept in the database |
 | [VersatiaRpg-Stealth](docs/stealth.md) | stealth: a player in the dark is hidden from everyone beyond the range of their locator bar dot, until they attack, shoot, are hit or stand up from sneaking |
 
-> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills and VersatiaRpg-Stealth.
+> In development: VersatiaRpg-Characters, chosen with commands, VersatiaRpg-Combat, VersatiaRpg-Stats, VersatiaRpg-Items, VersatiaRpg-Skills, VersatiaRpg-Economy and VersatiaRpg-Stealth.
 
 Documentation (experimental): [for plugin developers](https://versatia.dev/experimental/plugins/rpg)
 and [for server admins](https://versatia.dev/admin/experimental/rpg). Every event the plugins fire:
@@ -51,6 +52,15 @@ and start the server. It needs:
 | VersatiaRpg-Combat | optional | a skill that hurts someone starts combat mode as any hit does; with `out-of-combat: sneak`, a skill needs Shift out of combat mode |
 | VersatiaRpg-Characters | optional | the skills belong to the character played; without it, to the player |
 | VersatiaRegions | optional | a region of its `regions.yml` may forbid skills with `skills: false` |
+
+`VersatiaRpg-Economy.jar` needs:
+
+| Plugin | Dependency | What for |
+|---|---|---|
+| VersatiaCore | required | the framework |
+| VersatiaModule-Database | required | the wallets; a SQLite file in `plugins/VersatiaRpg-Economy/` unless its `database.yml` names another database |
+| CommandAPI | optional | `/money` and `/economy` |
+| VersatiaRpg-Characters | optional | a wallet for every character; without it, one for every player |
 
 ## Configuring
 
@@ -92,6 +102,9 @@ needs Shift out of combat (no by default) and the icon of a skill that cools dow
 the files of the plugin that adds it.
 `/versatia reload skills` applies a change. See [docs/skills.md](docs/skills.md).
 
+`plugins/VersatiaRpg-Economy/messages/economy.yml` names the currency in the forms its numbers take;
+`/versatia reload economy` applies a change. See [docs/economy.md](docs/economy.md).
+
 ## Commands
 
 | Command | Permission | Default | Does |
@@ -111,6 +124,8 @@ the files of the plugin that adds it.
 | `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |
 | `/items list` | `versatia.items.command.items` | operators | lists the types of `items.yml` |
 | `/items give <player> <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
+| `/money` | `versatia.economy.command.money` | everyone | shows your money |
+| `/economy balance\|give\|take\|set <player> [amount]` | `versatia.economy.command.economy` | operators | shows or changes the money of a player online |
 
 ## Other plugins
 
@@ -118,7 +133,7 @@ A plugin injects `Characters` (the character a player plays, their slots, playin
 `Combat` (whether a player is in combat mode, starting and ending it, the pace of regeneration) or
 `Stats` (giving a part of an entity's stats, reading what they add up to) or `Items` (making items of a
 type, what an item gives, whether a player may use it, parts of the lore and kinds of requirement of its
-own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Stealth`
+own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Economy` (the money of a player, adding and taking it) or `Stealth`
 (whether a player is in stealth and from whom they are hidden, revealing them), adds skills
 with `@Skill`, and listens to the events of [docs/events.md](docs/events.md): stop a character from being
 created or played, hand out a starter kit, follow who plays what, stop combat mode from starting, add a

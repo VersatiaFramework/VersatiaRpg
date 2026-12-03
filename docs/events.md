@@ -398,3 +398,22 @@ After `player` left stealth; everyone who could not see them sees them again.
 |---|---|
 | `player` | who left stealth |
 | `cause` | `LIGHT` (`light.show-at-least` reached), `ATTACK`, `SHOT`, `HIT`, `STAND_UP` (stopped sneaking), `REVEALED` (`Stealth.reveal`), `QUIT`, or `ENDED` (the player became a spectator, or the plugin stopped) |
+
+## VersatiaRpg-Economy
+
+Package `dev.versatia.rpg.economy.event`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`BalanceChangedEvent`](#balancechangedevent) | after the money of a player changed | show it, log it, count it for a quest |
+
+### BalanceChangedEvent
+
+After the money of `player` changed, through any call of `Economy` or `/economy`; it is saved already. A change
+that leaves the money as it was fires none.
+
+| Property | |
+|---|---|
+| `player` | whose money changed: that of the character they play, with VersatiaRpg-Characters |
+| `before` | the money before |
+| `after` | the money now |

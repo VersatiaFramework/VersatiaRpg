@@ -1,0 +1,20 @@
+# An amount of money as every plugin's messages show it, in the form its number takes: "one" after 1, "few" after 2 to 4
+# but not 12 to 14 (22, 103...), "many" after any other number; a language with two forms writes the same text in few and
+# many. The number is {amount}, kept in the style money by its tag
+money:
+  one: "<money>{amount}</money> coin"
+  few: "<money>{amount}</money> coins"
+  many: "<money>{amount}</money> coins"
+# /money; {money} is the amount
+own-balance: "<neutral>You have {money}."
+# /money of a player who plays no character
+no-wallet: "<warning>You have no wallet now: choose a character first."
+# /economy; {player} is the player named, {money} the amount, {balance} what their wallet holds after the change
+balance: "<neutral>{player} has {money}."
+given: "<positive>Gave {money} to {player}, who has {balance} now."
+taken: "<positive>Took {money} from {player}, who has {balance} now."
+set: "<positive>{player} has {money} now."
+unknown-player: "<negative>No player called {player} is online."
+player-without-wallet: "<negative>{player} plays no character, so they have no wallet now."
+insufficient: "<negative>{player} has only {balance}."
+too-much: "<negative>{player} cannot hold that much."

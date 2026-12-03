@@ -1,0 +1,22 @@
+name: VersatiaRpg-Economy
+version: '${version}'
+main: dev.versatia.rpg.economy.EconomyPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Money in whole coins, a wallet for every character, or for every player without characters.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+  - VersatiaModule-Database
+# Optional: CommandAPI for /money and /economy; with VersatiaRpg-Characters, every character has a wallet of its own
+softdepend:
+  - CommandAPI
+  - VersatiaRpg-Characters
+permissions:
+  versatia.economy.command.money:
+    description: Shows one's own money with /money.
+    default: true
+  versatia.economy.command.economy:
+    description: Reads and changes the money of online players with /economy.
+    default: op
