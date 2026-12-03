@@ -23,13 +23,18 @@ internal class ItemsImpl(
 ) : Items {
     override val types get() = itemTypes.all
 
-    override fun create(typeId: String, amount: Int): ItemStack {
+    override fun create(typeId: String, amount: Int, parameters: Map<String, String>): ItemStack {
         val type = requireNotNull(types[typeId]) { "items.yml has no type $typeId (types: ${types.keys.joinToString().ifEmpty { "none" }})" }
-        val item = itemTypes.create(type, amount)
+        val item = itemTypes.create(type, amount, parameters)
         return looks.refreshed(item) ?: item
     }
 
+    /** What is wrong with [parameters] for an item of [type], null when nothing. */
+    fun problemOf(type: ItemType, parameters: Map<String, String>) = itemTypes.problemOf(type, parameters)
+
     override fun typeOf(item: ItemStack?) = itemTypes.typeOf(item)
+
+    override fun parametersOf(item: ItemStack?) = item?.let(itemTypes::parametersOf).orEmpty()
 
     override fun canUse(player: Player, item: ItemStack?) = itemTypes.canUse(player, item)
 

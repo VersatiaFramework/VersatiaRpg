@@ -181,7 +181,7 @@ Package `dev.versatia.rpg.items.event`.
 ### ItemCreateEvent
 
 While `item`, new items of `type`, is made by `items.create` or `/items give`, before its look is given
-and before anyone gets it.
+and before anyone gets it; the values of the type's parameters are in its data already.
 
 | Property | |
 |---|---|

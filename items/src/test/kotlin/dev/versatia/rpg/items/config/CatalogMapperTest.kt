@@ -45,7 +45,8 @@ class CatalogMapperTest {
         val expected = ItemType(
             "great_axe",
             Material.IRON_AXE,
-            NamespacedKey.fromString("rpg:great_axe"),
+            "rpg:great_axe",
+            null,
             EquipmentSlot.OFF_HAND,
             mapOf(NamespacedKey.minecraft("attack_damage") to 9.0, NamespacedKey.fromString("rpg:strength")!! to 2.5),
             ItemRequirements(20, listOf("barbarian"), mapOf(NamespacedKey.fromString("rpg:strength")!! to 30.0)),
@@ -57,6 +58,60 @@ class CatalogMapperTest {
     @Test
     fun `a type without requires requires nothing`() =
         assertEquals(ItemRequirements(), read("items:\n  stick: {material: stick, slot: hand}\n").types.getValue("stick").requirements)
+
+    @Test
+    fun `a worn type reads its equipment`() =
+        assertEquals(
+            "rpg:leather_coat",
+            read("items:\n  coat: {material: leather_chestplate, slot: chest, equipment: rpg:leather_coat}\n").types.getValue("coat").equipment,
+        )
+
+    @Test
+    fun `an equipment that is no id fails naming it`() =
+        assertContains(failure("items:\n  coat: {material: leather_chestplate, slot: chest, equipment: Leather Coat}\n"), "Leather Coat")
+
+    @Test
+    fun `an equipment of a type held in the hand fails naming its slot`() =
+        assertContains(failure("items:\n  sword: {material: iron_sword, slot: hand, equipment: rpg:sword}\n"), "slot is hand")
+
+    @Test
+    fun `a type reads its parameters, which its model and equipment may name`() {
+        val coat = read(
+            """
+            items:
+              coat:
+                material: leather_chestplate
+                slot: chest
+                model: rpg:coat_{upgradeLevel}
+                equipment: rpg:coat_{upgradeLevel}
+                parameters:
+                  required: [upgradeLevel]
+                  optional: [colour]
+            """.trimIndent(),
+        ).types.getValue("coat")
+        assertEquals(listOf("upgradeLevel"), coat.requiredParameters)
+        assertEquals(listOf("colour"), coat.optionalParameters)
+        assertEquals("rpg:coat_{upgradeLevel}", coat.equipment)
+    }
+
+    @Test
+    fun `a model naming a parameter the type lacks fails naming it`() =
+        assertContains(failure("items:\n  coat: {material: leather_chestplate, slot: chest, model: 'rpg:coat_{tier}'}\n"), "{tier} is no parameter")
+
+    @Test
+    fun `parameters other than required and optional fail naming them`() =
+        assertContains(failure("items:\n  coat: {material: leather_chestplate, slot: chest, parameters: {tier: true}}\n"), "parameters.tier")
+
+    @Test
+    fun `a parameter both required and optional fails naming it`() =
+        assertContains(
+            failure("items:\n  coat: {material: leather_chestplate, slot: chest, parameters: {required: [tier], optional: [tier]}}\n"),
+            "names tier twice",
+        )
+
+    @Test
+    fun `a parameter name with a space fails naming it`() =
+        assertContains(failure("items:\n  coat: {material: leather_chestplate, slot: chest, parameters: {optional: [upgrade level]}}\n"), "upgrade level")
 
     @Test
     fun `a material that is no item fails naming it`() = assertContains(failure("items:\n  sword: {material: iron_swrod}\n"), "iron_swrod")

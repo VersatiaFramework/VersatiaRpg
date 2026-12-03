@@ -1,6 +1,9 @@
 # The types of items of the server. Each type has an id (lower-case letters, digits, _ and -) and:
 #   material: the Minecraft item it is made of; its own attributes are gone, the item gives only its stats
-#   model: optional, a model of the server's resource pack, namespace:path
+#   model: optional, a model of the server's resource pack, namespace:path; it may name parameters as {name}
+#   equipment: optional, for a worn type: an equipment of the server's resource pack shown on the body, like model
+#   parameters: optional, the names of the values an item is made with, given as name:value by /items give (such
+#               as upgradeLevel:8): required, those every item has, and optional, those it may have
 #   slot: where it gives its stats: hand, off_hand, head, chest, legs or feet; by default the material's own slot
 #         (head for a helmet), else hand
 #   stats: what it adds to stats of VersatiaRpg-Stats in its slot: vanilla attributes (minecraft:attack_damage,

@@ -12,15 +12,27 @@ data class ItemType(
     /** The id in items.yml, such as `short_sword`. */
     val id: String,
     val material: Material,
-    /** The model of the server's resource pack the item shows, null for the one it has. */
-    val model: NamespacedKey?,
+    /**
+     * The model of the server's resource pack the item shows, `namespace:path` with `{parameter}`s of [parameters] filled from
+     * the item's values; null for the one its material has.
+     */
+    val model: String?,
+    /** The equipment of the server's resource pack a worn item shows on the body, like [model]; null for its material's own. */
+    val equipment: String?,
     /** Where the item gives its stats: HAND, OFF_HAND, HEAD, CHEST, LEGS or FEET. */
     val slot: EquipmentSlot,
     /** What the item adds to each stat in its slot, before the listeners of ItemStatsEvent change it. */
     val stats: Map<NamespacedKey, Double>,
     /** What a player needs to wear or hold the item. */
     val requirements: ItemRequirements,
-)
+    /** The names of the values every item of the type is made with, such as `upgradeLevel`. */
+    val requiredParameters: List<String> = emptyList(),
+    /** The names of the values an item of the type may be made with. */
+    val optionalParameters: List<String> = emptyList(),
+) {
+    /** The names of all values an item of the type may be made with, the required ones first. */
+    val parameters get() = requiredParameters + optionalParameters
+}
 
 /** The requirements of a type that Items reads itself; the kinds other plugins add are read by them ([Requirement]). */
 data class ItemRequirements(

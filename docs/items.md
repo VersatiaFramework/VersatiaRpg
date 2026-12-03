@@ -31,6 +31,28 @@ when they open the inventory it lies in, and at a reload of the plugin. The stat
 and stats of the stats.yml of VersatiaRpg-Stats; a stat the server lacks, a class VersatiaRpg-Characters
 does not list and a type without a name fail the start or the reload, naming them.
 
+## Looks and parameters
+
+`model` is an item model of the server's resource pack, `equipment` (a worn type only) an equipment of it,
+shown on the body in place of the material's own. Both may name the type's `parameters` as `{name}`: the
+values an item is made with, `required` those every item has and `optional` those it may have. They stay in the item's data
+(`versatiarpg-items:parameters`), so the item shows the model and equipment of its own values:
+
+```yaml
+items:
+  shadow_helmet_1:
+    material: leather_helmet
+    model: shadow:light_1_helmet_{upgradeLevel}
+    equipment: shadow:light_1_{upgradeLevel}
+    parameters:
+      required: [upgradeLevel]
+```
+
+`/items give Steve shadow_helmet_1 upgradeLevel:8` makes one with the model `shadow:light_1_helmet_8`
+and the equipment `shadow:light_1_8`; `items.create("shadow_helmet_1", 1, mapOf("upgradeLevel" to "8"))`
+does the same in code, and `items.parametersOf(item)` reads them (`{upgradeLevel=8}`). A value is 1 to 64 lower-case letters, digits, `_`, `-` or `.`, so that it fits an
+id. A worn type with an equipment keeps its material's equip sound.
+
 ## Requirements
 
 `level` is the vanilla experience level, `classes` the classes of VersatiaRpg-Characters, `stats` the
@@ -103,6 +125,10 @@ lore:
 ## Corner cases
 
 - **An item whose type items.yml no longer has** keeps its look and gives nothing.
+- **A model or equipment naming an optional parameter an item was made without** is left out: the item
+  shows its material's own.
+- **A parameter added to a type later** has no value in the items made before; one made required leaves
+  their model or equipment out the same way.
 - **A kind of requirement no plugin adds** is met by nobody; once the server started it is logged, and a
   later reload of Items naming it fails.
 - **A worn item whose requirements stop being met while the inventory is full** stays on: it gives

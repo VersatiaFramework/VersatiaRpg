@@ -36,12 +36,20 @@ lore:
     classes: "<label>Class:</label> {classes}"
     stat: "<label>{stat}:</label> {amount}"
 
-# /items give <player> <type> [amount]
+# /items give <player> <type> [amount] [name:value...]
 give:
   given: "<positive>Gave {player} {amount} × {item}."
   dropped: "<warning>The inventory of {player} was full; {amount} of them lie at their feet."
   unknown-type: '<negative>There is no item type {id}. <hint>Types: {types}</hint>'
   offline: "<negative>{name} is not online."
+  # {option} is a word after the type that is neither the amount, first, nor a parameter's name:value
+  bad-option: '<negative>"{option}" is neither an amount nor a parameter. <hint>Write [amount] then name:value, such as 2 upgradeLevel:8</hint>'
+  # {type} has no parameter {name}; {parameters} are those it has
+  unknown-parameter: '<negative>{type} has no parameter {name}. <hint>Parameters: {parameters}</hint>'
+  # {type} requires the parameter {name}, which was left out
+  missing-parameter: "<negative>{type} needs {name}: write {name}:value."
+  # {value} given for {name} is not 1 to 64 lower-case letters, digits, _, - or .
+  bad-value: '<negative>"{value}" is no value of {name}. <hint>A value is lower-case letters, digits, _, - or .</hint>'
 # /items list
 list:
   heading: "<heading>Item types</heading>"

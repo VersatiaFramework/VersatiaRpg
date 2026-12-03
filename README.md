@@ -109,7 +109,7 @@ the files of the plugin that adds it.
 | `/stats` | `versatia.stats.command.stats` | everyone | shows your stats and what each source gives them |
 | `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |
 | `/items list` | `versatia.items.command.items` | operators | lists the types of `items.yml` |
-| `/items give <player> <type> [amount]` | the same | operators | gives items of a type, what the inventory cannot hold dropped at the player's feet |
+| `/items give <player> <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
 
 ## Other plugins
 

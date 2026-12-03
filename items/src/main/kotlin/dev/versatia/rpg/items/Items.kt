@@ -16,13 +16,18 @@ interface Items {
     val types: Map<String, ItemType>
 
     /**
-     * New items of the type [typeId], [amount] of them in one stack, as the listeners of ItemCreateEvent finish them.
-     * Throws for a type items.yml does not have and for more than one stack holds.
+     * New items of the type [typeId], [amount] of them in one stack, made with the values of the type's `parameters`, such
+     * as `mapOf("upgradeLevel" to "8")`, as the listeners of ItemCreateEvent finish them. Throws for a type items.yml does
+     * not have, for more than one stack holds, and for a parameter the type lacks, a required one left out or a value that
+     * is not 1 to 64 lower-case letters, digits, `_`, `-` or `.`.
      */
-    fun create(typeId: String, amount: Int = 1): ItemStack
+    fun create(typeId: String, amount: Int = 1, parameters: Map<String, String> = emptyMap()): ItemStack
 
     /** The type of [item], null for an item of no type of items.yml. */
     fun typeOf(item: ItemStack?): ItemType?
+
+    /** The values of its type's parameters [item] was made with, by name (`upgradeLevel` to `8`); empty for none. On any thread. */
+    fun parametersOf(item: ItemStack?): Map<String, String>
 
     /** Whether [player] meets every requirement of the type of [item], so that they may wear and hold it; true for an item of no type. */
     fun canUse(player: Player, item: ItemStack?): Boolean

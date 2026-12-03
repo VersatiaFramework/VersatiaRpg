@@ -34,8 +34,8 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
-import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 
 /** Who a lore is rendered for, the window they see it in, and what they miss of the item's requirements (null for nothing). */
@@ -93,9 +93,23 @@ internal class ItemLooks(
     private fun dress(item: ItemStack, type: ItemType) {
         item.setData(DataComponentTypes.ITEM_NAME, nameFor(item, type, WRITTEN))
         if (views.onServer) item.resetData(DataComponentTypes.LORE) else item.setData(DataComponentTypes.LORE, ItemLore.lore(loreFor(item, type, WRITTEN)))
-        type.model?.let { item.setData(DataComponentTypes.ITEM_MODEL, it) }
+        val model = types.idOf(type.model, item)
+        if (model != null) item.setData(DataComponentTypes.ITEM_MODEL, model) else item.resetData(DataComponentTypes.ITEM_MODEL)
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())
-        if (type.slot in WORN && type.material.equipmentSlot != type.slot) item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(type.slot).build())
+        val equippable = equippableOf(type, types.idOf(type.equipment, item))
+        if (equippable != null) item.setData(DataComponentTypes.EQUIPPABLE, equippable) else item.resetData(DataComponentTypes.EQUIPPABLE)
+    }
+
+    /**
+     * How an item of [type] is worn: in the type's slot when its material is worn elsewhere or not at all, showing
+     * [equipment] with its material's equip sound; null for its material's own way.
+     */
+    private fun equippableOf(type: ItemType, equipment: NamespacedKey?): Equippable? {
+        if (equipment == null && (type.slot !in WORN || type.material.equipmentSlot == type.slot)) return null
+        val equippable = Equippable.equippable(type.slot)
+        equipment?.let { equippable.assetId(it) }
+        ItemStack.of(type.material).getData(DataComponentTypes.EQUIPPABLE)?.takeIf { it.slot() == type.slot }?.let { equippable.equipSound(it.equipSound()) }
+        return equippable.build()
     }
 
     /** The scope of the whole item's variant, for a reader who misses a requirement while `lore.unusable` is `item`. */
@@ -194,7 +208,7 @@ internal class ItemLooks(
 
         val SCOPE = Regex("[A-Za-z0-9_-]+")
 
-        val WORN = CatalogMapper.SLOTS.toSet() - EquipmentSlot.HAND - EquipmentSlot.OFF_HAND
+        val WORN = CatalogMapper.WORN
 
         /** The lore written on the item: it has no viewer, every player reads it. */
         val WRITTEN = Reader(null, null, null)

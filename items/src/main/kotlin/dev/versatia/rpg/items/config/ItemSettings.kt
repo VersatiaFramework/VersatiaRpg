@@ -42,13 +42,28 @@ internal class Catalog(val types: Map<String, ItemType>, val requires: Map<Strin
     }
 }
 
-/** `items`: per type id, its `material`, optional `model` and `slot`, and its `stats` and `requires`. */
+/** `items`: per type id, its `material`, optional `model`, `equipment` and `slot`, its `stats`, `requires` and `parameters`. */
 internal object CatalogMapper : SectionMapper<Catalog>() {
     /** A type id, and the id of a class or of a part of the lore. */
     val ID = Regex("[a-z0-9_-]{1,64}")
 
     /** The slots a type may give its stats in. */
     val SLOTS = listOf(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+
+    /** A parameter's name in `parameters.required` or `parameters.optional` of a type. */
+    val PARAMETER = Regex("[A-Za-z][A-Za-z0-9_-]{0,63}")
+
+    /** The lists of `parameters` of a type. */
+    val PARAMETER_LISTS = listOf("required", "optional")
+
+    /** A value of a parameter an item is made with: it may fill a model or equipment id, so it is written like one's path. */
+    val PARAMETER_VALUE = Regex("[a-z0-9_.-]{1,64}")
+
+    /** A parameter named in a model or equipment id. */
+    val PLACEHOLDER = Regex("\\{([^}]*)}")
+
+    /** The slots an item is worn in, on the body. */
+    val WORN = setOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
     override fun map(section: ConfigurationSection): Catalog {
         val types = LinkedHashMap<String, ItemType>()
@@ -61,11 +76,14 @@ internal object CatalogMapper : SectionMapper<Catalog>() {
             }
             val type = section.getConfigurationSectionOrThrow(id)
             val material = materialOf(type)
-            val model = modelOf(type)
+            val (requiredParameters, optionalParameters) = parametersOf(type)
+            val parameters = requiredParameters + optionalParameters
+            val model = templateOf(type, "model", parameters)
             val stats = amountsOf(type, "stats")
             val required = if (type.contains("requires")) type.getConfigurationSectionOrThrow("requires") else null
             val requirements = requirementsOf(required)
-            types[id] = ItemType(id, material, model, slotOf(type, material), stats, requirements)
+            val slot = slotOf(type, material)
+            types[id] = ItemType(id, material, model, equipmentOf(type, slot, parameters), slot, stats, requirements, requiredParameters, optionalParameters)
             if (required != null) requires[id] = required
         }
         return Catalog(types, requires)
@@ -80,9 +98,41 @@ internal object CatalogMapper : SectionMapper<Catalog>() {
         return material
     }
 
-    private fun modelOf(type: ConfigurationSection) = type.getStringOrNull("model")?.let { model ->
-        NamespacedKey.fromString(model)
-            ?: throw ConfigurationValueException("Value at \"${type.pathOf("model")}\" is $model, which is not a model id; a model id is namespace:path, such as rpg:short_sword")
+    /** `parameters`: the names of the values every item of [type] is made with (`required`) and may be made with (`optional`). */
+    private fun parametersOf(type: ConfigurationSection): Pair<List<String>, List<String>> {
+        if (!type.contains("parameters")) return emptyList<String>() to emptyList()
+        val parameters = type.getConfigurationSectionOrThrow("parameters")
+        parameters.getKeys(false).firstOrNull { it !in PARAMETER_LISTS }?.let {
+            throw ConfigurationValueException("Value at \"${parameters.pathOf(it)}\" is no list of parameters; parameters holds required and optional, such as required: [upgradeLevel]")
+        }
+        val (required, optional) = PARAMETER_LISTS.map { list ->
+            parameters.getStringListOrNull(list).orEmpty().onEach { name ->
+                if (!PARAMETER.matches(name)) {
+                    throw ConfigurationValueException("Value at \"${parameters.pathOf(list)}\" holds $name, which is not a parameter name; a parameter name is a letter, then up to 63 letters, digits, _ or -, such as upgradeLevel")
+                }
+            }
+        }
+        (required + optional).groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let {
+            throw ConfigurationValueException("Value at \"${type.pathOf("parameters")}\" names ${it.key} twice; a parameter is either required or optional")
+        }
+        return required to optional
+    }
+
+    /** The id under [key] of [type], a model or an equipment of the resource pack, which may name [parameters] as `{name}`. */
+    private fun templateOf(type: ConfigurationSection, key: String, parameters: List<String>) = type.getStringOrNull(key)?.also { id ->
+        PLACEHOLDER.findAll(id).map { it.groupValues[1] }.firstOrNull { it !in parameters }?.let {
+            throw ConfigurationValueException(
+                "Value at \"${type.pathOf(key)}\" is $id, whose {$it} is no parameter of the type; parameters: ${parameters.joinToString().ifEmpty { "none" }}",
+            )
+        }
+        NamespacedKey.fromString(PLACEHOLDER.replace(id, "0"))
+            ?: throw ConfigurationValueException("Value at \"${type.pathOf(key)}\" is $id, which is not a $key id; a $key id is namespace:path, such as rpg:short_sword")
+    }
+
+    private fun equipmentOf(type: ConfigurationSection, slot: EquipmentSlot, parameters: List<String>) = templateOf(type, "equipment", parameters)?.also {
+        if (slot !in WORN) {
+            throw ConfigurationValueException("Value at \"${type.pathOf("equipment")}\" is $it, but the type's slot is ${slot.name.lowercase()}; equipment shows on the body, so the slot is head, chest, legs or feet")
+        }
     }
 
     private fun slotOf(type: ConfigurationSection, material: Material): EquipmentSlot {
