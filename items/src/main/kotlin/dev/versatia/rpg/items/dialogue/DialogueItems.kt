@@ -4,6 +4,7 @@ import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
 import dev.versatia.messages.Messages
 import dev.versatia.npcs.dialogue.DialogueValue
+import dev.versatia.npcs.dialogue.Talk
 import dev.versatia.rpg.items.ItemTag.Companion.MINECRAFT
 import dev.versatia.rpg.items.ItemTag.Companion.NAMING
 import dev.versatia.rpg.items.ItemsImpl
@@ -14,6 +15,9 @@ import org.bukkit.inventory.ItemStack
 
 /** Items a dialogue gives, takes or asks for: [amount] of the type [typeId] of items.yml, or plain ones of [material]. */
 internal data class WantedItems(val typeId: String?, val material: Material?, val amount: Int)
+
+/** The inventory slots without the armour as the actions checked so far of one list leave them: `take` and `give` plan on it. */
+internal class PlannedSlots(var slots: List<ItemStack?>)
 
 /**
  * The items of the dialogues of VersatiaNpcs, written `friend_sword`, `minecraft:dirt` or `{item: friend_sword, amount: 2}`
@@ -37,6 +41,21 @@ internal class DialogueItems(private val items: ItemsImpl, private val messages:
 
     /** How many items [player] holds of [wanted], in their inventory without the armour. */
     fun count(player: Player, wanted: WantedItems) = player.inventory.storageContents.filterNotNull().filter { matches(it, wanted) }.sumOf { it.amount }
+
+    /** The slots the checks of [talk]'s actions share, starting as the player's. */
+    fun plannedOf(talk: Talk) = talk.plan(PlannedSlots::class) { PlannedSlots(talk.player.inventory.storageContents.map { it?.takeUnless(ItemStack::isEmpty)?.clone() }) }
+
+    /** [slots] once [wanted] is taken out of them, or null while they hold fewer. */
+    fun without(slots: List<ItemStack?>, wanted: WantedItems): List<ItemStack?>? {
+        var left = wanted.amount
+        val after = slots.map { item ->
+            if (item == null || left == 0 || !matches(item, wanted)) return@map item
+            val taken = minOf(left, item.amount)
+            left -= taken
+            item.asQuantity(item.amount - taken).takeUnless { it.isEmpty }
+        }
+        return after.takeIf { left == 0 }
+    }
 
     /** The stacks giving [wanted], none fuller than its kind of item holds. */
     fun stacksOf(wanted: WantedItems): List<ItemStack> {
@@ -73,8 +92,11 @@ internal class DialogueItems(private val items: ItemsImpl, private val messages:
     }
 }
 
-/** Whether [stacks] fit into the inventory slots [contents] as Inventory.addItem puts them: onto similar items, then into empty slots. */
-internal fun fits(contents: List<ItemStack?>, stacks: List<ItemStack>): Boolean {
+/**
+ * The inventory slots [contents] once [stacks] are put into them as Inventory.addItem puts them, onto similar items, then
+ * into empty slots; null when they do not fit.
+ */
+internal fun placed(contents: List<ItemStack?>, stacks: List<ItemStack>): List<ItemStack?>? {
     val slots = contents.map { it?.takeUnless(ItemStack::isEmpty)?.clone() }.toMutableList()
     for (stack in stacks) {
         var left = stack.amount
@@ -91,7 +113,7 @@ internal fun fits(contents: List<ItemStack?>, stacks: List<ItemStack>): Boolean 
             slots[index] = stack.asQuantity(put)
             left -= put
         }
-        if (left > 0) return false
+        if (left > 0) return null
     }
-    return true
+    return slots
 }

@@ -141,8 +141,9 @@ of them is written `{item: friend_sword, amount: 2}`.
 | `<item:friend_sword>` | tag | the item's name, `item.<id>.name` of the messages, or a Minecraft item's in the player's language |
 
 The tag is a server tag (`ItemTag`): it works in every plugin's texts, with or without VersatiaNpcs. A type whose items
-need parameters cannot be given by a dialogue. Each action is checked against the inventory as it is
-before the choice runs, so a choice taking one item and giving another needs room for both.
+need parameters cannot be given by a dialogue. The actions of one list are checked together, in the
+order written, on a copy of the inventory (`Talk.plan`): a `take` makes room for a `give` after it, and
+two `give` need room together.
 
 ## Corner cases
 
