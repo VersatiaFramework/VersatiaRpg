@@ -483,7 +483,7 @@ monsters tries again later.
 
 ### MonsterKillEvent
 
-When `killer` killed `monster`, of `type` at `level`, before they get `exp` experience points and `money` and before
+When `killer` killed `monster`, of `type` at `level`, before they get `exp` experience points (a `Double`: a part of a point is added to the experience bar) and `money` and before
 `drops` fall where it died; `exp`, `money` and `drops` are what a listener leaves of them, such as a server's glue
 lowering the rewards of a monster far below the killer's level. A kill without a player fires none.
 

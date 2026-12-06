@@ -48,7 +48,7 @@ levels:
 | `attack-reach` | how near, in blocks, it must be to strike, besides half its width; `monsters.attack-reach` of `config.yml` without it |
 | `attack-cooldown-ticks` | the ticks between two blows; `monsters.attack-cooldown-ticks` without it |
 | `regeneration` | the part of its maximum health it regains every `regeneration.interval`, from 0 to 1 (0.05 is 5%); `regeneration.fraction` of `config.yml` without it, 0 for none |
-| `rewards` | `exp` and `money` of a kill, each a number or a range such as `4-7` drawn evenly; none without it |
+| `rewards` | `exp` and `money` of a kill, each a number or a range such as `4-7` drawn evenly; none without it. `exp` may be a part of a point, `0.2-0.35`; `money` is whole |
 | `drops` | `chance`, from 0 to 1 (1 by default), that a kill drops anything; then one line of `items`, each as likely as its weight against the sum of the weights |
 | `attacks` | the ids of files of `attacks/` it uses besides its blows |
 | `levels` | every level it may have, from 1: `health` (required), `damage` (a number or a range such as `2-4.5`) and `defense` (0 by default), and `rewards` of its own in place of the file's |
@@ -251,4 +251,4 @@ The events, in `dev.versatia.rpg.monsters.event`, are in [events.md](events.md):
 - No monster goes through a portal.
 - A monster is marked in its entity's data. One the server makes anew when it moves it keeps its place among the
   monsters; a marked entity that no monster of this run owns, such as one a chunk brought back, is removed.
-- The experience of a kill goes to the vanilla experience bar, which VersatiaRpg-Characters keeps for every character.
+- A part of an experience point is added to the progress of the vanilla experience bar, and a bar that fills is a level up; the whole points go the usual way. The experience of a kill goes to the vanilla experience bar, which VersatiaRpg-Characters keeps for every character.

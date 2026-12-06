@@ -34,7 +34,7 @@ class MonsterSpawnEvent(val type: String, val level: Int, val location: Location
 }
 
 /**
- * When [killer] killed [monster], of [type] at [level], before they get [exp] experience points and [money] and before
+ * When [killer] killed [monster], of [type] at [level], before they get [exp] experience points (a part of one too) and [money] and before
  * [drops] fall where it died: what a listener sets of them is what the kill gives, such as a server's glue lowering
  * the rewards of a monster far below the killer's level. A kill without a killer gives nothing and fires no event.
  */
@@ -43,13 +43,13 @@ class MonsterKillEvent(
     val type: String,
     val level: Int,
     val killer: Player,
-    exp: Int,
+    exp: Double,
     money: Long,
     val drops: MutableList<ItemStack>,
 ) : Event() {
     var exp = exp
         set(value) {
-            require(value >= 0) { "Experience must not be negative, got $value" }
+            require(value >= 0 && value.isFinite()) { "Experience must not be negative or infinite, got $value" }
             field = value
         }
 

@@ -58,9 +58,10 @@ class DefinitionReaderTest {
         assertEquals(0.1, wolf.regeneration)
         assertNull(monster(wolfYaml.replace("regeneration: 0.1", "")).regeneration)
         assertEquals(0.0, monster(wolfYaml.replace("regeneration: 0.1", "regeneration: 0")).regeneration)
-        assertEquals(Rewards(4..7, 1..3), wolf.rewardsAt(1))
-        assertEquals(Rewards(6..9, 0..0), wolf.rewardsAt(2))
-        assertEquals(MonsterLevel(20.0, DamageRange(3.0, 3.0), 0.0, null), wolf.levels[1])
+        assertEquals(Rewards(DecimalRange(4.0, 7.0), 1..3), wolf.rewardsAt(1))
+        assertEquals(Rewards(DecimalRange(6.0, 9.0), 0..0), wolf.rewardsAt(2))
+        assertEquals(DecimalRange(0.2, 0.35), monster(wolfYaml.replace("exp: 4-7", "exp: 0.2-0.35")).rewardsAt(1).exp)
+        assertEquals(MonsterLevel(20.0, DecimalRange(3.0, 3.0), 0.0, null), wolf.levels[1])
         assertEquals(listOf(DropEntry("wolf_fang", 0.7, 1..1), DropEntry("minecraft:bone", 0.5, 1..2)), wolf.drops.entries)
         assertEquals(0.25, wolf.drops.chance)
         assertEquals(listOf("leap"), wolf.attacks)
@@ -95,10 +96,10 @@ class DefinitionReaderTest {
 
     @Test
     fun `the damage of a blow`() {
-        assertEquals(DamageRange(2.0, 4.5), monster(wolfYaml.replace("damage: 4", "damage: 2-4.5")).levels[2]?.damage)
-        assertEquals(DamageRange(0.0, 0.0), monster(wolfYaml.replace("damage: 3", "defense: 0")).levels[1]?.damage)
-        assertEquals(3.25, DamageRange(2.0, 4.5).average)
-        assertEquals(3.0, DamageRange(3.0, 3.0).roll())
+        assertEquals(DecimalRange(2.0, 4.5), monster(wolfYaml.replace("damage: 4", "damage: 2-4.5")).levels[2]?.damage)
+        assertEquals(DecimalRange(0.0, 0.0), monster(wolfYaml.replace("damage: 3", "defense: 0")).levels[1]?.damage)
+        assertEquals(3.25, DecimalRange(2.0, 4.5).average)
+        assertEquals(3.0, DecimalRange(3.0, 3.0).roll())
         assertContains(failure { monster(wolfYaml.replace("damage: 4", "damage: 6-4")) }, "whose first number is greater")
         assertContains(failure { monster(wolfYaml.replace("damage: 4", "damage: -1")) }, "goes below 0")
         assertContains(failure { monster(wolfYaml.replace("damage: 4", "damage: strong")) }, "neither a number nor a range")

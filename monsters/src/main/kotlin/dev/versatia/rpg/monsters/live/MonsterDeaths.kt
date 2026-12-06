@@ -49,9 +49,9 @@ internal class MonsterDeaths(
         val killer = event.entity.killer ?: return
         val rewards = monster.type.rewardsAt(monster.level)
         val drops = monster.type.drops.roll(Random.Default)?.let(::itemOf)?.let { mutableListOf(it) } ?: mutableListOf()
-        val kill = MonsterKillEvent(monster.entity, monster.type.id, monster.level, killer, rewards.exp.random(), rewards.money.random().toLong(), drops)
+        val kill = MonsterKillEvent(monster.entity, monster.type.id, monster.level, killer, rewards.exp.roll(), rewards.money.random().toLong(), drops)
         kill.callEvent()
-        if (kill.exp > 0) killer.giveExp(kill.exp)
+        if (kill.exp > 0) Experience.give(killer, kill.exp)
         val money = if (kill.money > 0 && economy.deposit(killer, kill.money)) kill.money else 0
         event.drops += kill.drops
         if (settings.notifyRewards) notify(killer, kill.exp, money)
@@ -80,7 +80,7 @@ internal class MonsterDeaths(
         }
     }
 
-    private fun notify(player: Player, exp: Int, money: Long) {
+    private fun notify(player: Player, exp: Double, money: Long) {
         val key = when {
             exp > 0 && money > 0 -> "reward.exp-money"
             exp > 0 -> "reward.exp"
@@ -88,7 +88,7 @@ internal class MonsterDeaths(
             else -> return
         }
         val message = messages[key]
-        if (message.raw.isNotEmpty()) player.sendActionBar(message.get(arg("exp", exp), arg("money", economy.money(money))))
+        if (message.raw.isNotEmpty()) player.sendActionBar(message.get(arg("exp", Experience.show(exp)), arg("money", economy.money(money))))
     }
 
     private companion object {

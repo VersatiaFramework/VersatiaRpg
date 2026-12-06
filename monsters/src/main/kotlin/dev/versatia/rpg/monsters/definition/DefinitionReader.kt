@@ -109,7 +109,7 @@ internal class DefinitionReader(
         value.only(LEVEL_KEYS)
         return MonsterLevel(
             positive(value["health"]) ?: value["health"].fail("is missing"),
-            optional(value["damage"])?.let(Ranges::readDamage) ?: DamageRange.NONE,
+            optional(value["damage"])?.let(Ranges::readDecimal) ?: DecimalRange.NONE,
             notNegative(value["defense"]) ?: 0.0,
             optional(value["rewards"])?.let(::readRewards),
         )
@@ -117,7 +117,7 @@ internal class DefinitionReader(
 
     private fun readRewards(value: MonsterValue): Rewards {
         value.only(REWARD_KEYS)
-        return Rewards(optional(value["exp"])?.let { Ranges.read(it, min = 0) } ?: 0..0, optional(value["money"])?.let { Ranges.read(it, min = 0) } ?: 0..0)
+        return Rewards(optional(value["exp"])?.let(Ranges::readDecimal) ?: DecimalRange.NONE, optional(value["money"])?.let { Ranges.read(it, min = 0) } ?: 0..0)
     }
 
     private fun readDrops(value: MonsterValue): DropTable {
@@ -174,14 +174,14 @@ internal object Ranges {
     private val RANGE = Regex("""\s*(-?\d+)\s*-\s*(-?\d+)\s*""")
     private val DECIMAL_RANGE = Regex("""\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*""")
 
-    /** The damage of a blow: a number, or a range such as `2-4.5`, neither below 0. */
-    fun readDamage(value: MonsterValue): DamageRange {
+    /** A number, or a range such as `2-4.5`, neither below 0: the damage of a blow, the experience of a kill. */
+    fun readDecimal(value: MonsterValue): DecimalRange {
         val text = value.string()
         val number = text.toDoubleOrNull()
         val range = if (number != null) {
-            DamageRange(number, number)
+            DecimalRange(number, number)
         } else {
-            DECIMAL_RANGE.matchEntire(text)?.destructured?.let { (from, to) -> DamageRange(from.toDouble(), to.toDouble()) }
+            DECIMAL_RANGE.matchEntire(text)?.destructured?.let { (from, to) -> DecimalRange(from.toDouble(), to.toDouble()) }
                 ?: value.fail("is \"$text\", neither a number nor a range such as 2-4.5")
         }
         if (range.min < 0.0 || !range.max.isFinite()) value.fail("is \"$text\", which goes below 0")
