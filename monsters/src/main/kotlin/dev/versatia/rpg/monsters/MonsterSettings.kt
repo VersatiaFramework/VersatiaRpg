@@ -1,0 +1,104 @@
+package dev.versatia.rpg.monsters
+
+import dev.versatia.config.Value
+import dev.versatia.config.ValueMapper
+import dev.versatia.di.LocalBean
+import dev.versatia.util.config.ConfigurationValueException
+import dev.versatia.util.config.getDoubleOrThrow
+import dev.versatia.util.config.getDurationOrThrow
+import dev.versatia.util.config.getIntOrThrow
+import dev.versatia.util.config.pathOf
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import org.bukkit.configuration.ConfigurationSection
+
+/** `config.yml` of the data folder, read at start and at every reload. See docs/monsters.md. */
+@LocalBean
+internal class MonsterSettings {
+    /** How near, in blocks, an aggressive monster notices a player, unless its file sets `aggro-range`. */
+    @Value("monsters.aggro-range", mapper = PositiveDouble::class)
+    var aggroRange = 12.0
+
+    /** How many times its aggro range away a monster loses the player it chases. */
+    @Value("monsters.forget-range-multiplier", mapper = PositiveDouble::class)
+    var forgetRangeMultiplier = 2.0
+
+    /** How near, in blocks, a monster must be to hit, besides half its width. */
+    @Value("monsters.attack-reach", mapper = PositiveDouble::class)
+    var attackReach = 2.0
+
+    /** The ticks between two blows of a monster, unless its file sets `attack-cooldown-ticks`. */
+    @Value("monsters.attack-cooldown-ticks", mapper = PositiveInt::class)
+    var attackCooldownTicks = 20
+
+    /** How often, in ticks, an aggressive monster without a target looks for one. */
+    @Value("monsters.retarget-ticks", mapper = PositiveInt::class)
+    var retargetTicks = 10
+
+    /** The segments of the health bar above a monster. */
+    @Value("nameplate.bar-length", mapper = PositiveInt::class)
+    var barLength = 10
+
+    /** The text of a segment of health left, and of one lost. */
+    @Value("nameplate.full")
+    var barFull = "|"
+
+    @Value("nameplate.lost")
+    var barLost = "."
+
+    /** Whether the killer reads what a kill gave them on the action bar. */
+    @Value("rewards.notify")
+    var notifyRewards = true
+
+    /** How often the packs are checked: those to bring back, and those that strayed from their region. */
+    @Value("packs.check-interval", mapper = PositiveDuration::class)
+    var checkInterval: Duration = 1.seconds
+
+    /** How many packs a region holds whose `monster-packs` value of VersatiaRegions is not set. */
+    @Value("packs.default-region-packs", mapper = NonNegativeInt::class)
+    var defaultRegionPacks = 1
+
+    /** How long a pack all of whose monsters died takes to come back, unless its file sets `respawn-seconds`. */
+    @Value("packs.respawn-seconds", mapper = NonNegativeInt::class)
+    var respawnSeconds = 90
+
+    /** How long a pack that found no place, or whose monsters vanished unkilled, waits before it tries again. */
+    @Value("packs.retry-seconds", mapper = PositiveInt::class)
+    var retrySeconds = 10
+
+    /** How many random columns of its region a pack tries at most to find a place. */
+    @Value("packs.spawn-tries", mapper = PositiveInt::class)
+    var spawnTries = 32
+
+    /** How far, in blocks, the monsters of a pack appear from its middle. */
+    @Value("packs.spread", mapper = NonNegativeInt::class)
+    var spread = 4
+
+    /** How far, in blocks, from where its pack appeared a monster may go before it is brought back; it is also brought back on leaving the region. */
+    @Value("packs.leash-distance", mapper = PositiveDouble::class)
+    var leashDistance = 48.0
+}
+
+internal object PositiveDuration : ValueMapper<Duration> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDurationOrThrow(key).also {
+        if (it <= Duration.ZERO) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be longer than zero, such as 1s")
+    }
+}
+
+internal object PositiveInt : ValueMapper<Int> {
+    override fun map(section: ConfigurationSection, key: String) = section.getIntOrThrow(key).also {
+        if (it < 1) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 1, got $it")
+    }
+}
+
+internal object NonNegativeInt : ValueMapper<Int> {
+    override fun map(section: ConfigurationSection, key: String) = section.getIntOrThrow(key).also {
+        if (it < 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0, got $it")
+    }
+}
+
+internal object PositiveDouble : ValueMapper<Double> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
+        if (it <= 0.0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be above 0, got $it")
+    }
+}

@@ -1,0 +1,6 @@
+# A monster's name and level above it and in every plugin's messages
+monster: "<red>"
+monsterLevel: "<gray>"
+# The health bar above a monster: what it has left, and what it lost
+monsterHealth: "<red>"
+monsterHealthLost: "<dark_gray>"

@@ -1,0 +1,125 @@
+package dev.versatia.rpg.monsters.definition
+
+import dev.versatia.rpg.monsters.MonsterValue
+import dev.versatia.util.config.ConfigurationValueException
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import net.kyori.adventure.text.Component
+import org.bukkit.entity.EntityType
+
+/** Monster, pack and attack files read, and every mistake named at its place. */
+class DefinitionReaderTest {
+    private val kinds = mapOf("leap" to AttackKind(listOf("strength")) { it["strength"].double() })
+    // Material needs a server to tell its items: a few plain items stand for them
+    private val reader = DefinitionReader(
+        kinds, { it == "wolf_fang" }, { it.startsWith("expowisko") },
+        { require("<nope>" !in it) { "<nope> is no tag" }; Component.text(it) },
+        { it in setOf("minecraft:bone", "minecraft:leather") },
+    )
+
+    private fun value(yaml: String) = MonsterValue(DefinitionFiles.parse(yaml.trimIndent()), "")
+
+    private val attacks by lazy { mapOf("leap" to reader.readAttack("leap", value("{type: leap, cooldown-seconds: 5, strength: 1.5}"))) }
+
+    private val wolfYaml = """
+        name: "Spaczony wilk"
+        entity: wolf
+        aggro-range: 10
+        rewards: { exp: 4-7, money: 1-3 }
+        drops:
+          chance: 0.25
+          items:
+            wolf_fang: 0.7
+            minecraft:bone: { weight: 0.5, amount: 1-2 }
+        attacks: [leap]
+        levels:
+          1: { health: 20, damage: 3 }
+          2: { health: 26, damage: 4, defense: 1, rewards: { exp: 6-9 } }
+    """
+
+    private fun monster(yaml: String = wolfYaml) = reader.readMonster("corrupted_wolf", value(yaml), attacks)
+
+    private fun failure(block: () -> Unit) = assertFailsWith<ConfigurationValueException> { block() }.message.orEmpty()
+
+    @Test
+    fun `a monster file`() {
+        val wolf = monster()
+        assertEquals(EntityType.WOLF, wolf.entity)
+        assertEquals(Behavior.AGGRESSIVE, wolf.behavior)
+        assertEquals(10.0, wolf.aggroRange)
+        assertNull(wolf.attackCooldownTicks)
+        assertEquals(Rewards(4..7, 1..3), wolf.rewardsAt(1))
+        assertEquals(Rewards(6..9, 0..0), wolf.rewardsAt(2))
+        assertEquals(MonsterLevel(20.0, 3.0, 0.0, null), wolf.levels[1])
+        assertEquals(listOf(DropEntry("wolf_fang", 0.7, 1..1), DropEntry("minecraft:bone", 0.5, 1..2)), wolf.drops.entries)
+        assertEquals(0.25, wolf.drops.chance)
+        assertEquals(listOf("leap"), wolf.attacks)
+    }
+
+    @Test
+    fun `an attack file`() {
+        val leap = attacks.getValue("leap")
+        assertEquals(100, leap.cooldownTicks)
+        assertEquals(1.0, leap.chance)
+        assertEquals(1.5, leap.value)
+        assertContains(failure { reader.readAttack("x", value("{type: bite}")) }, "\"bite\", which is no kind of special attack; the kinds are: leap")
+        assertContains(failure { reader.readAttack("x", value("{type: leap, strength: 1, power: 2}")) }, "\"power\" is not a key")
+    }
+
+    @Test
+    fun `mistakes of a monster file`() {
+        assertContains(failure { monster(wolfYaml.replace("entity: wolf", "entity: dragon_egg")) }, "names no kind of entity")
+        assertContains(failure { monster(wolfYaml.replace("entity: wolf", "entity: armor_stand")) }, "no creature that can be spawned")
+        assertContains(failure { monster(wolfYaml.replace("wolf_fang", "dragon_tooth")) }, "\"dragon_tooth\", which names no item")
+        assertContains(failure { monster(wolfYaml.replace("minecraft:bone", "minecraft:no_such_thing")) }, "names no item")
+        assertContains(failure { monster(wolfYaml.replace("exp: 4-7", "exp: 7-4")) }, "whose first number is greater")
+        assertContains(failure { monster(wolfYaml.replace("chance: 0.25", "chance: 2")) }, "is not from 0 to 1")
+        assertContains(failure { monster(wolfYaml.replace("[leap]", "[bite]")) }, "names no file of attacks/")
+        assertContains(failure { monster(wolfYaml.replace("1: { health: 20", "0: { health: 20")) }, "no level")
+        assertContains(failure { monster(wolfYaml.replace("health: 20, ", "")) }, "Value at \"levels.1.health\" is missing")
+        assertContains(failure { monster(wolfYaml.replace("entity: wolf", "entity: wolf\n        colour: grey")) }, "\"colour\" is not a key of the file")
+        assertContains(failure { monster(wolfYaml.replace("Spaczony wilk", "<nope>")) }, "cannot be read: <nope> is no tag")
+    }
+
+    @Test
+    fun `a pack file`() {
+        val monsters = mapOf("corrupted_wolf" to monster())
+        val pack = reader.readPack(
+            "corrupted_wolves",
+            value(
+                """
+                members:
+                  - { monster: corrupted_wolf, count: 2-3, level: 1-2 }
+                respawn-seconds: 60
+                regions:
+                  expowisko-1-4lvl: {}
+                  expowisko-cave: { y: 20-40 }
+                """,
+            ),
+            monsters,
+        )
+        assertEquals(listOf(PackMember("corrupted_wolf", 2..3, 1..2)), pack.members)
+        assertEquals(60, pack.respawnSeconds)
+        assertEquals(PackPlace("expowisko-1-4lvl", null), pack.places["expowisko-1-4lvl"])
+        assertEquals(PackPlace("expowisko-cave", 20..40), pack.places["expowisko-cave"])
+        val definitions = Definitions(monsters, attacks, mapOf(pack.id to pack))
+        assertEquals(listOf(pack), definitions.regions["expowisko-cave"])
+
+        assertContains(failure { reader.readPack("p", value("{members: [{monster: corrupted_wolf, level: 1-3}], regions: {expowisko-1: {}}}"), monsters) }, "holds level 3, which corrupted_wolf lacks")
+        assertContains(failure { reader.readPack("p", value("{members: [{monster: wolf, level: 1}], regions: {expowisko-1: {}}}"), monsters) }, "names no file of monsters/")
+        assertContains(failure { reader.readPack("p", value("{members: [{monster: corrupted_wolf, level: 1}], regions: {spawn: {}}}"), monsters) }, "\"spawn\", which is no region")
+        assertContains(failure { reader.readPack("p", value("{members: [{monster: corrupted_wolf, level: 1}], regions: {}}"), monsters) }, "names no region")
+    }
+
+    @Test
+    fun `ranges`() {
+        assertEquals(4..7, Ranges.read(value("{r: 4-7}")["r"], 0))
+        assertEquals(3..3, Ranges.read(value("{r: 3}")["r"], 0))
+        assertEquals(-40..-20, Ranges.read(value("{r: \"-40--20\"}")["r"], Int.MIN_VALUE))
+        assertContains(failure { Ranges.read(value("{r: 0}")["r"], 1) }, "goes below 1")
+        assertContains(failure { Ranges.read(value("{r: some}")["r"], 1) }, "neither a whole number nor a range")
+    }
+}

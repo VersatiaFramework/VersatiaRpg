@@ -462,3 +462,38 @@ After `quest` of `player` went from the objective `from` to `ending`, a fail: th
 
 After `quest` of `player` was forgotten, by `Quests.remove` or `/quests remove`, when it was `status`; they may start
 it again. A deleted character's quests go without it.
+
+## VersatiaRpg-Monsters
+
+Package `dev.versatia.rpg.monsters.event`. `type` is a monster type's id, its path under `monsters/` without `.yml`;
+`pack` a pack's, under `packs/`.
+
+| Event | When | A listener can |
+|---|---|---|
+| [`MonsterSpawnEvent`](#monsterspawnevent) | before a monster appears | keep it from appearing |
+| [`MonsterKillEvent`](#monsterkillevent) | when a player killed a monster, before its rewards | change the experience, the money and the drops |
+| [`PackWipedEvent`](#packwipedevent) | after the last monster of a pack died | change when the pack comes back |
+| [`MonsterAttackEvent`](#monsterattackevent) | before a monster uses a special attack | keep it from using it |
+
+### MonsterSpawnEvent
+
+Cancellable. Before a monster of `type` at `level` appears at `location`, in a pack of `pack` or, null, alone, by
+`/monsters spawn` or `Monsters.spawn`. Cancelled, it does not appear: a pack appears without it, and with none of its
+monsters tries again later.
+
+### MonsterKillEvent
+
+When `killer` killed `monster`, of `type` at `level`, before they get `exp` experience points and `money` and before
+`drops` fall where it died; `exp`, `money` and `drops` are what a listener leaves of them, such as a server's glue
+lowering the rewards of a monster far below the killer's level. A kill without a player fires none.
+
+### PackWipedEvent
+
+After the last monster of a pack of `pack` in `region` died: it comes back, somewhere else in the region, in
+`respawnSeconds`, which a listener may change. A pack whose monsters vanished unkilled, with their chunks, comes back
+without it.
+
+### MonsterAttackEvent
+
+Cancellable. Before `monster`, of `type`, uses its special attack `attack`, the id of its file, against `target`.
+Cancelled, it does not, and tries again once the attack's cooldown is over.

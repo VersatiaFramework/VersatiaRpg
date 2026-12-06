@@ -1,0 +1,90 @@
+package dev.versatia.rpg.monsters.definition
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import kotlin.random.Random
+import net.kyori.adventure.text.Component
+import org.bukkit.entity.EntityType
+
+/** Whom a monster attacks: every player within its range, or only those who hit it. */
+internal enum class Behavior { AGGRESSIVE, NEUTRAL }
+
+/** A type of monster, a file of `monsters/`; null settings take those of config.yml. */
+internal class MonsterType(
+    val id: String,
+    val name: Component,
+    val entity: EntityType,
+    val behavior: Behavior,
+    val aggroRange: Double?,
+    val speed: Double,
+    val attackCooldownTicks: Int?,
+    val rewards: Rewards,
+    val drops: DropTable,
+    val attacks: List<String>,
+    val levels: Map<Int, MonsterLevel>,
+) {
+    fun rewardsAt(level: Int) = levels[level]?.rewards ?: rewards
+}
+
+/** What a monster has at one level: its health, the damage of its blows and its armour, and rewards of its own. */
+internal data class MonsterLevel(val health: Double, val damage: Double, val defense: Double, val rewards: Rewards?)
+
+/** The experience and the money a kill gives, each drawn evenly from its range. */
+internal data class Rewards(val exp: IntRange, val money: IntRange) {
+    companion object {
+        val NONE = Rewards(0..0, 0..0)
+    }
+}
+
+/** One line of a drop table: [item], a type of VersatiaRpg-Items or `minecraft:<material>`, [amount] of it, as likely as [weight]. */
+internal data class DropEntry(val item: String, val weight: Double, val amount: IntRange)
+
+/**
+ * What a kill drops: first, with the probability [chance], whether anything drops at all; then which line, each as
+ * likely as its weight against the sum of the weights, so the lines always make 100%.
+ */
+internal class DropTable(val chance: Double, val entries: List<DropEntry>) {
+    private val total = entries.sumOf { it.weight }
+
+    fun roll(random: Random): DropEntry? {
+        if (entries.isEmpty() || random.nextDouble() >= chance) return null
+        var left = random.nextDouble() * total
+        for (entry in entries) {
+            left -= entry.weight
+            if (left < 0) return entry
+        }
+        return entries.last()
+    }
+
+    /** Every line with its share of what drops, in percent rounded half up to three decimals: `0.7, 0.5, 1.0` gives `31.818, 22.727, 45.455`. */
+    fun percentages(): List<Pair<DropEntry, BigDecimal>> = entries.map { it to percent(it.weight / total) }
+
+    companion object {
+        val NONE = DropTable(0.0, emptyList())
+
+        /** [share], from 0 to 1, in percent rounded half up to three decimals. */
+        fun percent(share: Double): BigDecimal = BigDecimal(share.toString()).multiply(BigDecimal(100)).setScale(3, RoundingMode.HALF_UP)
+    }
+}
+
+/** A special attack, a file of `attacks/`: its [kind], how often and from how far it is used, and what the kind read of the file. */
+internal class AttackDefinition(val id: String, val kind: String, val cooldownTicks: Int, val chance: Double, val range: Double, val value: Any)
+
+/** A pack, a file of `packs/`: who it is made of, the regions it lives in and how long it takes to come back. */
+internal class PackType(val id: String, val members: List<PackMember>, val respawnSeconds: Int?, val weight: Double, val places: Map<String, PackPlace>)
+
+/** [count] monsters of the type [monster], each of a level of [level]. */
+internal data class PackMember(val monster: String, val count: IntRange, val level: IntRange)
+
+/** Where a pack appears in [region]: on the surface, or with [y] on the first ground in that range of heights, from its top. */
+internal data class PackPlace(val region: String, val y: IntRange?)
+
+/** Everything the files define. */
+internal class Definitions(val monsters: Map<String, MonsterType>, val attacks: Map<String, AttackDefinition>, val packs: Map<String, PackType>) {
+    /** The packs of every region some pack lives in, by region id. */
+    val regions: Map<String, List<PackType>> = packs.values.flatMap { pack -> pack.places.keys.map { it to pack } }.groupBy({ it.first }, { it.second })
+
+    companion object {
+        val EMPTY = Definitions(emptyMap(), emptyMap(), emptyMap())
+    }
+}

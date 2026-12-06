@@ -1,0 +1,21 @@
+name: VersatiaRpg-Monsters
+version: '${version}'
+main: dev.versatia.rpg.monsters.MonstersPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Monsters of files, with stats for every level, rewards and drops, living in packs in the regions of the map.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+# Optional: CommandAPI for /monsters; VersatiaRegions for the regions packs live in; VersatiaRpg-Economy for the money
+# monsters give; VersatiaRpg-Items for its types among the drops
+softdepend:
+  - CommandAPI
+  - VersatiaRegions
+  - VersatiaRpg-Economy
+  - VersatiaRpg-Items
+permissions:
+  versatia.monsters.command.monsters:
+    description: Spawns monsters and shows their drops and the packs of the regions with /monsters.
+    default: op

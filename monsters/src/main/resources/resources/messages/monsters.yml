@@ -1,0 +1,34 @@
+# The name above a monster: {level} its level, {name} the name its file gives it, {bar} its health bar, nameplate-bar
+# ({full} the segments of health left, {lost} those lost)
+nameplate: "<monsterLevel>lv.{level}</monsterLevel> <monster>{name}</monster> <monsterLevel>[</monsterLevel>{bar}<monsterLevel>]</monsterLevel>"
+nameplate-bar: "<monsterHealth>{full}</monsterHealth><monsterHealthLost>{lost}</monsterHealthLost>"
+# On the killer's action bar, with rewards.notify: {exp} experience points, {money} money; an empty text shows nothing
+reward:
+  exp: "<positive>+{exp} EXP"
+  money: "<positive>+{money}"
+  exp-money: "<positive>+{exp} EXP, +{money}"
+command:
+  help:
+    - "<neutral>/monsters spawn <monster> <level> <hint>- spawns a monster beside you, in no pack</hint>"
+    - "<neutral>/monsters drops <monster> <hint>- what a monster drops, and how likely</hint>"
+    - "<neutral>/monsters packs <hint>- the packs of every region</hint>"
+    - "<neutral>/monsters respawn <region> <hint>- brings back the dead packs of a region at once</hint>"
+  # The files failed when last read, {error} why: what was read before still holds
+  files-failed: "<warning>The monster files could not be read: {error}"
+  unknown-monster: "<negative>No monster is called {monster}. The monsters: {monsters}"
+  unknown-level: "<negative>{monster} has no level {level}. Its levels: {levels}"
+  spawned: "<positive>Spawned {monster} at level {level}."
+  spawn-failed: "<negative>{monster} could not appear here, or a plugin forbade it."
+  # /monsters drops: {chance} the percent of kills that drop anything, then each item with its share of those drops
+  drops-heading: "<neutral>{monster} drops something in {chance}% of kills:"
+  drops-line: "<neutral>- {item} x{amount} <hint>{percent}%</hint>"
+  drops-none: "<neutral>{monster} drops nothing."
+  # /monsters packs: a region with {count} places, then each place's pack, alive ({alive} monsters, {kills} killed),
+  # waiting {seconds} to come back, or retired, living out after the region was given fewer packs
+  packs-none: "<neutral>No region holds packs. A file of packs/ names the regions its pack lives in."
+  packs-region: "<accent>{region}</accent> <hint>({count})</hint>"
+  packs-alive: "<neutral>- {pack}: {alive} alive <hint>{kills} killed</hint>"
+  packs-waiting: "<neutral>- {pack}: back in {seconds} s"
+  packs-retired: "<neutral>- {pack}: retired"
+  unknown-region: "<negative>No pack lives in {region}. The regions: {regions}"
+  respawned: "<positive>{count} packs of {region} come back now."

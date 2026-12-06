@@ -1,0 +1,34 @@
+monsters:
+  # How near, in blocks, an aggressive monster notices a player it sees, unless its file sets aggro-range
+  aggro-range: 12.0
+  # How many times its aggro range away a monster gives up the player it chases
+  forget-range-multiplier: 2.0
+  # How near, in blocks, besides half its width, a monster must be to strike
+  attack-reach: 2.0
+  # The ticks (20 a second) between two blows of a monster, unless its file sets attack-cooldown-ticks
+  attack-cooldown-ticks: 20
+  # How often, in ticks, an aggressive monster without a target looks for one
+  retarget-ticks: 10
+nameplate:
+  # The segments of the health bar above a monster, and the text of one left and of one lost
+  bar-length: 10
+  full: "|"
+  lost: "."
+rewards:
+  # Whether the killer reads on the action bar the experience and money a kill gave them
+  notify: true
+packs:
+  # How often packs due are brought back, and monsters that strayed from their region brought home
+  check-interval: 1s
+  # How many packs a region holds without the value monster-packs of VersatiaRegions (/regions set <region> monster-packs 3)
+  default-region-packs: 1
+  # How long, in seconds, a pack all of whose monsters died takes to come back, unless its file sets respawn-seconds
+  respawn-seconds: 90
+  # How long, in seconds, a pack that found no place, or whose monsters vanished unkilled with their chunk, waits to try again
+  retry-seconds: 10
+  # How many random columns of its region a pack tries at most to find a place; only loaded chunks count
+  spawn-tries: 32
+  # How far, in blocks, the monsters of a pack stand from its middle
+  spread: 4
+  # How far, in blocks, from where its pack appeared a monster may go; further, or out of the region, it is brought back
+  leash-distance: 48.0
