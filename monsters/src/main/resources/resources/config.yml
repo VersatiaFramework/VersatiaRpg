@@ -3,6 +3,8 @@ monsters:
   aggro-range: 12.0
   # How many times its aggro range away a monster gives up the player it chases
   forget-range-multiplier: 2.0
+  # How many blocks of free vertical space, from its feet up, a monster needs to appear; none appears in a hole it could not stand up in
+  min-headroom: 2
   # How near, in blocks, besides half its width, a monster must be to strike
   attack-reach: 2.0
   # The ticks (20 a second) between two blows of a monster, unless its file sets attack-cooldown-ticks
@@ -24,7 +26,8 @@ packs:
   default-region-packs: 1
   # How long, in seconds, a pack all of whose monsters died takes to come back, unless its file sets respawn-seconds
   respawn-seconds: 90
-  # How long, in seconds, a pack that found no place, or whose monsters vanished unkilled with their chunk, waits to try again
+  # How long, in seconds, a pack waits to try again whose monsters vanished unkilled with their chunk, or none of which could appear
+  # (a region with no ground is not tried again: it is said once in the log)
   retry-seconds: 10
   # How many random columns of its region a pack tries at most to find a place, in a region without monster-spawns; only loaded chunks count
   spawn-tries: 32
@@ -33,6 +36,8 @@ packs:
   # A monster chasing someone out of its region leaves a point where it left and one every time it gets this many blocks
   # from the last; with no one to fight it walks back along them
   breadcrumb-distance: 30.0
+  # How long, in seconds, a monster may stand outside its region with no one to fight before it is teleported back in
+  return-seconds: 10
   # How long, in seconds, a monster walking back may make no headway before it is teleported to the point it walks to
   stuck-seconds: 5
 regeneration:

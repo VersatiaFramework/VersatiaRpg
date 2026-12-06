@@ -49,15 +49,19 @@ internal class Trail {
         return true
     }
 
-    /** Drops the last points that [at] has reached, within [reach] blocks across and [CLIMB] up or down; how many. */
+    /**
+     * Drops the last points that [at] has reached, within [reach] blocks across and [CLIMB] up or down; how many. The
+     * first point, where the monster left its region, stays: it has not come back before it stands in the region.
+     */
     fun dropReached(at: Crumb, reach: Double): Int {
         var dropped = 0
-        while (true) {
-            val point = points.lastOrNull() ?: return dropped
+        while (points.size > 1) {
+            val point = points.last()
             if (point.world != at.world || hypot(point.x - at.x, point.z - at.z) > reach || abs(point.y - at.y) > CLIMB) return dropped
             points.removeLast()
             dropped++
         }
+        return dropped
     }
 
     fun dropLast() {

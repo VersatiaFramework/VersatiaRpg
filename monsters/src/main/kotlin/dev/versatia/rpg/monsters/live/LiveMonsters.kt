@@ -10,8 +10,8 @@ import java.util.UUID
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Mob
 
-/** A monster the server runs: its entity, its type and level, and the pack it belongs to, if any. Server thread only. */
-internal class LiveMonster(val entity: Mob, val type: MonsterType, val level: Int, val stats: MonsterLevel, val pack: PackSlot?) {
+/** A monster the server runs: its entity (another one with the same UUID when the server made it anew), its type and level, and the pack it belongs to, if any. Server thread only. */
+internal class LiveMonster(var entity: Mob, val type: MonsterType, val level: Int, val stats: MonsterLevel, val pack: PackSlot?) {
     /** Whether it died, rather than vanished with its chunk or was removed. */
     var died = false
 
@@ -20,6 +20,9 @@ internal class LiveMonster(val entity: Mob, val type: MonsterType, val level: In
 
     /** The way it has gone out of its region, which it walks back along; empty while it is inside. */
     val trail = Trail()
+
+    /** Since when, in milliseconds, it has stood outside its region with no target; 0 when it is inside or has one. */
+    var outsideSince = 0L
 
     /** Where it stood at the last check that found it inside its region. */
     var lastInside: Crumb? = null
@@ -51,8 +54,22 @@ internal class LiveMonsters {
         monsters[monster.entity.uniqueId] = monster
     }
 
-    /** Forgets the monster of [entity]; what it was, null when it was none. */
-    fun remove(entity: Entity) = monsters.remove(entity.uniqueId)
+    /**
+     * Forgets the monster of [entity]; what it was, null when it was none. An entity that the monster no longer is,
+     * one the server replaced by another with its UUID, leaves the monster as it is.
+     */
+    fun remove(entity: Entity): LiveMonster? {
+        val monster = monsters[entity.uniqueId] ?: return null
+        if (monster.entity !== entity) return null
+        return monsters.remove(entity.uniqueId)
+    }
+
+    /** Makes [entity] the entity of the monster with its UUID, when it is another one; that monster, null when there is none. */
+    fun rebind(entity: Mob): LiveMonster? {
+        val monster = monsters[entity.uniqueId] ?: return null
+        monster.entity = entity
+        return monster
+    }
 
     /** Removes every monster from its world, forgotten first so that no pack counts them as gone. */
     @AutoInvoke(Phase.PLUGIN_STOP)

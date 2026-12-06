@@ -21,6 +21,7 @@ name: "Corrupted wolf"
 entity: wolf
 behavior: aggressive
 aggro-range: 12
+attack-reach: 0.5
 rewards:
   exp: 4-7
   money: 1-3
@@ -32,9 +33,9 @@ drops:
     corrupted_pelt: 1.0
 attacks: []
 levels:
-  1: { health: 20, damage: 3 }
-  2: { health: 26, damage: 4, defense: 1 }
-  3: { health: 32, damage: 5, defense: 2, rewards: { exp: 6-9, money: 2-4 } }
+  1: { health: 20, damage: 2-4 }
+  2: { health: 26, damage: 3-5, defense: 1 }
+  3: { health: 32, damage: 4-6.5, defense: 2, rewards: { exp: 6-9, money: 2-4 } }
 ```
 
 | Key | |
@@ -43,13 +44,14 @@ levels:
 | `entity` | its model, a creature that can be spawned: `wolf`, `sheep`, `zombie`, `skeleton`... |
 | `behavior` | `aggressive` (the default) attacks every player it sees within `aggro-range`; `neutral` only one who hits it |
 | `aggro-range` | in blocks; `monsters.aggro-range` of `config.yml` without it |
-| `speed` | how fast it chases, 1.0 (the default) being its model's pace |
+| `speed` | how fast it moves, as a multiple of its model's own pace, 1.0 by default: it scales the model's movement speed, and its flying speed where it has one, so it holds for wandering, chasing and walking back alike |
+| `attack-reach` | how near, in blocks, it must be to strike, besides half its width; `monsters.attack-reach` of `config.yml` without it |
 | `attack-cooldown-ticks` | the ticks between two blows; `monsters.attack-cooldown-ticks` without it |
 | `regeneration` | the part of its maximum health it regains every `regeneration.interval`, from 0 to 1 (0.05 is 5%); `regeneration.fraction` of `config.yml` without it, 0 for none |
 | `rewards` | `exp` and `money` of a kill, each a number or a range such as `4-7` drawn evenly; none without it |
 | `drops` | `chance`, from 0 to 1 (1 by default), that a kill drops anything; then one line of `items`, each as likely as its weight against the sum of the weights |
 | `attacks` | the ids of files of `attacks/` it uses besides its blows |
-| `levels` | every level it may have, from 1: `health` (required), `damage` and `defense` (0 by default), and `rewards` of its own in place of the file's |
+| `levels` | every level it may have, from 1: `health` (required), `damage` (a number or a range such as `2-4.5`) and `defense` (0 by default), and `rewards` of its own in place of the file's |
 
 A line of `items` is a type of VersatiaRpg-Items or a plain item, `minecraft:bone`, with its weight, or with
 `weight` and `amount`, a number or a range. The weights need not add up to anything: `/monsters drops <monster>`
@@ -58,7 +60,8 @@ shows each line's share of what drops, rounded half up to three decimals. Weight
 
 The stats of a level go to the model's attributes: `health` to its maximum health, `defense` to its armour (vanilla
 caps armour at 30, and maximum health at 1024 unless Paper's configuration raises it), and `damage` is what each of
-its blows deals, whatever its model would deal.
+its blows deals, whatever its model would deal: a number, or a range drawn evenly for each blow, `2-4.5`, decimals
+included. A range's first number may not be greater than its second, and none goes below 0.
 
 A monster fights in place of its model: its model's own targeting goes. It goes after the nearest player in survival or
 adventure it sees within its aggro range (an aggressive one) or a player who hits it, with a blow or an arrow; it chases
@@ -148,9 +151,13 @@ A point outside the region, or a value that is none of these shapes, is named on
 point has its packs appear as below. A pack's `y` is of no use at a point.
 
 Without `monster-spawns` a pack appears on a random column of its region, only where the chunk is already loaded: a
-monster never loads a chunk, so a region nobody is near stays empty. Ground is a solid block with two passable blocks
-free of water and lava above it. When no column of `packs.spawn-tries` has any, the pack tries again after
-`packs.retry-seconds`. Its monsters stand within `packs.spread` blocks of its middle.
+monster never loads a chunk, so a region nobody is near stays empty. Ground is a solid block with `monsters.min-headroom` (2) passable blocks
+free of water and lava above it, so that no monster appears in a hole it could not stand up in; a spawn point is moved to
+such ground within three blocks of it, or given up. No monster appears anywhere that has less room, `/monsters spawn`
+at your feet included. A pack waits for a loaded chunk of its region, looking
+again at every check; when at least eight of the `packs.spawn-tries` columns it tries lie in loaded chunks and none has ground (or
+every spawn point lacks it), there is none: the pack does not try again, and the log says so once, naming the region
+and the pack. Change the pack's file and read the files again, or `/monsters respawn <region>`, to try again. Its monsters stand within `packs.spread` blocks of its middle.
 
 When the last monster of a pack dies, the pack comes back after its respawn time, at a point of its region, or on a
 random column. A monster may chase a player out of its region. It leaves a hidden trail while it does: a point where it
@@ -160,6 +167,10 @@ region again; when its trail is gone it walks to where its pack appeared. On its
 chases on. A monster that comes no nearer to the point it walks to for `packs.stuck-seconds` (5) is teleported to that
 point, the only time one is teleported. A trail lasts as long as the monster stays outside its region; it is not saved.
 
+A monster that stands outside its region with no one to fight for `packs.return-seconds` (10) is teleported back to
+where it last stood inside, whether it wandered out or lost its target; its trail and target are forgotten. The checks
+run every `packs.check-interval`, so it may be a second late.
+
 ## Configuration
 
 `plugins/VersatiaRpg-Monsters/config.yml`:
@@ -168,6 +179,7 @@ point, the only time one is teleported. A trail lasts as long as the monster sta
 |---|---|---|
 | `monsters.aggro-range` | `12.0` | how near an aggressive monster notices a player, unless its file sets `aggro-range` |
 | `monsters.forget-range-multiplier` | `2.0` | how many times its aggro range away a monster gives up its target |
+| `monsters.min-headroom` | `2` | how many blocks of free vertical space, from its feet up, a monster needs to appear |
 | `monsters.attack-reach` | `2.0` | how near, besides half its width, a monster strikes from |
 | `monsters.attack-cooldown-ticks` | `20` | the ticks between two blows, unless a file sets `attack-cooldown-ticks` |
 | `monsters.retarget-ticks` | `10` | how often an aggressive monster without a target looks for one |
@@ -182,10 +194,11 @@ point, the only time one is teleported. A trail lasts as long as the monster sta
 | `packs.check-interval` | `1s` | how often packs due come back and monsters outside their region are marked to walk home |
 | `packs.default-region-packs` | `1` | the packs of a region without `monster-packs` |
 | `packs.respawn-seconds` | `90` | the respawn of a pack whose file sets none |
-| `packs.retry-seconds` | `10` | how long a pack that found no place, or whose monsters vanished unkilled, waits |
+| `packs.retry-seconds` | `10` | how long a pack whose monsters vanished unkilled, or none of which could appear, waits |
 | `packs.spawn-tries` | `32` | the columns a pack tries to find a place |
 | `packs.spread` | `4` | how far from its middle the monsters of a pack stand |
 | `packs.breadcrumb-distance` | `30.0` | how far a monster chasing out of its region goes before it leaves another point of its way back |
+| `packs.return-seconds` | `10` | how long a monster may stand outside its region with no one to fight before it is teleported back in |
 | `packs.stuck-seconds` | `5` | how long a monster walking back may make no headway before it is teleported to its point |
 
 `messages/monsters.yml` holds the name above a monster, `nameplate` (`{level}`, `{name}`, `{bar}`) and
@@ -236,4 +249,6 @@ The events, in `dev.versatia.rpg.monsters.event`, are in [events.md](events.md):
   after `packs.retry-seconds`, without `PackWipedEvent`.
 - A region given fewer packs keeps its living ones until they die; they do not come back.
 - No monster goes through a portal.
+- A monster is marked in its entity's data. One the server makes anew when it moves it keeps its place among the
+  monsters; a marked entity that no monster of this run owns, such as one a chunk brought back, is removed.
 - The experience of a kill goes to the vanilla experience bar, which VersatiaRpg-Characters keeps for every character.

@@ -54,6 +54,7 @@ internal class MonsterBrain(
     /** Puts [monster] under this brain: its model's targeting goes, its goal comes first. */
     fun take(monster: LiveMonster) {
         val goals = Bukkit.getMobGoals()
+        goals.removeGoal(monster.entity, key)
         goals.removeAllGoals(monster.entity, GoalType.TARGET)
         goals.addGoal(monster.entity, 0, MonsterGoal(monster))
     }
@@ -139,14 +140,14 @@ internal class MonsterBrain(
             monster.bestDistance = distance
             monster.stuckAt = now + settings.stuckSeconds * TICKS_PER_SECOND
         } else if (now >= monster.stuckAt) {
-            mob.teleportAsync(target.toLocation())
+            mob.moveTo(target.toLocation())
             monster.trail.dropLast()
             monster.walkingTo = null
             monster.bestDistance = Double.MAX_VALUE
             monster.nextPath = now + TICKS_PER_SECOND
             return
         }
-        mob.pathfinder.moveTo(target.toLocation(), monster.type.speed)
+        mob.pathfinder.moveTo(target.toLocation(), PACE)
     }
 
     private fun fight(monster: LiveMonster) {
@@ -156,7 +157,7 @@ internal class MonsterBrain(
         val target = mob.target ?: return
         val now = mob.ticksLived
         if (now >= monster.nextPath) {
-            mob.pathfinder.moveTo(target, monster.type.speed)
+            mob.pathfinder.moveTo(target, PACE)
             monster.nextPath = now + PATH_TICKS
         }
         mob.lookAt(target)
@@ -164,8 +165,8 @@ internal class MonsterBrain(
         val distance = mob.location.distance(target.location)
         if (!mob.hasLineOfSight(target)) return
         if (special(monster, target, distance, now)) return
-        if (distance > settings.attackReach + mob.width / 2) return
-        val damage = monster.stats.damage
+        if (distance > (monster.type.attackReach ?: settings.attackReach) + mob.width / 2) return
+        val damage = monster.stats.damage.roll()
         if (damage > 0) target.damage(damage, DamageSource.builder(DamageType.MOB_ATTACK).withCausingEntity(mob).withDirectEntity(mob).build())
         mob.swingMainHand()
         monster.nextBlow = now + cooldown(monster)
@@ -213,6 +214,9 @@ internal class MonsterBrain(
         const val HEADWAY = 0.5
 
         const val TICKS_PER_SECOND = 20
+
+        /** The pace the pathfinder is asked for: the monster's own movement speed, which its type's `speed` has already scaled. */
+        const val PACE = 1.0
 
         /** How long, in ticks, a special attack whose chance failed waits to be tried again. */
         const val ROLL_TICKS = 20

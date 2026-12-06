@@ -68,6 +68,7 @@ internal class DefinitionReader(
         return MonsterType(
             id, name, entity, behavior ?: Behavior.AGGRESSIVE, positive(value["aggro-range"]), positive(value["speed"]) ?: 1.0,
             optional(cooldownValue)?.int()?.also { if (it < 1) cooldownValue.fail("is less than 1") },
+            positive(value["attack-reach"]),
             optional(regenerationValue)?.double()?.also { if (it < 0.0 || it > 1.0) regenerationValue.fail("is not from 0 to 1, a part of the monster's maximum health") },
             optional(value["rewards"])?.let(::readRewards) ?: Rewards.NONE,
             optional(value["drops"])?.let(::readDrops) ?: DropTable.NONE,
@@ -108,7 +109,7 @@ internal class DefinitionReader(
         value.only(LEVEL_KEYS)
         return MonsterLevel(
             positive(value["health"]) ?: value["health"].fail("is missing"),
-            notNegative(value["damage"]) ?: 0.0,
+            optional(value["damage"])?.let(Ranges::readDamage) ?: DamageRange.NONE,
             notNegative(value["defense"]) ?: 0.0,
             optional(value["rewards"])?.let(::readRewards),
         )
@@ -157,7 +158,7 @@ internal class DefinitionReader(
         const val CHANCE = "chance"
         const val RANGE = "range"
         val ATTACK_KEYS = listOf(TYPE, COOLDOWN, CHANCE, RANGE)
-        val MONSTER_KEYS = listOf("name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "regeneration", "rewards", "drops", "attacks", "levels")
+        val MONSTER_KEYS = listOf("name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "attack-reach", "regeneration", "rewards", "drops", "attacks", "levels")
         val LEVEL_KEYS = listOf("health", "damage", "defense", "rewards")
         val REWARD_KEYS = listOf("exp", "money")
         val DROP_KEYS = listOf("chance", "items")
@@ -171,6 +172,22 @@ internal class DefinitionReader(
 /** A range of whole numbers, written `4-7` or as one number. */
 internal object Ranges {
     private val RANGE = Regex("""\s*(-?\d+)\s*-\s*(-?\d+)\s*""")
+    private val DECIMAL_RANGE = Regex("""\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*""")
+
+    /** The damage of a blow: a number, or a range such as `2-4.5`, neither below 0. */
+    fun readDamage(value: MonsterValue): DamageRange {
+        val text = value.string()
+        val number = text.toDoubleOrNull()
+        val range = if (number != null) {
+            DamageRange(number, number)
+        } else {
+            DECIMAL_RANGE.matchEntire(text)?.destructured?.let { (from, to) -> DamageRange(from.toDouble(), to.toDouble()) }
+                ?: value.fail("is \"$text\", neither a number nor a range such as 2-4.5")
+        }
+        if (range.min < 0.0 || !range.max.isFinite()) value.fail("is \"$text\", which goes below 0")
+        if (range.min > range.max) value.fail("is \"$text\", whose first number is greater than its second")
+        return range
+    }
 
     fun read(value: MonsterValue, min: Int): IntRange {
         val text = value.string()

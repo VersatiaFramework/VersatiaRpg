@@ -36,5 +36,7 @@ command:
   packs-alive: "<neutral>- {pack}: {alive} alive <hint>{kills} killed</hint>"
   packs-waiting: "<neutral>- {pack}: back in {seconds} s"
   packs-retired: "<neutral>- {pack}: retired"
+  packs-blocked: "<warning>- {pack}: no ground in its region, it does not appear"
+  packs-searching: "<neutral>- {pack}: looking for a place, which needs a loaded chunk of its region"
   unknown-region: "<negative>No pack lives in {region}. The regions: {regions}"
   respawned: "<positive>{count} packs of {region} come back now."

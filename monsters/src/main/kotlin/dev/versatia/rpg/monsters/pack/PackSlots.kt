@@ -11,6 +11,7 @@ import dev.versatia.rpg.monsters.link.RegionsLink
 import dev.versatia.rpg.monsters.live.Crumb
 import dev.versatia.rpg.monsters.live.LiveMonster
 import dev.versatia.rpg.monsters.live.LiveMonsters
+import dev.versatia.rpg.monsters.live.moveTo
 import dev.versatia.rpg.monsters.live.MonsterSpawner
 import dev.versatia.task.BackgroundTask
 import dev.versatia.task.every
@@ -31,6 +32,9 @@ internal class PackSlot(val region: String, val type: PackType) {
     var kills = 0
 
     var dueAt = 0L
+
+    /** Whether the region has no ground for its pack: it does not appear again until the files are read again or `/monsters respawn`. */
+    var blocked = false
 
     /** Whether the region holds fewer packs now: its monsters live on, and it does not come back. */
     var retired = false
@@ -56,6 +60,7 @@ internal class PackSlots(
     private var builtFor = -1
     private val badLimits = HashSet<String>()
     private val badPoints = HashSet<String>()
+    private val blockedSaid = HashSet<String>()
 
     /** The places of every region, by region id. */
     val byRegion: Map<String, List<PackSlot>> get() = slots
@@ -68,15 +73,18 @@ internal class PackSlots(
             val list = slots.getOrPut(region, ::mutableListOf)
             fit(region, list, packs, limitOf(region), now)
             for (slot in list) {
-                if (slot.members.isEmpty() && !slot.retired && now >= slot.dueAt) appear(slot, areas.getOrPut(region) { regions.areaOrNull(region) }, now)
+                if (slot.members.isEmpty() && !slot.retired && !slot.blocked && now >= slot.dueAt) appear(slot, areas.getOrPut(region) { regions.areaOrNull(region) }, now)
             }
         }
-        strays(areas)
+        strays(areas, now)
     }
 
     /** Fills at once every empty place of [region]; how many there were. */
     fun respawn(region: String) = slots[region].orEmpty().count { it.members.isEmpty() && !it.retired }.also {
-        slots[region]?.forEach { slot -> slot.dueAt = 0 }
+        slots[region]?.forEach { slot ->
+            slot.dueAt = 0
+            slot.blocked = false
+        }
         check()
     }
 
@@ -100,6 +108,7 @@ internal class PackSlots(
         slots.clear()
         badLimits.clear()
         badPoints.clear()
+        blockedSaid.clear()
         builtFor = book.version
     }
 
@@ -131,26 +140,49 @@ internal class PackSlots(
         return packs.last()
     }
 
+    /**
+     * Fills [slot] with its pack. Where no column of a loaded chunk is to be had it waits for players to load some and
+     * looks again at the next check; where the loaded columns have no ground, or the region's points have none, there is
+     * none, and the slot is blocked, said once.
+     */
     private fun appear(slot: PackSlot, area: PackArea?, now: Long) {
         val place = slot.type.places[slot.region] ?: return
-        val points = if (area == null) emptyList() else pointsOf(slot.region, area)
-        // A region's own points win over the heights a pack names: the pack stands around the point's block
-        val center = if (area == null) null else if (points.isEmpty()) SpawnPlaces.find(area, place.y, settings.spawnTries, random) else pointFor(slot, area, points)
-        val heights = if (points.isEmpty()) place.y else center?.let { it.blockY - SpawnPlaces.CLIMB..it.blockY + SpawnPlaces.CLIMB }
-        if (area == null || center == null) {
+        if (area == null) {
             slot.dueAt = now + settings.retrySeconds * MILLIS
             return
+        }
+        val points = pointsOf(slot.region, area)
+        val center: Location
+        val heights: IntRange?
+        if (points.isEmpty()) {
+            val search = SpawnPlaces.find(area, place.y, settings.spawnTries, settings.minHeadroom, random)
+            center = search.place ?: return block(slot, search.sampled >= minOf(MIN_SAMPLES, settings.spawnTries), place.y?.let { "between y=${it.first} and y=${it.last}" } ?: "on the surface")
+            heights = place.y
+        } else {
+            // A region's own points win over the heights a pack names: the pack stands around the point's block
+            val search = pointFor(slot, area, points)
+            center = search.place ?: return block(slot, search.sampled == points.size, "at its spawn points")
+            heights = center.blockY - SpawnPlaces.CLIMB..center.blockY + SpawnPlaces.CLIMB
         }
         slot.kills = 0
         slot.home = center
         for (member in slot.type.members) {
             val type = book.definitions.monsters[member.monster] ?: continue
             repeat(member.count.random(random)) {
-                val at = SpawnPlaces.near(area, center, heights, settings.spread, random)
+                val at = SpawnPlaces.near(area, center, heights, settings.spread, settings.minHeadroom, random)
                 spawner.spawn(type, member.level.random(random), at, slot)?.let { slot.members += it.uniqueId }
             }
         }
         if (slot.members.isEmpty()) slot.dueAt = now + settings.retrySeconds * MILLIS
+    }
+
+    /** Gives up [slot] when [certain] that its region has no ground [where]; else the next check looks again. */
+    private fun block(slot: PackSlot, certain: Boolean, where: String) {
+        if (!certain) return
+        slot.blocked = true
+        if (blockedSaid.add("${slot.type.id} ${slot.region}")) {
+            logger.warning("Region ${slot.region} has no ground $where with ${settings.minHeadroom} free blocks above it: pack ${slot.type.id} does not appear there. Change its file and read the files again, or /monsters respawn ${slot.region}")
+        }
     }
 
     /** The points of [region] that lie in its [area], those the value `monster-spawns` names; none when it sets none or a mistake spoils it, said once. */
@@ -170,22 +202,27 @@ internal class PackSlots(
     }
 
     /** Where [slot] appears: a random point of [points] in a loaded chunk, one no other pack of its region stands at when there is one. */
-    private fun pointFor(slot: PackSlot, area: PackArea, points: List<SpawnPoint>): Location? {
+    private fun pointFor(slot: PackSlot, area: PackArea, points: List<SpawnPoint>): SpawnPlaces.Search {
         val loaded = points.filter { area.world.isChunkLoaded(it.x shr 4, it.z shr 4) }
         val taken = slots[slot.region].orEmpty().filter { it !== slot && it.members.isNotEmpty() }.mapNotNull { it.home }
-        val free = loaded.filter { point -> taken.none { it.blockX == point.x && it.blockY == point.y && it.blockZ == point.z } }
-        val point = free.ifEmpty { loaded }.randomOrNull(random) ?: return null
-        return Location(area.world, point.x + 0.5, point.y.toDouble(), point.z + 0.5, random.nextFloat() * 360f, 0f)
+        val free = loaded.filter { point -> taken.none { it.blockX == point.x && it.blockZ == point.z } }
+        // A point with no ground within reach, or no room above it, is no place to appear; said once
+        val usable = free.ifEmpty { loaded }.mapNotNull { point ->
+            SpawnPlaces.adjust(area.world, point.x, point.y, point.z, settings.minHeadroom, random).also {
+                if (it == null && badPoints.add("room ${slot.region} $point")) logger.warning("The spawn point $point of region ${slot.region} has no ground with ${settings.minHeadroom} free blocks above it: no pack appears there")
+            }
+        }
+        return SpawnPlaces.Search(usable.randomOrNull(random), loaded.size)
     }
 
     /**
      * Marks the monsters of packs that stand outside their pack's region, and those that are back in it, and leaves the
      * points of their way back: the block where each last stood inside, then one every `packs.breadcrumb-distance`
-     * blocks while it has a target. They are not brought back: each walks home along them once it has no one to fight,
-     * see MonsterBrain.
+     * blocks while it has a target. Each walks home along them once it has no one to fight, see MonsterBrain; one that
+     * has stood outside with no target for `packs.return-seconds` is teleported back to where it last stood inside.
      */
-    private fun strays(areas: MutableMap<String, PackArea?>) {
-        for (monster in live.all) {
+    private fun strays(areas: MutableMap<String, PackArea?>, now: Long) {
+        for (monster in live.all.toList()) {
             val slot = monster.pack ?: continue
             val mob = monster.entity
             if (!mob.isValid || mob.isDead) continue
@@ -194,6 +231,7 @@ internal class PackSlots(
             val outside = area != null && slot.home?.world == at.world && at.world == area.world && !area.contains(at.blockX, at.blockZ)
             if (!outside) {
                 monster.strayed = false
+                monster.outsideSince = 0
                 monster.trail.clear()
                 monster.lastInside = Crumb.of(at)
                 continue
@@ -204,11 +242,34 @@ internal class PackSlots(
             } else if (mob.target != null) {
                 monster.trail.offer(Crumb.of(at), settings.breadcrumbDistance)
             }
+            if (mob.target != null) {
+                monster.outsideSince = 0
+            } else if (monster.outsideSince == 0L) {
+                monster.outsideSince = now
+            } else if (now - monster.outsideSince >= settings.returnSeconds * MILLIS) {
+                bringBack(monster, slot)
+            }
         }
+    }
+
+    /** Teleports [monster] to where it last stood inside its region, or to where its pack appeared; it forgets its way and its target. */
+    private fun bringBack(monster: LiveMonster, slot: PackSlot) {
+        val back = monster.lastInside?.toLocation() ?: slot.home ?: return
+        val mob = monster.entity
+        mob.target = null
+        mob.pathfinder.stopPathfinding()
+        mob.moveTo(back)
+        monster.strayed = false
+        monster.outsideSince = 0
+        monster.walkingTo = null
+        monster.trail.clear()
     }
 
     private companion object {
         const val MILLIS = 1000L
+
+        /** How many loaded columns a search must have tried, at most, before it says the region has no ground. */
+        const val MIN_SAMPLES = 8
     }
 }
 

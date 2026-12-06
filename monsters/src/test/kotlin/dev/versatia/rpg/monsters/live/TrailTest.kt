@@ -41,7 +41,10 @@ class TrailTest {
         assertEquals(at(30.0), trail.last)
         // Too far above or below does not reach a point
         assertEquals(0, trail.dropReached(at(30.0, y = 70.0), 3.0))
-        assertEquals(2, trail.dropReached(at(0.0), 40.0))
+        // The first point stays, where the monster left its region
+        assertEquals(1, trail.dropReached(at(0.0), 40.0))
+        assertEquals(at(0.0), trail.last)
+        trail.clear()
         assertTrue(trail.isEmpty)
         assertNull(trail.last)
     }

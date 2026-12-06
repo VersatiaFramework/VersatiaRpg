@@ -18,6 +18,8 @@ internal class MonsterType(
     val aggroRange: Double?,
     val speed: Double,
     val attackCooldownTicks: Int?,
+    /** How near, in blocks, it must be to strike, besides half its width; null takes `monsters.attack-reach` of config.yml. */
+    val attackReach: Double?,
     /** The part of its maximum health it regains every `regeneration.interval`; null takes `regeneration.fraction` of config.yml. */
     val regeneration: Double?,
     val rewards: Rewards,
@@ -29,7 +31,18 @@ internal class MonsterType(
 }
 
 /** What a monster has at one level: its health, the damage of its blows and its armour, and rewards of its own. */
-internal data class MonsterLevel(val health: Double, val damage: Double, val defense: Double, val rewards: Rewards?)
+internal data class MonsterLevel(val health: Double, val damage: DamageRange, val defense: Double, val rewards: Rewards?)
+
+/** The damage of a blow, drawn evenly from [min] to [max] for each. */
+internal data class DamageRange(val min: Double, val max: Double) {
+    val average get() = (min + max) / 2
+
+    fun roll(random: Random = Random.Default) = if (max <= min) min else random.nextDouble(min, max)
+
+    companion object {
+        val NONE = DamageRange(0.0, 0.0)
+    }
+}
 
 /** The experience and the money a kill gives, each drawn evenly from its range. */
 internal data class Rewards(val exp: IntRange, val money: IntRange) {

@@ -23,6 +23,10 @@ internal class MonsterSettings {
     @Value("monsters.forget-range-multiplier", mapper = PositiveDouble::class)
     var forgetRangeMultiplier = 2.0
 
+    /** How many blocks of free vertical space, from its feet up, a monster needs to appear: none appears in a hole it could not stand up in. */
+    @Value("monsters.min-headroom", mapper = PositiveInt::class)
+    var minHeadroom = 2
+
     /** How near, in blocks, a monster must be to hit, besides half its width. */
     @Value("monsters.attack-reach", mapper = PositiveDouble::class)
     var attackReach = 2.0
@@ -62,7 +66,7 @@ internal class MonsterSettings {
     @Value("packs.respawn-seconds", mapper = NonNegativeInt::class)
     var respawnSeconds = 90
 
-    /** How long a pack that found no place, or whose monsters vanished unkilled, waits before it tries again. */
+    /** How long a pack whose region is gone, whose monsters vanished unkilled, or none of which could appear, waits before it tries again. */
     @Value("packs.retry-seconds", mapper = PositiveInt::class)
     var retrySeconds = 10
 
@@ -77,6 +81,10 @@ internal class MonsterSettings {
     /** How far, in blocks, a monster of a pack that chases someone out of its region goes before it leaves a point of the way back. */
     @Value("packs.breadcrumb-distance", mapper = PositiveDouble::class)
     var breadcrumbDistance = 30.0
+
+    /** How long, in seconds, a monster of a pack may stand outside its region with no one to fight before it is teleported back in. */
+    @Value("packs.return-seconds", mapper = PositiveInt::class)
+    var returnSeconds = 10
 
     /** How long, in seconds, a monster walking back makes no headway before it is teleported to the point it walks to. */
     @Value("packs.stuck-seconds", mapper = PositiveInt::class)

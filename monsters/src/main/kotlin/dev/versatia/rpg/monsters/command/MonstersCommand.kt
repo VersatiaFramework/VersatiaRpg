@@ -120,6 +120,8 @@ internal object MonstersCommand {
                 when {
                     slot.members.isNotEmpty() -> messages["command.packs-alive"].send(sender, pack, arg("alive", slot.members.size), arg("kills", slot.kills))
                     slot.retired -> messages["command.packs-retired"].send(sender, pack)
+                    slot.blocked -> messages["command.packs-blocked"].send(sender, pack)
+                    slot.dueAt <= now -> messages["command.packs-searching"].send(sender, pack)
                     else -> messages["command.packs-waiting"].send(sender, pack, arg("seconds", ((slot.dueAt - now + 999) / 1000).coerceAtLeast(0)))
                 }
             }
