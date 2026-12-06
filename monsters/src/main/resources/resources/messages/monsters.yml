@@ -7,12 +7,18 @@ reward:
   exp: "<positive>+{exp} EXP"
   money: "<positive>+{money}"
   exp-money: "<positive>+{exp} EXP, +{money}"
+# Floating up from a monster: {amount} the damage a player dealt it, damage-special of a critical blow or one that ignores
+# armour, and the health it regained
+popup:
+  damage: "<popupDamage>-{amount}"
+  damage-special: "<bold><popupDamage>-{amount}"
+  heal: "<popupHeal>+{amount}"
 command:
   help:
-    - "<neutral>/monsters spawn <monster> <level> <hint>- spawns a monster beside you, in no pack</hint>"
-    - "<neutral>/monsters drops <monster> <hint>- what a monster drops, and how likely</hint>"
+    - "<neutral>/monsters spawn [monster] [level] <hint>- spawns a monster beside you, in no pack</hint>"
+    - "<neutral>/monsters drops [monster] <hint>- what a monster drops, and how likely</hint>"
     - "<neutral>/monsters packs <hint>- the packs of every region</hint>"
-    - "<neutral>/monsters respawn <region> <hint>- brings back the dead packs of a region at once</hint>"
+    - "<neutral>/monsters respawn [region] <hint>- brings back the dead packs of a region at once</hint>"
   # The files failed when last read, {error} why: what was read before still holds
   files-failed: "<warning>The monster files could not be read: {error}"
   unknown-monster: "<negative>No monster is called {monster}. The monsters: {monsters}"

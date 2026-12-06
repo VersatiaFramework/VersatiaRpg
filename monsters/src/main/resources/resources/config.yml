@@ -26,9 +26,23 @@ packs:
   respawn-seconds: 90
   # How long, in seconds, a pack that found no place, or whose monsters vanished unkilled with their chunk, waits to try again
   retry-seconds: 10
-  # How many random columns of its region a pack tries at most to find a place; only loaded chunks count
+  # How many random columns of its region a pack tries at most to find a place, in a region without monster-spawns; only loaded chunks count
   spawn-tries: 32
   # How far, in blocks, the monsters of a pack stand from its middle
   spread: 4
-  # How far, in blocks, from where its pack appeared a monster may go; further, or out of the region, it is brought back
-  leash-distance: 48.0
+  # A monster chasing someone out of its region leaves a point where it left and one every time it gets this many blocks
+  # from the last; with no one to fight it walks back along them
+  breadcrumb-distance: 30.0
+  # How long, in seconds, a monster walking back may make no headway before it is teleported to the point it walks to
+  stuck-seconds: 5
+regeneration:
+  # The part (0.05 is 5%) of its maximum health a hurt monster regains at every interval, unless its file sets regeneration
+  fraction: 0.05
+  # How often monsters regain health
+  interval: 10s
+popups:
+  # Whether the damage a player deals a monster, and the health it regains, float up from it
+  enabled: true
+  # How long, in ticks, a popup floats, and how far, in blocks, it rises
+  lifetime-ticks: 30
+  rise: 1.0

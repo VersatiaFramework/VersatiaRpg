@@ -4,3 +4,6 @@ monsterLevel: "<gray>"
 # The health bar above a monster: what it has left, and what it lost
 monsterHealth: "<red>"
 monsterHealthLost: "<dark_gray>"
+# The damage a player deals a monster and the health it regains, floating up from it
+popupDamage: "<red>"
+popupHeal: "<green>"

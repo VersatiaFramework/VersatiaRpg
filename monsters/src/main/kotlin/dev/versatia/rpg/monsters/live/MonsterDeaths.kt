@@ -38,6 +38,8 @@ internal class MonsterDeaths(
     private val economy: EconomyLink = NoEconomy,
     private val items: ItemsLink = NoItems,
 ) : Listener {
+    private val failedDrops = HashSet<String>()
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onDeath(event: EntityDeathEvent) {
         val monster = live[event.entity] ?: return
@@ -72,7 +74,8 @@ internal class MonsterDeaths(
         return try {
             items.create(entry.item, amount)
         } catch (e: IllegalArgumentException) {
-            logger.warning("A monster could not drop ${entry.item}: ${e.message}")
+            // Once for each item: a kill of every monster of its type would say it again
+            if (failedDrops.add(entry.item)) logger.warning("A monster could not drop ${entry.item}: ${e.message}; it is not said again")
             null
         }
     }

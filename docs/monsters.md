@@ -45,6 +45,7 @@ levels:
 | `aggro-range` | in blocks; `monsters.aggro-range` of `config.yml` without it |
 | `speed` | how fast it chases, 1.0 (the default) being its model's pace |
 | `attack-cooldown-ticks` | the ticks between two blows; `monsters.attack-cooldown-ticks` without it |
+| `regeneration` | the part of its maximum health it regains every `regeneration.interval`, from 0 to 1 (0.05 is 5%); `regeneration.fraction` of `config.yml` without it, 0 for none |
 | `rewards` | `exp` and `money` of a kill, each a number or a range such as `4-7` drawn evenly; none without it |
 | `drops` | `chance`, from 0 to 1 (1 by default), that a kill drops anything; then one line of `items`, each as likely as its weight against the sum of the weights |
 | `attacks` | the ids of files of `attacks/` it uses besides its blows |
@@ -65,6 +66,17 @@ them until they die, leave survival and adventure, or get `monsters.forget-range
 away. It strikes from `monsters.attack-reach` blocks, besides half its width. A player another plugin hides, such as
 VersatiaRpg-Stealth, is not noticed: the monster asks first with the event of its model's own targeting, which that
 plugin cancels.
+
+## Popups and regeneration
+
+Above a monster the damage a player deals it floats up and fades, as `-0.43`: red for a blow, bold red for a critical
+blow or one that ignores armour (a damage type tagged `bypasses_armor`). What a blow deals is what the monster loses,
+armour taken off, and no more than it had left. Everyone near sees it. Arrows count for the player who shot them.
+
+Every `regeneration.interval` (10 s) each hurt monster regains its file's `regeneration` of its maximum health, or
+`regeneration.fraction` (0.05) without it, in or out of a fight; a monster with 15 maximum health regains `+0.75`, shown
+in green, and never more than it lacks. The nameplate follows. The texts are `popup.damage`, `popup.damage-special`
+and `popup.heal` of `messages/monsters.yml`, in the styles `popupDamage` and `popupHeal` of `styles.yml`.
 
 ## Special attacks
 
@@ -117,14 +129,36 @@ Every region some pack names holds as many packs as its value `monster-packs` of
 `/regions set <region> monster-packs 3`, or `packs.default-region-packs` (1) without it. Each place picks a pack, by
 weight, when it opens, and keeps it.
 
-A pack appears on a random column of its region, only where the chunk is already loaded: a monster never loads a
-chunk, so a region nobody is near stays empty. Ground is a solid block with two passable blocks free of water and lava
-above it. When no column of `packs.spawn-tries` has any, the pack tries again after `packs.retry-seconds`. Its monsters
-stand within `packs.spread` blocks of its middle.
+A region may name the blocks its packs appear at, with its value `monster-spawns` in regions.yml: a text `x y z`
+(`/regions set <region> monster-spawns 120 64 -35` sets one), or a list of them, each a text or a map of `x`, `y` and
+`z`; the numbers may carry decimals, as the debug screen shows them.
 
-When the last monster of a pack dies, the pack comes back after its respawn time, somewhere else in the region. A
-monster that leaves its region, or gets `packs.leash-distance` blocks from where its pack appeared, is brought back
-there, its target forgotten.
+```yaml title="plugins/VersatiaRegions/regions.yml"
+expowisko-1-4lvl:
+  monster-packs: 3
+  monster-spawns:
+    - "120 64 -35"
+    - "154 66 -12"
+    - "98 63 -60"
+```
+
+A pack then appears around a random one of them that lies in the region and in a loaded chunk, preferably one no other
+pack of the region stands at; its monsters stand within `packs.spread` blocks of it, within three blocks of its height.
+A point outside the region, or a value that is none of these shapes, is named once in the log, and a region left with no
+point has its packs appear as below. A pack's `y` is of no use at a point.
+
+Without `monster-spawns` a pack appears on a random column of its region, only where the chunk is already loaded: a
+monster never loads a chunk, so a region nobody is near stays empty. Ground is a solid block with two passable blocks
+free of water and lava above it. When no column of `packs.spawn-tries` has any, the pack tries again after
+`packs.retry-seconds`. Its monsters stand within `packs.spread` blocks of its middle.
+
+When the last monster of a pack dies, the pack comes back after its respawn time, at a point of its region, or on a
+random column. A monster may chase a player out of its region. It leaves a hidden trail while it does: a point where it
+left the region, then a point every time it gets `packs.breadcrumb-distance` blocks (30) from the last one, as long as it
+has a target. Once it has no one to fight it walks back along the points, last first, and stops when it stands in the
+region again; when its trail is gone it walks to where its pack appeared. On its way it attacks a player it notices, and
+chases on. A monster that comes no nearer to the point it walks to for `packs.stuck-seconds` (5) is teleported to that
+point, the only time one is teleported. A trail lasts as long as the monster stays outside its region; it is not saved.
 
 ## Configuration
 
@@ -139,19 +173,25 @@ there, its target forgotten.
 | `monsters.retarget-ticks` | `10` | how often an aggressive monster without a target looks for one |
 | `nameplate.bar-length` | `10` | the segments of the health bar |
 | `nameplate.full`, `nameplate.lost` | `"\|"`, `"."` | the text of a segment left and of one lost |
+| `regeneration.fraction` | `0.05` | the part of its maximum health a monster regains each time, unless its file sets `regeneration` |
+| `regeneration.interval` | `10s` | how often monsters regain health |
+| `popups.enabled` | `true` | whether damage and regained health float up from monsters |
+| `popups.lifetime-ticks` | `30` | how long a popup floats |
+| `popups.rise` | `1.0` | how far, in blocks, it rises |
 | `rewards.notify` | `true` | whether the killer reads what a kill gave them on the action bar |
-| `packs.check-interval` | `1s` | how often packs due come back and strayed monsters are brought home |
+| `packs.check-interval` | `1s` | how often packs due come back and monsters outside their region are marked to walk home |
 | `packs.default-region-packs` | `1` | the packs of a region without `monster-packs` |
 | `packs.respawn-seconds` | `90` | the respawn of a pack whose file sets none |
 | `packs.retry-seconds` | `10` | how long a pack that found no place, or whose monsters vanished unkilled, waits |
 | `packs.spawn-tries` | `32` | the columns a pack tries to find a place |
 | `packs.spread` | `4` | how far from its middle the monsters of a pack stand |
-| `packs.leash-distance` | `48.0` | how far from where its pack appeared a monster may go |
+| `packs.breadcrumb-distance` | `30.0` | how far a monster chasing out of its region goes before it leaves another point of its way back |
+| `packs.stuck-seconds` | `5` | how long a monster walking back may make no headway before it is teleported to its point |
 
 `messages/monsters.yml` holds the name above a monster, `nameplate` (`{level}`, `{name}`, `{bar}`) and
 `nameplate-bar` (`{full}`, `{lost}`), what the killer reads, `reward.exp`, `reward.money` and `reward.exp-money` (an
 empty text shows nothing), and the texts of `/monsters`. `styles.yml` gives `monster`, `monsterLevel`,
-`monsterHealth` and `monsterHealthLost`.
+`monsterHealth`, `monsterHealthLost`, `popupDamage` and `popupHeal`.
 
 ## Commands
 

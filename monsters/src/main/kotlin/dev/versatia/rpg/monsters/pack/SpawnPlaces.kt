@@ -18,7 +18,7 @@ internal object SpawnPlaces {
     private const val NEAR_TRIES = 8
 
     /** How far up or down from a pack's middle its monsters may stand, in a range of heights. */
-    private const val CLIMB = 3
+    const val CLIMB = 3
 
     /** A place in [area], at a height of [y] or on the surface, from at most [tries] random columns; null when none had one. */
     fun find(area: PackArea, y: IntRange?, tries: Int, random: Random): Location? {

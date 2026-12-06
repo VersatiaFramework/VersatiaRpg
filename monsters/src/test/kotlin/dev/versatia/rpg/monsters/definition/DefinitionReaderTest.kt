@@ -28,6 +28,7 @@ class DefinitionReaderTest {
         name: "Spaczony wilk"
         entity: wolf
         aggro-range: 10
+        regeneration: 0.1
         rewards: { exp: 4-7, money: 1-3 }
         drops:
           chance: 0.25
@@ -51,6 +52,9 @@ class DefinitionReaderTest {
         assertEquals(Behavior.AGGRESSIVE, wolf.behavior)
         assertEquals(10.0, wolf.aggroRange)
         assertNull(wolf.attackCooldownTicks)
+        assertEquals(0.1, wolf.regeneration)
+        assertNull(monster(wolfYaml.replace("regeneration: 0.1", "")).regeneration)
+        assertEquals(0.0, monster(wolfYaml.replace("regeneration: 0.1", "regeneration: 0")).regeneration)
         assertEquals(Rewards(4..7, 1..3), wolf.rewardsAt(1))
         assertEquals(Rewards(6..9, 0..0), wolf.rewardsAt(2))
         assertEquals(MonsterLevel(20.0, 3.0, 0.0, null), wolf.levels[1])
@@ -77,6 +81,7 @@ class DefinitionReaderTest {
         assertContains(failure { monster(wolfYaml.replace("minecraft:bone", "minecraft:no_such_thing")) }, "names no item")
         assertContains(failure { monster(wolfYaml.replace("exp: 4-7", "exp: 7-4")) }, "whose first number is greater")
         assertContains(failure { monster(wolfYaml.replace("chance: 0.25", "chance: 2")) }, "is not from 0 to 1")
+        assertContains(failure { monster(wolfYaml.replace("regeneration: 0.1", "regeneration: 5")) }, "is not from 0 to 1, a part")
         assertContains(failure { monster(wolfYaml.replace("[leap]", "[bite]")) }, "names no file of attacks/")
         assertContains(failure { monster(wolfYaml.replace("1: { health: 20", "0: { health: 20")) }, "no level")
         assertContains(failure { monster(wolfYaml.replace("health: 20, ", "")) }, "Value at \"levels.1.health\" is missing")

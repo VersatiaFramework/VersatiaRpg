@@ -74,9 +74,46 @@ internal class MonsterSettings {
     @Value("packs.spread", mapper = NonNegativeInt::class)
     var spread = 4
 
-    /** How far, in blocks, from where its pack appeared a monster may go before it is brought back; it is also brought back on leaving the region. */
-    @Value("packs.leash-distance", mapper = PositiveDouble::class)
-    var leashDistance = 48.0
+    /** How far, in blocks, a monster of a pack that chases someone out of its region goes before it leaves a point of the way back. */
+    @Value("packs.breadcrumb-distance", mapper = PositiveDouble::class)
+    var breadcrumbDistance = 30.0
+
+    /** How long, in seconds, a monster walking back makes no headway before it is teleported to the point it walks to. */
+    @Value("packs.stuck-seconds", mapper = PositiveInt::class)
+    var stuckSeconds = 5
+
+    /** The part of its maximum health a monster regains at every regeneration, unless its file sets `regeneration`. */
+    @Value("regeneration.fraction", mapper = Fraction::class)
+    var regenerationFraction = 0.05
+
+    /** How often monsters regain health. */
+    @Value("regeneration.interval", mapper = PositiveDuration::class)
+    var regenerationInterval: Duration = 10.seconds
+
+    /** Whether the damage a player deals, and the health a monster regains, show above it. */
+    @Value("popups.enabled")
+    var popups = true
+
+    /** How long, in ticks, a popup floats above a monster. */
+    @Value("popups.lifetime-ticks", mapper = PositiveInt::class)
+    var popupLifetimeTicks = 30
+
+    /** How far, in blocks, a popup rises while it floats. */
+    @Value("popups.rise", mapper = NonNegativeDouble::class)
+    var popupRise = 1.0
+}
+
+/** A number from 0 to 1. */
+internal object Fraction : ValueMapper<Double> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
+        if (it < 0.0 || it > 1.0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be from 0 to 1, got $it")
+    }
+}
+
+internal object NonNegativeDouble : ValueMapper<Double> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
+        if (it < 0.0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0, got $it")
+    }
 }
 
 internal object PositiveDuration : ValueMapper<Duration> {

@@ -15,6 +15,20 @@ internal class LiveMonster(val entity: Mob, val type: MonsterType, val level: In
     /** Whether it died, rather than vanished with its chunk or was removed. */
     var died = false
 
+    /** Whether it stands outside its pack's region, to which it walks back once it has no one to fight. */
+    var strayed = false
+
+    /** The way it has gone out of its region, which it walks back along; empty while it is inside. */
+    val trail = Trail()
+
+    /** Where it stood at the last check that found it inside its region. */
+    var lastInside: Crumb? = null
+
+    /** The point it walks to now, the least distance it has been from it, and the tick lived by which it must have come nearer. */
+    var walkingTo: Crumb? = null
+    var bestDistance = Double.MAX_VALUE
+    var stuckAt = 0
+
     /** When, in the entity's ticks lived, it may strike again, and look again for someone to attack. */
     var nextBlow = 0
     var nextSearch = 0

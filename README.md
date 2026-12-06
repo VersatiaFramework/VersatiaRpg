@@ -140,7 +140,7 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 
 `plugins/VersatiaRpg-Monsters/` holds the monsters in `monsters/`, their special attacks in `attacks/` and their packs
 in `packs/`, a file each; `config.yml` says how monsters notice and chase players and how packs come back, and the
-value `monster-packs` of a region of VersatiaRegions how many packs it holds. `/versatia reload monsters` applies a
+values `monster-packs` and `monster-spawns` of a region of VersatiaRegions how many packs it holds and where they appear. `/versatia reload monsters` applies a
 change. See [docs/monsters.md](docs/monsters.md).
 
 ## Commands

@@ -74,9 +74,15 @@ internal interface RegionsLink {
     /** The columns region [id] covers now; null when there is no such region or it has none. */
     fun areaOrNull(id: String): PackArea?
 
+    /** What region [id] sets as its value [SPAWN_POINTS], as regions.yml holds it; null when it sets none. */
+    fun spawnPoints(id: String): Any?
+
     companion object {
         /** The value of regions.yml giving a region's most packs. */
         const val PACK_LIMIT = "monster-packs"
+
+        /** The value of regions.yml naming the blocks where packs of a region appear, `x y z` or a list of them. */
+        const val SPAWN_POINTS = "monster-spawns"
     }
 }
 
@@ -89,6 +95,8 @@ internal object NoRegions : RegionsLink {
     override fun packLimit(id: String): Int? = null
 
     override fun areaOrNull(id: String): PackArea? = null
+
+    override fun spawnPoints(id: String): Any? = null
 }
 
 @ConditionalOnPlugin("VersatiaRegions")
@@ -101,6 +109,8 @@ internal class RegionsBridge(private val regions: Regions) : RegionsLink {
     override fun packLimit(id: String) = regions.regionOrNull(id)?.value<Long>(RegionsLink.PACK_LIMIT)?.coerceIn(0, Int.MAX_VALUE.toLong())?.toInt()
 
     override fun areaOrNull(id: String) = regions.areaOrNull(id)?.let(::RegionPackArea)
+
+    override fun spawnPoints(id: String) = regions.regionOrNull(id)?.value<Any>(RegionsLink.SPAWN_POINTS)
 }
 
 /** The columns of a region, as VersatiaRegions gave them when asked, in terms of no other plugin. */

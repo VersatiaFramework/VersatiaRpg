@@ -64,9 +64,11 @@ internal class DefinitionReader(
             level to readLevel(levelsValue[key])
         }
         val cooldownValue = value["attack-cooldown-ticks"]
+        val regenerationValue = value["regeneration"]
         return MonsterType(
             id, name, entity, behavior ?: Behavior.AGGRESSIVE, positive(value["aggro-range"]), positive(value["speed"]) ?: 1.0,
             optional(cooldownValue)?.int()?.also { if (it < 1) cooldownValue.fail("is less than 1") },
+            optional(regenerationValue)?.double()?.also { if (it < 0.0 || it > 1.0) regenerationValue.fail("is not from 0 to 1, a part of the monster's maximum health") },
             optional(value["rewards"])?.let(::readRewards) ?: Rewards.NONE,
             optional(value["drops"])?.let(::readDrops) ?: DropTable.NONE,
             attackList, levels.toSortedMap(),
@@ -155,7 +157,7 @@ internal class DefinitionReader(
         const val CHANCE = "chance"
         const val RANGE = "range"
         val ATTACK_KEYS = listOf(TYPE, COOLDOWN, CHANCE, RANGE)
-        val MONSTER_KEYS = listOf("name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "rewards", "drops", "attacks", "levels")
+        val MONSTER_KEYS = listOf("name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "regeneration", "rewards", "drops", "attacks", "levels")
         val LEVEL_KEYS = listOf("health", "damage", "defense", "rewards")
         val REWARD_KEYS = listOf("exp", "money")
         val DROP_KEYS = listOf("chance", "items")

@@ -35,6 +35,9 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent
  * within its aggro range, every monster after a player who hits it; it chases them until they are dead, out of
  * survival and adventure, or its aggro range times `forget-range-multiplier` away, and strikes when near enough, or
  * uses a special attack of its file. A player another plugin hides, by cancelling the targeting, is not noticed.
+ *
+ * A monster of a pack may chase out of its region; with no one left to fight, it walks back to where its pack appeared
+ * until it stands in the region again. It is never teleported there.
  */
 @LocalBean
 internal class MonsterBrain(
@@ -45,6 +48,7 @@ internal class MonsterBrain(
     private val live: LiveMonsters,
     private val logger: Logger,
 ) : Listener {
+    private val failedAttacks = HashSet<String>()
     private val key = GoalKey.of(Mob::class.java, NamespacedKey(plugin, "monster"))
 
     /** Puts [monster] under this brain: its model's targeting goes, its goal comes first. */
@@ -66,13 +70,14 @@ internal class MonsterBrain(
     }
 
     private inner class MonsterGoal(private val monster: LiveMonster) : Goal<Mob> {
-        override fun shouldActivate(): Boolean = engage(monster)
+        override fun shouldActivate(): Boolean = engage(monster) || monster.strayed
 
-        override fun shouldStayActive(): Boolean = isEngaged(monster)
+        override fun shouldStayActive(): Boolean = isEngaged(monster) || monster.strayed
 
         override fun stop() = disengage(monster)
 
-        override fun tick() = fight(monster)
+        // On its way home a monster still takes the chance to fight whoever it sees
+        override fun tick() = if (engage(monster)) fight(monster) else if (monster.strayed) comeHome(monster) else Unit
 
         override fun getKey(): GoalKey<Mob> = key
 
@@ -116,8 +121,38 @@ internal class MonsterBrain(
         mob.pathfinder.stopPathfinding()
     }
 
+    /**
+     * Walks [monster] back along its trail, last point first, to where its pack appeared once the trail is gone. A
+     * monster that makes no headway toward the point it walks to for `packs.stuck-seconds` is teleported to it.
+     */
+    private fun comeHome(monster: LiveMonster) {
+        val mob = monster.entity
+        val now = mob.ticksLived
+        if (now < monster.nextPath) return
+        monster.nextPath = now + PATH_TICKS
+        monster.trail.dropReached(Crumb.of(mob.location), REACH)
+        val target = monster.trail.last ?: monster.pack?.home?.let(Crumb::of) ?: return
+        if (target.world != mob.world) return
+        val distance = mob.location.distance(target.toLocation())
+        if (monster.walkingTo != target || distance < monster.bestDistance - HEADWAY) {
+            monster.walkingTo = target
+            monster.bestDistance = distance
+            monster.stuckAt = now + settings.stuckSeconds * TICKS_PER_SECOND
+        } else if (now >= monster.stuckAt) {
+            mob.teleportAsync(target.toLocation())
+            monster.trail.dropLast()
+            monster.walkingTo = null
+            monster.bestDistance = Double.MAX_VALUE
+            monster.nextPath = now + TICKS_PER_SECOND
+            return
+        }
+        mob.pathfinder.moveTo(target.toLocation(), monster.type.speed)
+    }
+
     private fun fight(monster: LiveMonster) {
         val mob = monster.entity
+        // Its way back starts over once it has chased on
+        monster.walkingTo = null
         val target = mob.target ?: return
         val now = mob.ticksLived
         if (now >= monster.nextPath) {
@@ -152,7 +187,8 @@ internal class MonsterBrain(
             try {
                 attacks.use(attack, monster.entity, target)
             } catch (e: Exception) {
-                logger.log(Level.SEVERE, "The special attack $id of ${monster.type.id} failed", e)
+                // Once for each attack of each type: a broken one fails at every blow of every monster
+                if (failedAttacks.add("${monster.type.id} $id")) logger.log(Level.SEVERE, "The special attack $id of ${monster.type.id} failed; it is not said again", e)
             }
             monster.nextBlow = now + cooldown(monster)
             return true
@@ -169,6 +205,14 @@ internal class MonsterBrain(
     private companion object {
         /** How often, in ticks, a monster finds its way to its target again. */
         const val PATH_TICKS = 10
+
+        /** How near, in blocks, a monster must come to a point of its trail for it to count as reached. */
+        const val REACH = 3.0
+
+        /** How much nearer, in blocks, to its point a monster must come to have made headway. */
+        const val HEADWAY = 0.5
+
+        const val TICKS_PER_SECOND = 20
 
         /** How long, in ticks, a special attack whose chance failed waits to be tried again. */
         const val ROLL_TICKS = 20

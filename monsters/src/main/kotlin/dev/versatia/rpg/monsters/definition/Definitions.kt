@@ -18,6 +18,8 @@ internal class MonsterType(
     val aggroRange: Double?,
     val speed: Double,
     val attackCooldownTicks: Int?,
+    /** The part of its maximum health it regains every `regeneration.interval`; null takes `regeneration.fraction` of config.yml. */
+    val regeneration: Double?,
     val rewards: Rewards,
     val drops: DropTable,
     val attacks: List<String>,
