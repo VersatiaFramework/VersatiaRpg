@@ -115,6 +115,7 @@ class DefinitionReaderTest {
                 members:
                   - { monster: corrupted_wolf, count: 2-3, level: 1-2 }
                 respawn-seconds: 60
+                max-per-region: 2
                 regions:
                   expowisko-1-4lvl: {}
                   expowisko-cave: { y: 20-40 }
@@ -124,6 +125,9 @@ class DefinitionReaderTest {
         )
         assertEquals(listOf(PackMember("corrupted_wolf", 2..3, 1..2)), pack.members)
         assertEquals(60, pack.respawnSeconds)
+        assertEquals(2, pack.maxPerRegion)
+        assertEquals(null, reader.readPack("p", value("{members: [{monster: corrupted_wolf, level: 1}], regions: {expowisko-1: {}}}"), monsters).maxPerRegion)
+        assertContains(failure { reader.readPack("p", value("{members: [{monster: corrupted_wolf, level: 1}], max-per-region: 0, regions: {expowisko-1: {}}}"), monsters) }, "is less than 1")
         assertEquals(PackPlace("expowisko-1-4lvl", null), pack.places["expowisko-1-4lvl"])
         assertEquals(PackPlace("expowisko-cave", 20..40), pack.places["expowisko-cave"])
         val definitions = Definitions(monsters, attacks, mapOf(pack.id to pack))

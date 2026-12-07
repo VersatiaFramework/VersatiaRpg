@@ -1,6 +1,6 @@
-# The name above a monster: {level} its level, {name} the name its file gives it, {bar} its health bar, nameplate-bar
+# The text above a monster, in two lines: {level} its level, {name} the name its file gives it, {bar} its health bar, nameplate-bar
 # ({full} the segments of health left, {lost} those lost)
-nameplate: "<monsterLevel>lv.{level}</monsterLevel> <monster>{name}</monster> <monsterLevel>[</monsterLevel>{bar}<monsterLevel>]</monsterLevel>"
+nameplate: "<monsterLevel>{level}lv</monsterLevel> <monster>{name}</monster><newline><monsterLevel>[</monsterLevel>{bar}<monsterLevel>]</monsterLevel>"
 nameplate-bar: "<monsterHealth>{full}</monsterHealth><monsterHealthLost>{lost}</monsterHealthLost>"
 # On the killer's action bar, with rewards.notify: {exp} experience points, {money} money; an empty text shows nothing
 reward:

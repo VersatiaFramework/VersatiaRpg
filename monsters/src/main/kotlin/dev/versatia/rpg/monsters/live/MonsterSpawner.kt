@@ -65,7 +65,6 @@ internal class MonsterSpawner(
             mob.getAttribute(Attribute.FLYING_SPEED)?.let { it.baseValue *= speed }
         }
         mob.health = mob.getAttribute(Attribute.MAX_HEALTH)?.value?.coerceAtMost(stats.health) ?: mob.health
-        mob.isCustomNameVisible = true
         (mob as? Ageable)?.setAdult()
         when (mob) {
             is Zombie -> mob.setShouldBurnInDay(false)

@@ -61,6 +61,7 @@ internal class PackSlots(
     private val badLimits = HashSet<String>()
     private val badPoints = HashSet<String>()
     private val blockedSaid = HashSet<String>()
+    private val cappedSaid = HashSet<String>()
 
     /** The places of every region, by region id. */
     val byRegion: Map<String, List<PackSlot>> get() = slots
@@ -109,6 +110,7 @@ internal class PackSlots(
         badLimits.clear()
         badPoints.clear()
         blockedSaid.clear()
+        cappedSaid.clear()
         builtFor = book.version
     }
 
@@ -123,7 +125,15 @@ internal class PackSlots(
         list.removeIf { it.retired && it.members.isEmpty() }
         val open = list.filter { !it.retired }
         if (open.size < limit) {
-            repeat(limit - open.size) { list += PackSlot(region, pick(packs)).also { it.dueAt = now } }
+            repeat(limit - open.size) {
+                // A pack at its max-per-region has no more places here; with every pack at it, the region holds fewer
+                val free = packs.filter { pack -> pack.maxPerRegion == null || list.count { !it.retired && it.type === pack } < pack.maxPerRegion }
+                if (free.isEmpty()) {
+                    if (cappedSaid.add(region)) logger.warning("Region $region holds fewer packs than $limit: every pack living there is at its max-per-region")
+                    return
+                }
+                list += PackSlot(region, pick(free)).also { it.dueAt = now }
+            }
         } else if (open.size > limit) {
             for (slot in open.sortedBy { it.members.size }.take(open.size - limit)) {
                 if (slot.members.isEmpty()) list.remove(slot) else slot.retired = true
@@ -218,8 +228,8 @@ internal class PackSlots(
     /**
      * Marks the monsters of packs that stand outside their pack's region, and those that are back in it, and leaves the
      * points of their way back: the block where each last stood inside, then one every `packs.breadcrumb-distance`
-     * blocks while it has a target. Each walks home along them once it has no one to fight, see MonsterBrain; one that
-     * has stood outside with no target for `packs.return-seconds` is teleported back to where it last stood inside.
+     * blocks while it has a target, until it would leave the `packs.give-up-breadcrumb`th: it lets the one it chases go then. Each walks home along them once it has no one to fight, see MonsterBrain; one that
+     * has walked back for `packs.crumb-seconds` without reaching a point of its trail, the first when it began, is teleported to where it last stood inside.
      */
     private fun strays(areas: MutableMap<String, PackArea?>, now: Long) {
         for (monster in live.all.toList()) {
@@ -231,6 +241,7 @@ internal class PackSlots(
             val outside = area != null && slot.home?.world == at.world && at.world == area.world && !area.contains(at.blockX, at.blockZ)
             if (!outside) {
                 monster.strayed = false
+                monster.gaveUpOn = null
                 monster.outsideSince = 0
                 monster.trail.clear()
                 monster.lastInside = Crumb.of(at)
@@ -240,13 +251,20 @@ internal class PackSlots(
                 monster.strayed = true
                 monster.trail.begin(monster.lastInside ?: Crumb.of(at))
             } else if (mob.target != null) {
-                monster.trail.offer(Crumb.of(at), settings.breadcrumbDistance)
+                val crumb = Crumb.of(at)
+                // The point it would leave next is the last it may: it lets the one it chased go and walks home
+                if (monster.trail.size + 1 >= settings.giveUpBreadcrumb && monster.trail.due(crumb, settings.breadcrumbDistance)) {
+                    monster.gaveUpOn = mob.target?.uniqueId
+                    mob.target = null
+                } else {
+                    monster.trail.offer(crumb, settings.breadcrumbDistance)
+                }
             }
             if (mob.target != null) {
                 monster.outsideSince = 0
             } else if (monster.outsideSince == 0L) {
                 monster.outsideSince = now
-            } else if (now - monster.outsideSince >= settings.returnSeconds * MILLIS) {
+            } else if (now - monster.outsideSince >= settings.crumbSeconds * MILLIS) {
                 bringBack(monster, slot)
             }
         }
@@ -260,8 +278,8 @@ internal class PackSlots(
         mob.pathfinder.stopPathfinding()
         mob.moveTo(back)
         monster.strayed = false
+        monster.gaveUpOn = null
         monster.outsideSince = 0
-        monster.walkingTo = null
         monster.trail.clear()
     }
 

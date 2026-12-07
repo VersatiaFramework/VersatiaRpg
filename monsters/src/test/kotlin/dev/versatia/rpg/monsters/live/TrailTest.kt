@@ -11,6 +11,15 @@ class TrailTest {
     private fun at(x: Double, y: Double = 64.0, z: Double = 0.0) = Crumb(null, x, y, z)
 
     @Test
+    fun `a point is due only at its spacing`() {
+        val trail = Trail()
+        trail.begin(at(0.0))
+        assertFalse(trail.due(at(29.9), 30.0))
+        assertTrue(trail.due(at(30.0), 30.0))
+        assertEquals(1, trail.size)
+    }
+
+    @Test
     fun `points keep their spacing`() {
         val trail = Trail()
         trail.begin(at(0.0))

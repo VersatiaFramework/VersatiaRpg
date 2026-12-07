@@ -9,28 +9,30 @@ import dev.versatia.rpg.monsters.pack.PackSlot
 import java.util.UUID
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Mob
+import org.bukkit.entity.TextDisplay
 
 /** A monster the server runs: its entity (another one with the same UUID when the server made it anew), its type and level, and the pack it belongs to, if any. Server thread only. */
 internal class LiveMonster(var entity: Mob, val type: MonsterType, val level: Int, val stats: MonsterLevel, val pack: PackSlot?) {
     /** Whether it died, rather than vanished with its chunk or was removed. */
     var died = false
 
+    /** The text display riding it, with its level, its name and its health bar; null before the first and after the last. */
+    var plate: TextDisplay? = null
+
     /** Whether it stands outside its pack's region, to which it walks back once it has no one to fight. */
     var strayed = false
+
+    /** The player whose chase it gave up for this stay outside its region, whom it does not go after of its own accord until it stands inside again; any other it may. */
+    var gaveUpOn: UUID? = null
 
     /** The way it has gone out of its region, which it walks back along; empty while it is inside. */
     val trail = Trail()
 
-    /** Since when, in milliseconds, it has stood outside its region with no target; 0 when it is inside or has one. */
+    /** Since when, in milliseconds, it has walked back with no target, or since it reached the last point of its trail; 0 when it is inside or has one. */
     var outsideSince = 0L
 
     /** Where it stood at the last check that found it inside its region. */
     var lastInside: Crumb? = null
-
-    /** The point it walks to now, the least distance it has been from it, and the tick lived by which it must have come nearer. */
-    var walkingTo: Crumb? = null
-    var bestDistance = Double.MAX_VALUE
-    var stuckAt = 0
 
     /** When, in the entity's ticks lived, it may strike again, and look again for someone to attack. */
     var nextBlow = 0
@@ -49,6 +51,8 @@ internal class LiveMonsters {
     val all: Collection<LiveMonster> get() = monsters.values
 
     operator fun get(entity: Entity) = monsters[entity.uniqueId]
+
+    operator fun get(id: UUID) = monsters[id]
 
     fun add(monster: LiveMonster) {
         monsters[monster.entity.uniqueId] = monster
@@ -76,6 +80,9 @@ internal class LiveMonsters {
     fun removeAll() {
         val removed = monsters.values.toList()
         monsters.clear()
-        removed.forEach { it.entity.remove() }
+        removed.forEach {
+            it.plate?.remove()
+            it.entity.remove()
+        }
     }
 }

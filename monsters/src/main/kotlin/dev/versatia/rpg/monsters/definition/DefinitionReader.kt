@@ -99,9 +99,11 @@ internal class DefinitionReader(
             PackPlace(region, optional(place["y"])?.let { Ranges.read(it, min = Int.MIN_VALUE) })
         }
         val respawn = value["respawn-seconds"]
+        val maxValue = value["max-per-region"]
         return PackType(
             id, members, optional(respawn)?.int()?.also { if (it < 0) respawn.fail("is less than 0") },
             positive(value["weight"]) ?: 1.0, places,
+            optional(maxValue)?.int()?.also { if (it < 1) maxValue.fail("is less than 1") },
         )
     }
 
@@ -163,7 +165,7 @@ internal class DefinitionReader(
         val REWARD_KEYS = listOf("exp", "money")
         val DROP_KEYS = listOf("chance", "items")
         val ENTRY_KEYS = listOf("weight", "amount")
-        val PACK_KEYS = listOf("members", "regions", "respawn-seconds", "weight")
+        val PACK_KEYS = listOf("members", "regions", "respawn-seconds", "weight", "max-per-region")
         val MEMBER_KEYS = listOf("monster", "count", "level")
         val PLACE_KEYS = listOf("y")
     }

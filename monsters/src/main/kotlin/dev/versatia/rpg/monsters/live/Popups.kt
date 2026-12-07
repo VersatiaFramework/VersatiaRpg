@@ -28,7 +28,7 @@ import org.joml.AxisAngle4f
 import org.joml.Vector3f
 
 /**
- * The text that floats up from a monster and fades: the damage a player dealt it, `popup.damage` (`popup.damage-special`
+ * The text that floats up from the centre of a monster's hitbox and fades: the damage a player dealt it, `popup.damage` (`popup.damage-special`
  * for a critical blow or one that ignores armour), and the health it regained, `popup.heal`. A popup is a text display
  * that lives `popups.lifetime-ticks` and is never saved with the world.
  */
@@ -73,7 +73,7 @@ internal class Popups(
         if (!entity.isValid) return
         val at = entity.location.apply {
             x += Random.nextDouble(-SCATTER, SCATTER)
-            y = entity.boundingBox.maxY + START
+            y = entity.boundingBox.centerY
             z += Random.nextDouble(-SCATTER, SCATTER)
         }
         val lifetime = settings.popupLifetimeTicks
@@ -106,8 +106,7 @@ internal class Popups(
         /** The least amount, in health, worth a popup: anything less reads as 0.00. */
         const val MIN_SHOWN = 0.005
 
-        /** How far, in blocks, a popup starts above the top of its monster, and how far to either side it may start. */
-        const val START = 0.6
+        /** How far, in blocks, to either side of the centre of its monster's hitbox a popup may start. */
         const val SCATTER = 0.3
 
         /** How far, as a part of the usual view range of a display, players see a popup from. */

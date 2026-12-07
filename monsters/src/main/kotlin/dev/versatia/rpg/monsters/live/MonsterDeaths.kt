@@ -31,6 +31,7 @@ import org.bukkit.inventory.ItemStack
 @LocalBean
 internal class MonsterDeaths(
     private val live: LiveMonsters,
+    private val nameplates: Nameplates,
     private val packs: PackSlots,
     private val settings: MonsterSettings,
     private val messages: Messages,
@@ -44,6 +45,7 @@ internal class MonsterDeaths(
     fun onDeath(event: EntityDeathEvent) {
         val monster = live[event.entity] ?: return
         monster.died = true
+        nameplates.remove(monster)
         event.drops.clear()
         event.droppedExp = 0
         val killer = event.entity.killer ?: return
@@ -60,6 +62,7 @@ internal class MonsterDeaths(
     @EventHandler(priority = EventPriority.MONITOR)
     fun onRemove(event: EntityRemoveFromWorldEvent) {
         val monster = live.remove(event.entity) ?: return
+        nameplates.remove(monster)
         monster.pack?.let { packs.left(it, monster) }
     }
 

@@ -13,9 +13,11 @@ monsters:
   retarget-ticks: 10
 nameplate:
   # The segments of the health bar above a monster, and the text of one left and of one lost
-  bar-length: 10
+  bar-length: 20
   full: "|"
-  lost: "."
+  lost: ":"
+  # How far, in blocks, above the point where its model carries a rider the text floats (models differ, a few tenths)
+  offset: 0.5
 rewards:
   # Whether the killer reads on the action bar the experience and money a kill gave them
   notify: true
@@ -36,10 +38,13 @@ packs:
   # A monster chasing someone out of its region leaves a point where it left and one every time it gets this many blocks
   # from the last; with no one to fight it walks back along them
   breadcrumb-distance: 30.0
-  # How long, in seconds, a monster may stand outside its region with no one to fight before it is teleported back in
-  return-seconds: 10
-  # How long, in seconds, a monster walking back may make no headway before it is teleported to the point it walks to
-  stuck-seconds: 5
+  # The number of the point, the first being where it left its region, that a monster would have to leave to chase on:
+  # it lets the player it chases go instead and walks home; of its own accord it does not go after that player again until
+  # it is back in its region, but it fights whoever hits it, or whom it meets on its way
+  give-up-breadcrumb: 3
+  # How long, in seconds, a monster walking back may take to reach the point of its trail it goes to, counted afresh at
+  # each point it reaches; once it is over, it is teleported to where it last stood inside its region
+  crumb-seconds: 60
 regeneration:
   # The part (0.05 is 5%) of its maximum health a hurt monster regains at every interval, unless its file sets regeneration
   fraction: 0.05

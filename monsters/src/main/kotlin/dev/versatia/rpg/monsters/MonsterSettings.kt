@@ -41,14 +41,18 @@ internal class MonsterSettings {
 
     /** The segments of the health bar above a monster. */
     @Value("nameplate.bar-length", mapper = PositiveInt::class)
-    var barLength = 10
+    var barLength = 20
 
     /** The text of a segment of health left, and of one lost. */
     @Value("nameplate.full")
     var barFull = "|"
 
     @Value("nameplate.lost")
-    var barLost = "."
+    var barLost = ":"
+
+    /** How far, in blocks, above the point where its model carries a rider the text of a monster floats. */
+    @Value("nameplate.offset")
+    var nameplateOffset = 0.5
 
     /** Whether the killer reads what a kill gave them on the action bar. */
     @Value("rewards.notify")
@@ -82,13 +86,13 @@ internal class MonsterSettings {
     @Value("packs.breadcrumb-distance", mapper = PositiveDouble::class)
     var breadcrumbDistance = 30.0
 
-    /** How long, in seconds, a monster of a pack may stand outside its region with no one to fight before it is teleported back in. */
-    @Value("packs.return-seconds", mapper = PositiveInt::class)
-    var returnSeconds = 10
+    /** The number of the point of its way back, the first being where it left its region, that a chasing monster of a pack gives up the chase at rather than leave. */
+    @Value("packs.give-up-breadcrumb", mapper = PositiveInt::class)
+    var giveUpBreadcrumb = 3
 
-    /** How long, in seconds, a monster walking back makes no headway before it is teleported to the point it walks to. */
-    @Value("packs.stuck-seconds", mapper = PositiveInt::class)
-    var stuckSeconds = 5
+    /** How long, in seconds, a monster of a pack walking back may take to reach the point of its trail it goes to, counted afresh at each one, before it is teleported back into its region. */
+    @Value("packs.crumb-seconds", mapper = PositiveInt::class)
+    var crumbSeconds = 60
 
     /** The part of its maximum health a monster regains at every regeneration, unless its file sets `regeneration`. */
     @Value("regeneration.fraction", mapper = Fraction::class)

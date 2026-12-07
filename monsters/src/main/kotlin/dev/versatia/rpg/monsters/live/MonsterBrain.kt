@@ -16,6 +16,8 @@ import java.util.logging.Logger
 import kotlin.random.Random
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
+import org.bukkit.HeightMap
+import org.bukkit.Location
 import org.bukkit.NamespacedKey
 import org.bukkit.damage.DamageSource
 import org.bukkit.damage.DamageType
@@ -51,12 +53,58 @@ internal class MonsterBrain(
     private val failedAttacks = HashSet<String>()
     private val key = GoalKey.of(Mob::class.java, NamespacedKey(plugin, "monster"))
 
-    /** Puts [monster] under this brain: its model's targeting goes, its goal comes first. */
+    private val wanderKey = GoalKey.of(Mob::class.java, NamespacedKey(plugin, "wander"))
+
+    /**
+     * Puts [monster] under this brain: its model's targeting and movement go, its goal comes first. What moved the
+     * model, its fleeing from players, its panic, its own stroll, gives way to the stroll of a wolf.
+     */
     fun take(monster: LiveMonster) {
         val goals = Bukkit.getMobGoals()
         goals.removeGoal(monster.entity, key)
+        goals.removeGoal(monster.entity, wanderKey)
         goals.removeAllGoals(monster.entity, GoalType.TARGET)
+        goals.removeAllGoals(monster.entity, GoalType.MOVE)
         goals.addGoal(monster.entity, 0, MonsterGoal(monster))
+        goals.addGoal(monster.entity, 1, WanderGoal(monster))
+    }
+
+    /**
+     * What a wolf does with no one to fight: now and then, one tick in [WANDER_INTERVAL] on average, it walks to a spot
+     * near it on dry ground and stands again, and it never runs from a player.
+     */
+    private inner class WanderGoal(private val monster: LiveMonster) : Goal<Mob> {
+        override fun shouldActivate(): Boolean {
+            val mob = monster.entity
+            return mob.isValid && !monster.strayed && mob.target == null && !mob.isInsideVehicle && Random.nextInt(WANDER_INTERVAL) == 0 && wanderTo(monster)
+        }
+
+        override fun shouldStayActive(): Boolean = !monster.strayed && monster.entity.target == null && monster.entity.pathfinder.hasPath()
+
+        override fun stop() {
+            val mob = monster.entity
+            if (mob.isValid) mob.pathfinder.stopPathfinding()
+        }
+
+        override fun getKey(): GoalKey<Mob> = wanderKey
+
+        override fun getTypes(): EnumSet<GoalType> = EnumSet.of(GoalType.MOVE)
+    }
+
+    /** Sets [monster] walking to a spot of dry, loaded ground within [WANDER_RADIUS] blocks; whether it found one it could walk to. */
+    private fun wanderTo(monster: LiveMonster): Boolean {
+        val mob = monster.entity
+        val world = mob.world
+        val from = mob.location
+        repeat(WANDER_TRIES) {
+            val x = from.blockX + Random.nextInt(-WANDER_RADIUS, WANDER_RADIUS + 1)
+            val z = from.blockZ + Random.nextInt(-WANDER_RADIUS, WANDER_RADIUS + 1)
+            if (!world.isChunkLoaded(x shr 4, z shr 4)) return@repeat
+            val ground = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES)
+            if (kotlin.math.abs(ground + 1 - from.blockY) > WANDER_CLIMB || world.getBlockAt(x, ground, z).isLiquid) return@repeat
+            if (mob.pathfinder.moveTo(Location(world, x + 0.5, ground + 1.0, z + 0.5), PACE)) return true
+        }
+        return false
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -67,7 +115,14 @@ internal class MonsterBrain(
             is Projectile -> damager.shooter as? Player
             else -> null
         } ?: return
-        if (canAttack(attacker) && !isEngaged(monster)) monster.entity.target = attacker
+        if (!canAttack(attacker)) return
+        if (!isEngaged(monster)) monster.entity.target = attacker
+        // The pack stands together: its other members turn on whoever struck one of them
+        for (id in monster.pack?.members.orEmpty()) {
+            val mate = live[id] ?: continue
+            if (mate === monster || mate.entity.world != attacker.world || isEngaged(mate)) continue
+            mate.entity.target = attacker
+        }
     }
 
     private inner class MonsterGoal(private val monster: LiveMonster) : Goal<Mob> {
@@ -95,7 +150,7 @@ internal class MonsterBrain(
         monster.nextSearch = now + settings.retargetTicks
         val range = aggroRange(monster)
         val origin = mob.location
-        val seen = mob.world.getNearbyPlayers(origin, range) { canAttack(it) && it.location.distanceSquared(origin) <= range * range && mob.hasLineOfSight(it) }
+        val seen = mob.world.getNearbyPlayers(origin, range) { canAttack(it) && it.uniqueId != monster.gaveUpOn && it.location.distanceSquared(origin) <= range * range && mob.hasLineOfSight(it) }
         for (player in seen.sortedBy { it.location.distanceSquared(origin) }) {
             // Asked first as the model's own targeting would, so that a plugin hiding the player refuses it
             val event = EntityTargetLivingEntityEvent(mob, player, EntityTargetEvent.TargetReason.CLOSEST_PLAYER)
@@ -123,37 +178,22 @@ internal class MonsterBrain(
     }
 
     /**
-     * Walks [monster] back along its trail, last point first, to where its pack appeared once the trail is gone. A
-     * monster that makes no headway toward the point it walks to for `packs.stuck-seconds` is teleported to it.
+     * Walks [monster] back along its trail, last point first, to where its pack appeared once the trail is gone. Each
+     * point it reaches starts afresh the `packs.crumb-seconds` the pack's check allows it to come to the next.
      */
     private fun comeHome(monster: LiveMonster) {
         val mob = monster.entity
         val now = mob.ticksLived
         if (now < monster.nextPath) return
         monster.nextPath = now + PATH_TICKS
-        monster.trail.dropReached(Crumb.of(mob.location), REACH)
+        if (monster.trail.dropReached(Crumb.of(mob.location), REACH) > 0) monster.outsideSince = System.currentTimeMillis()
         val target = monster.trail.last ?: monster.pack?.home?.let(Crumb::of) ?: return
         if (target.world != mob.world) return
-        val distance = mob.location.distance(target.toLocation())
-        if (monster.walkingTo != target || distance < monster.bestDistance - HEADWAY) {
-            monster.walkingTo = target
-            monster.bestDistance = distance
-            monster.stuckAt = now + settings.stuckSeconds * TICKS_PER_SECOND
-        } else if (now >= monster.stuckAt) {
-            mob.moveTo(target.toLocation())
-            monster.trail.dropLast()
-            monster.walkingTo = null
-            monster.bestDistance = Double.MAX_VALUE
-            monster.nextPath = now + TICKS_PER_SECOND
-            return
-        }
         mob.pathfinder.moveTo(target.toLocation(), PACE)
     }
 
     private fun fight(monster: LiveMonster) {
         val mob = monster.entity
-        // Its way back starts over once it has chased on
-        monster.walkingTo = null
         val target = mob.target ?: return
         val now = mob.ticksLived
         if (now >= monster.nextPath) {
@@ -210,10 +250,15 @@ internal class MonsterBrain(
         /** How near, in blocks, a monster must come to a point of its trail for it to count as reached. */
         const val REACH = 3.0
 
-        /** How much nearer, in blocks, to its point a monster must come to have made headway. */
-        const val HEADWAY = 0.5
-
         const val TICKS_PER_SECOND = 20
+
+        /** A wolf's stroll: on average one tick in this many it sets out, to a spot this many blocks away at most and no more than [WANDER_CLIMB] above or below it. */
+        const val WANDER_INTERVAL = 120
+        const val WANDER_RADIUS = 10
+        const val WANDER_CLIMB = 7
+
+        /** How many spots a monster tries for its stroll before it stays where it is. */
+        const val WANDER_TRIES = 5
 
         /** The pace the pathfinder is asked for: the monster's own movement speed, which its type's `speed` has already scaled. */
         const val PACE = 1.0

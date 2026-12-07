@@ -72,7 +72,7 @@ plugin cancels.
 
 ## Popups and regeneration
 
-Above a monster the damage a player deals it floats up and fades, as `-0.43`: red for a blow, bold red for a critical
+From the centre of a monster's hitbox the damage a player deals it floats up and fades, as `-0.43`: red for a blow, bold red for a critical
 blow or one that ignores armour (a damage type tagged `bypasses_armor`). What a blow deals is what the monster loses,
 armour taken off, and no more than it had left. Everyone near sees it. Arrows count for the player who shot them.
 
@@ -116,6 +116,7 @@ members:
     level: 1-3
 respawn-seconds: 90
 weight: 1.0
+max-per-region: 2
 regions:
   expowisko-1-4lvl: {}
   wolf-cave: { y: 20-40 }
@@ -126,6 +127,7 @@ regions:
 | `members` | the monsters: `monster` an id of `monsters/`, `count` how many (1 by default) and `level`, a number or a range of levels the monster has, drawn for each |
 | `respawn-seconds` | how long after its last monster died it comes back; `packs.respawn-seconds` without it |
 | `weight` | how likely a place in a region holds this pack rather than another living there; 1 by default |
+| `max-per-region` | how many packs of this file may stand in one region at once, from 1; no limit without it. A region whose places are all taken by packs at their limit holds fewer packs than its `monster-packs`, said once in the log |
 | `regions` | the ids of the regions of VersatiaRegions it lives in, each with `{}` for the surface, or `y` for the first ground from the top of that range of heights, as in a cave |
 
 Every region some pack names holds as many packs as its value `monster-packs` of VersatiaRegions, set with
@@ -162,14 +164,16 @@ and the pack. Change the pack's file and read the files again, or `/monsters res
 When the last monster of a pack dies, the pack comes back after its respawn time, at a point of its region, or on a
 random column. A monster may chase a player out of its region. It leaves a hidden trail while it does: a point where it
 left the region, then a point every time it gets `packs.breadcrumb-distance` blocks (30) from the last one, as long as it
-has a target. Once it has no one to fight it walks back along the points, last first, and stops when it stands in the
+has a target. It lets the player it chases go instead of leaving the `packs.give-up-breadcrumb`th point (3: the one after the one at
+the region's edge and one more) and walks home. Until it stands in its region again it does not go after that player of its
+own accord, but it fights whoever hits it, that player too, and an aggressive one whom else it meets on the way. Once it has no one to fight it walks back along the points, last first, and stops when it stands in the
 region again; when its trail is gone it walks to where its pack appeared. On its way it attacks a player it notices, and
-chases on. A monster that comes no nearer to the point it walks to for `packs.stuck-seconds` (5) is teleported to that
-point, the only time one is teleported. A trail lasts as long as the monster stays outside its region; it is not saved.
+chases on. A trail lasts as long as the monster stays outside its region; it is not saved.
 
-A monster that stands outside its region with no one to fight for `packs.return-seconds` (10) is teleported back to
-where it last stood inside, whether it wandered out or lost its target; its trail and target are forgotten. The checks
-run every `packs.check-interval`, so it may be a second late.
+A monster is never teleported on its way back, unless it does not get on: one that has walked back for
+`packs.crumb-seconds` (60) without reaching the point of its trail it goes to, the first count starting with its way back,
+is teleported to where it last stood inside its region; its trail and target are forgotten. Every point it reaches starts
+the count afresh. The checks run every `packs.check-interval`, so it may be a second late.
 
 ## Configuration
 
@@ -183,8 +187,9 @@ run every `packs.check-interval`, so it may be a second late.
 | `monsters.attack-reach` | `2.0` | how near, besides half its width, a monster strikes from |
 | `monsters.attack-cooldown-ticks` | `20` | the ticks between two blows, unless a file sets `attack-cooldown-ticks` |
 | `monsters.retarget-ticks` | `10` | how often an aggressive monster without a target looks for one |
-| `nameplate.bar-length` | `10` | the segments of the health bar |
-| `nameplate.full`, `nameplate.lost` | `"\|"`, `"."` | the text of a segment left and of one lost |
+| `nameplate.bar-length` | `20` | the segments of the health bar |
+| `nameplate.full`, `nameplate.lost` | `"\|"`, `":"` | the text of a segment left and of one lost |
+| `nameplate.offset` | `0.5` | how far, in blocks, above the point where its model carries a rider the text floats; models differ by a few tenths |
 | `regeneration.fraction` | `0.05` | the part of its maximum health a monster regains each time, unless its file sets `regeneration` |
 | `regeneration.interval` | `10s` | how often monsters regain health |
 | `popups.enabled` | `true` | whether damage and regained health float up from monsters |
@@ -198,10 +203,10 @@ run every `packs.check-interval`, so it may be a second late.
 | `packs.spawn-tries` | `32` | the columns a pack tries to find a place |
 | `packs.spread` | `4` | how far from its middle the monsters of a pack stand |
 | `packs.breadcrumb-distance` | `30.0` | how far a monster chasing out of its region goes before it leaves another point of its way back |
-| `packs.return-seconds` | `10` | how long a monster may stand outside its region with no one to fight before it is teleported back in |
-| `packs.stuck-seconds` | `5` | how long a monster walking back may make no headway before it is teleported to its point |
+| `packs.give-up-breadcrumb` | `3` | which point of its way back, the first being where it left its region, a chasing monster lets its player go at |
+| `packs.crumb-seconds` | `60` | how long a monster walking back may take to reach the point of its trail it goes to, afresh at each one, before it is teleported back in |
 
-`messages/monsters.yml` holds the name above a monster, `nameplate` (`{level}`, `{name}`, `{bar}`) and
+`messages/monsters.yml` holds the text above a monster, `nameplate` (`{level}`, `{name}`, `{bar}`; `<newline>` makes its two lines, `1lv Spaczony wilk` over `[|||||||||:::::::::::]`) and
 `nameplate-bar` (`{full}`, `{lost}`), what the killer reads, `reward.exp`, `reward.money` and `reward.exp-money` (an
 empty text shows nothing), and the texts of `/monsters`. `styles.yml` gives `monster`, `monsterLevel`,
 `monsterHealth`, `monsterHealthLost`, `popupDamage` and `popupHeal`.
@@ -249,6 +254,7 @@ The events, in `dev.versatia.rpg.monsters.event`, are in [events.md](events.md):
   after `packs.retry-seconds`, without `PackWipedEvent`.
 - A region given fewer packs keeps its living ones until they die; they do not come back.
 - No monster goes through a portal.
+- The text above a monster is a text display riding it, since a name tag shows one line only; it goes with the monster, and a teleport that throws it off is mended by the next update of the text.
 - A monster is marked in its entity's data. One the server makes anew when it moves it keeps its place among the
   monsters; a marked entity that no monster of this run owns, such as one a chunk brought back, is removed.
 - A part of an experience point is added to the progress of the vanilla experience bar, and a bar that fills is a level up; the whole points go the usual way. The experience of a kill goes to the vanilla experience bar, which VersatiaRpg-Characters keeps for every character.

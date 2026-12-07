@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
  * style keeps the plugin from enabling: a usage line must not write `<monster>` for an argument.
  */
 class MessagesFileTest {
-    private val styles = setOf("positive", "negative", "warning", "neutral", "accent", "hint", "monster", "monsterLevel", "monsterHealth", "monsterHealthLost", "popupDamage", "popupHeal", "bold")
+    private val styles = setOf("positive", "negative", "warning", "neutral", "accent", "hint", "monster", "monsterLevel", "monsterHealth", "monsterHealthLost", "popupDamage", "popupHeal", "bold", "newline")
 
     @Test
     fun `every tag of the default messages is a style`() {

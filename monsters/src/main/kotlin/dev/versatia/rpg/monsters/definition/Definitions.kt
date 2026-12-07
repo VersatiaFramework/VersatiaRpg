@@ -85,8 +85,18 @@ internal class DropTable(val chance: Double, val entries: List<DropEntry>) {
 /** A special attack, a file of `attacks/`: its [kind], how often and from how far it is used, and what the kind read of the file. */
 internal class AttackDefinition(val id: String, val kind: String, val cooldownTicks: Int, val chance: Double, val range: Double, val value: Any)
 
-/** A pack, a file of `packs/`: who it is made of, the regions it lives in and how long it takes to come back. */
-internal class PackType(val id: String, val members: List<PackMember>, val respawnSeconds: Int?, val weight: Double, val places: Map<String, PackPlace>)
+/**
+ * A pack, a file of `packs/`: who it is made of, the regions it lives in and how long it takes to come back.
+ * No more than [maxPerRegion] packs of it stand in one region at once; any number when null.
+ */
+internal class PackType(
+    val id: String,
+    val members: List<PackMember>,
+    val respawnSeconds: Int?,
+    val weight: Double,
+    val places: Map<String, PackPlace>,
+    val maxPerRegion: Int? = null,
+)
 
 /** [count] monsters of the type [monster], each of a level of [level]. */
 internal data class PackMember(val monster: String, val count: IntRange, val level: IntRange)

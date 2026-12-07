@@ -35,8 +35,8 @@ internal class Trail {
         points.addLast(start)
     }
 
-    /** Adds [at] when it lies at least [spacing] blocks from the last point, or the last is in another world; whether it was added. */
-    fun offer(at: Crumb, spacing: Double): Boolean {
+    /** Whether [at] lies at least [spacing] blocks from the last point, or the last is in another world: whether a point is due there. */
+    fun due(at: Crumb, spacing: Double): Boolean {
         val previous = points.lastOrNull()
         if (previous != null && previous.world == at.world) {
             val dx = at.x - previous.x
@@ -44,6 +44,12 @@ internal class Trail {
             val dz = at.z - previous.z
             if (dx * dx + dy * dy + dz * dz < spacing * spacing) return false
         }
+        return true
+    }
+
+    /** Adds [at] when a point is [due] there; whether it was added. */
+    fun offer(at: Crumb, spacing: Double): Boolean {
+        if (!due(at, spacing)) return false
         points.addLast(at)
         if (points.size > MAX_POINTS) points.removeFirst()
         return true
