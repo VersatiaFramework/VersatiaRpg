@@ -100,7 +100,7 @@ internal class MonsterSettings {
 
     /** How often monsters regain health. */
     @Value("regeneration.interval", mapper = PositiveDuration::class)
-    var regenerationInterval: Duration = 10.seconds
+    var regenerationInterval: Duration = 2.seconds
 
     /** Whether the damage a player deals, and the health a monster regains, show above it. */
     @Value("popups.enabled")

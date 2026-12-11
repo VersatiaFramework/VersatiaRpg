@@ -49,7 +49,7 @@ regeneration:
   # The part (0.05 is 5%) of its maximum health a hurt monster regains at every interval, unless its file sets regeneration
   fraction: 0.05
   # How often monsters regain health
-  interval: 10s
+  interval: 2s
 popups:
   # Whether the damage a player deals a monster, and the health it regains, float up from it
   enabled: true

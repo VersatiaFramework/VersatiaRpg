@@ -76,7 +76,7 @@ From the centre of a monster's hitbox the damage a player deals it floats up and
 blow or one that ignores armour (a damage type tagged `bypasses_armor`). What a blow deals is what the monster loses,
 armour taken off, and no more than it had left. Everyone near sees it. Arrows count for the player who shot them.
 
-Every `regeneration.interval` (10 s) each hurt monster regains its file's `regeneration` of its maximum health, or
+Every `regeneration.interval` (2 s) each hurt monster regains its file's `regeneration` of its maximum health, or
 `regeneration.fraction` (0.05) without it, in or out of a fight; a monster with 15 maximum health regains `+0.75`, shown
 in green, and never more than it lacks. The nameplate follows. The texts are `popup.damage`, `popup.damage-special`
 and `popup.heal` of `messages/monsters.yml`, in the styles `popupDamage` and `popupHeal` of `styles.yml`.
@@ -191,7 +191,7 @@ the count afresh. The checks run every `packs.check-interval`, so it may be a se
 | `nameplate.full`, `nameplate.lost` | `"\|"`, `":"` | the text of a segment left and of one lost |
 | `nameplate.offset` | `0.5` | how far, in blocks, above the point where its model carries a rider the text floats; models differ by a few tenths |
 | `regeneration.fraction` | `0.05` | the part of its maximum health a monster regains each time, unless its file sets `regeneration` |
-| `regeneration.interval` | `10s` | how often monsters regain health |
+| `regeneration.interval` | `2s` | how often monsters regain health |
 | `popups.enabled` | `true` | whether damage and regained health float up from monsters |
 | `popups.lifetime-ticks` | `30` | how long a popup floats |
 | `popups.rise` | `1.0` | how far, in blocks, it rises |
