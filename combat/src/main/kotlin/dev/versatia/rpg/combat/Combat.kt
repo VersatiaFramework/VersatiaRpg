@@ -28,13 +28,13 @@ interface Combat {
 
     /**
      * How fast the health of [player] comes back now, as a multiple of vanilla's pace: 1.0, vanilla's own pace, outside
-     * combat mode; `regeneration.health` of config.yml in it, whose default is 1.0 too.
+     * combat mode; `regeneration.health` of config.yml in it, whose default is 0.3.
      */
     fun healthRegeneration(player: Player): Double
 
     /**
      * How fast the food of [player] comes back now, as a multiple of vanilla's pace: 1.0, vanilla's own pace, outside
-     * combat mode; `regeneration.food` of config.yml in it, whose default is 1.0 too.
+     * combat mode; `regeneration.food` of config.yml in it, whose default is 0.3.
      */
     fun foodRegeneration(player: Player): Double
 }

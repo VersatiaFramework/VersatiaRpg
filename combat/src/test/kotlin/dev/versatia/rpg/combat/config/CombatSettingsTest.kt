@@ -27,6 +27,8 @@ class CombatSettingsTest {
     fun `the shipped config reads`() {
         val config = YamlConfiguration.loadConfiguration(requireNotNull(javaClass.getResourceAsStream("/resources/config.yml")).reader())
         assertEquals(10.seconds, PositiveDuration.map(config, "duration"))
-        assertEquals(1.0, Pace.map(config.getConfigurationSection("regeneration")!!, "health"))
+        val regeneration = config.getConfigurationSection("regeneration")!!
+        assertEquals(0.3, Pace.map(regeneration, "health"))
+        assertEquals(0.3, Pace.map(regeneration, "food"))
     }
 }

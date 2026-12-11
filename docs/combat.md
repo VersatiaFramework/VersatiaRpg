@@ -14,8 +14,8 @@ triggers:
   player-hits-creature: true
   creature-hits-player: true
 regeneration:
-  health: 1.0
-  food: 1.0
+  health: 0.3
+  food: 0.3
 notify: true
 ```
 
@@ -23,7 +23,7 @@ notify: true
 |---|---|
 | `duration` | how long combat mode lasts after the last hit: every hit resets the timer to it |
 | `triggers` | which hits start it and reset its timer; a projectile or a primed TNT counts as its source's hit |
-| `regeneration` | the pace of health and food regeneration in combat mode, as a multiple of vanilla's: 1.0, the default, is vanilla's own pace, 0 none |
+| `regeneration` | the pace of health and food regeneration in combat mode, as a multiple of vanilla's: 0.3 by default, 1.0 vanilla's own pace, 0 none |
 | `notify` | whether players read `started` and `ended` of `messages/combat.yml` |
 
 ## API

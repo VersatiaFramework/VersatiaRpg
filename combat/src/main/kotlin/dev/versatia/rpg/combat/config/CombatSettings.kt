@@ -26,12 +26,12 @@ internal class CombatSettings {
     @Value("triggers.creature-hits-player")
     var creatureHitsPlayer = true
 
-    // The paces of regeneration in combat mode; 1.0, the default, is vanilla's own pace
+    // The paces of regeneration in combat mode, as multiples of vanilla's
     @Value("regeneration.health", mapper = Pace::class)
-    var healthRegeneration = 1.0
+    var healthRegeneration = 0.3
 
     @Value("regeneration.food", mapper = Pace::class)
-    var foodRegeneration = 1.0
+    var foodRegeneration = 0.3
 
     @Value("notify")
     var notify = true
