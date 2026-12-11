@@ -17,8 +17,8 @@ import dev.versatia.di.LocalBean
  *
  * [id] names the skill on the server: lower-case letters, digits, `_` and `-`, one plugin per id. The plugin's own
  * files describe it: its messages hold the name, `skill.<id>.name`, required, and the lore, `skill.<id>.lore`; the
- * icon, `material`, required, and the models of the server's resource pack, `model` and `cooldown-model`, is at the top
- * of the skill's own file, `skills/<id>.yml` of the plugin's data folder, when the plugin keeps a file per skill, and
+ * icon, `material`, required, and the models of the server's resource pack, `model`, `cooldown-model` and
+ * `unusable-model` (see [SkillAction.equipped]) and `active-model` (see [SkillAction.active]), is at the top of the skill's own file, `skills/<id>.yml` of the plugin's data folder, when the plugin keeps a file per skill, and
  * under `skills.<id>` of its config.yml otherwise. Both are read again at every reload of the plugin.
  */
 @Target(AnnotationTarget.CLASS)

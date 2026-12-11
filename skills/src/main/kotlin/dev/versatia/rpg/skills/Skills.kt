@@ -2,6 +2,7 @@ package dev.versatia.rpg.skills
 
 import kotlin.time.Duration
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
 
 /**
  * The skills of the players, a bean VersatiaRpg-Skills exposes to the plugins started after it; a plugin injects it into
@@ -10,6 +11,17 @@ import org.bukkit.entity.Player
  * docs/events.md tell when a skill is granted, revoked or used, and let a plugin add lines to its icon.
  */
 interface Skills {
+    /** The ids of the skills registered now, in the order their plugins started. */
+    val registered: List<String>
+
+    /**
+     * The icon of the skill [id] as the bar shows it to [player] when it is ready, whether they know it or not, with the
+     * lines listeners of [SkillIconShowEvent][dev.versatia.rpg.skills.event.SkillIconShowEvent] add: for a menu of your
+     * own. It is an icon as the bar's are, which VersatiaRpg-Skills takes out of a player's inventory. Fails naming the
+     * registered skills when [id] is none of them.
+     */
+    fun icon(player: Player, id: String): ItemStack
+
     /**
      * Teaches [player] the skill [id], which takes the first free place of their bar, or none while every place is
      * taken; false when they knew it already. Fails naming the registered skills when [id] is none of them, and when

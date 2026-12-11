@@ -19,6 +19,22 @@ interface SkillAction {
      * as any hit does; a skill that hurts nobody starts none.
      */
     fun use(use: SkillUse)
+
+    /**
+     * Whether [player] holds what the skill needs, such as a weapon of the right kind. While they do not, the icon of
+     * the ready skill shows its `unusable-model`, if it names one. It changes the look only: keeping the skill from
+     * being used, with a reason the player reads, stays with a listener of `SkillUseEvent`. Asked on the server thread
+     * several times a second for every player who has the skill, so it only reads.
+     */
+    fun equipped(player: Player) = true
+
+    /**
+     * Whether the skill is switched on for [player]: a passive skill, which the player switches on and off by using it,
+     * answers so, and has a [cooldown] of zero. While it is on, its icon shows its `active-model`, if it names one. It
+     * changes the look only: what being on does, and when it ends, is the skill's own. Asked as [equipped] is, so it only
+     * reads.
+     */
+    fun active(player: Player) = false
 }
 
 /** One use of a skill: [player] uses the skill [id] at [level], 1 unless a listener of `SkillUseEvent` set another. */

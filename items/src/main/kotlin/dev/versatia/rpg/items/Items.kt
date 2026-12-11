@@ -35,6 +35,9 @@ interface Items {
     /** What [item] gives in its slot: its type's stats as the listeners of ItemStatsEvent change them; none for an item of no type. */
     fun statsOf(item: ItemStack): Map<NamespacedKey, Double>
 
+    /** What [item] multiplies stats by in its slot, as fractions (-0.2 is -20%): its type's `multipliers` as the listeners of ItemStatsEvent change them; none for an item of no type. */
+    fun multipliersOf(item: ItemStack): Map<NamespacedKey, Double>
+
     /** Checks again what [player] wears and holds, and what it gives: after the state a kind of [addRequirement] reads changed for them. */
     fun refresh(player: Player)
 

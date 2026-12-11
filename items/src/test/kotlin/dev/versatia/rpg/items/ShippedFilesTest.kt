@@ -2,6 +2,7 @@ package dev.versatia.rpg.items
 
 import dev.versatia.rpg.items.config.CatalogMapper
 import dev.versatia.rpg.items.config.LoreOrder
+import dev.versatia.rpg.items.config.SetsMapper
 import dev.versatia.rpg.items.config.Unusable
 import java.io.File
 import kotlin.test.AfterTest
@@ -38,6 +39,9 @@ class ShippedFilesTest {
 
     @Test
     fun `the shipped items yml has no type`() = assertEquals(emptyMap(), CatalogMapper.map(yaml("/resources/items.yml").getConfigurationSection("items")!!).types)
+
+    @Test
+    fun `the shipped items yml has no set`() = assertEquals(emptyMap(), SetsMapper.map(yaml("/resources/items.yml").getConfigurationSection("sets")!!))
 
     @Test
     fun `the shipped config yml lays out the default order`() {

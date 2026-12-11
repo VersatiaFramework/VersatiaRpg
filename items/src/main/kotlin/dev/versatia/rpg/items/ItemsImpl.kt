@@ -15,6 +15,7 @@ import org.bukkit.plugin.Plugin
 @ExposeSingleton
 internal class ItemsImpl(
     private val itemTypes: ItemTypes,
+    private val itemSets: ItemSets,
     private val looks: ItemLooks,
     private val use: ItemUse,
     private val extensions: LoreExtensions,
@@ -29,6 +30,21 @@ internal class ItemsImpl(
         return looks.refreshed(item) ?: item
     }
 
+    /** The sets of items.yml, by id, in the file's order. */
+    val sets: Map<String, ItemSet> get() = itemSets.all
+
+    /** Stacks of [type] holding [amount] items in all, made with [parameters], as many as the material stacks to. */
+    fun createStacks(type: ItemType, amount: Int, parameters: Map<String, String>): List<ItemStack> {
+        val most = ItemStack.of(type.material).maxStackSize
+        return (0 until amount step most).map { create(type.id, minOf(most, amount - it), parameters) }
+    }
+
+    /** Stacks of every type of [set] holding [amount] of its items each, the values of [parameters] going to each type that takes them. */
+    fun createStacks(set: ItemSet, amount: Int, parameters: Map<String, String>): List<ItemStack> {
+        set.problemOf(parameters)?.let { throw IllegalArgumentException(it.describe(set.id, set.parameters)) }
+        return set.types.flatMap { createStacks(it, amount, set.parametersFor(it, parameters)) }
+    }
+
     /** What is wrong with [parameters] for an item of [type], null when nothing. */
     fun problemOf(type: ItemType, parameters: Map<String, String>) = itemTypes.problemOf(type, parameters)
 
@@ -38,7 +54,9 @@ internal class ItemsImpl(
 
     override fun canUse(player: Player, item: ItemStack?) = itemTypes.canUse(player, item)
 
-    override fun statsOf(item: ItemStack) = itemTypes.typeOf(item)?.let { itemTypes.statsOf(item, it) }.orEmpty()
+    override fun statsOf(item: ItemStack) = itemTypes.typeOf(item)?.let { itemTypes.statsOf(item, it).add }.orEmpty()
+
+    override fun multipliersOf(item: ItemStack) = itemTypes.typeOf(item)?.let { itemTypes.statsOf(item, it).multipliers }.orEmpty()
 
     override fun refresh(player: Player) = use.recheck(player)
 

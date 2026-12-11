@@ -56,6 +56,33 @@ class CatalogMapperTest {
     }
 
     @Test
+    fun `a type reads its multipliers as fractions`() {
+        val type = read("items:\n  boots: {material: leather_boots, multipliers: {minecraft:movement_speed: -0.2}}\n").types.getValue("boots")
+        assertEquals(mapOf(NamespacedKey.minecraft("movement_speed") to -0.2), type.multipliers)
+    }
+
+    @Test
+    fun `a multiplier of a stat that is no id fails naming it`() =
+        assertContains(failure("items:\n  boots: {material: leather_boots, multipliers: {Move Speed: -0.2}}\n"), "Move Speed")
+
+    private fun sets(yaml: String) = SetsMapper.map(YamlConfiguration().apply { loadFromString(yaml) }.getConfigurationSection("sets")!!)
+
+    private fun setFailure(yaml: String) = assertFailsWith<ConfigurationValueException> { sets(yaml) }.message.orEmpty()
+
+    @Test
+    fun `a set lists the ids of its types in order`() =
+        assertEquals(mapOf("set_mage" to listOf("mage_helmet", "mage_boots")), sets("sets:\n  set_mage: [mage_helmet, mage_boots]\n"))
+
+    @Test
+    fun `a set without types fails naming it`() = assertContains(setFailure("sets:\n  set_mage: []\n"), "sets.set_mage")
+
+    @Test
+    fun `a set naming a bad type id fails naming it`() = assertContains(setFailure("sets:\n  set_mage: [Mage Helmet]\n"), "Mage Helmet")
+
+    @Test
+    fun `a set id that is no id fails naming it`() = assertContains(setFailure("sets:\n  Set Mage: [helmet]\n"), "Set Mage")
+
+    @Test
     fun `a type may be dropped and traded unless it says otherwise`() {
         val types = read("items:\n  stick: {material: stick}\n  ring: {material: emerald, droppable: false, tradeable: false}\n").types
         assertEquals(true to true, types.getValue("stick").let { it.droppable to it.tradeable })
@@ -69,6 +96,14 @@ class CatalogMapperTest {
     @Test
     fun `a type without requires requires nothing`() =
         assertEquals(ItemRequirements(), read("items:\n  stick: {material: stick, slot: hand}\n").types.getValue("stick").requirements)
+
+    @Test
+    fun `a type reads the range its attacks reach`() =
+        assertEquals(2.0..4.5, read("items:\n  hammer: {material: iron_sword, slot: hand, attack-range: {min: 2, max: 4.5}}\n").types.getValue("hammer").attackRange)
+
+    @Test
+    fun `a range ending before it starts fails naming it`() =
+        assertContains(failure("items:\n  hammer: {material: iron_sword, slot: hand, attack-range: {min: 3, max: 2}}\n"), "attack-range")
 
     @Test
     fun `a worn type reads its equipment`() =

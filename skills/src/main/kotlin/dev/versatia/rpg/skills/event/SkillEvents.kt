@@ -2,6 +2,7 @@ package dev.versatia.rpg.skills.event
 
 import kotlin.time.Duration
 import net.kyori.adventure.text.Component
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
 import org.bukkit.event.Event
@@ -64,9 +65,19 @@ class SkillUsedEvent(val player: Player, val id: String, val level: Int) : Event
  * Before the icon of the skill [id] shows on the bar of [player], whenever VersatiaRpg-Skills makes it: when it first
  * shows, when its cooldown starts or ends, at a reload of VersatiaRpg-Skills and when a plugin calls `Skills.refresh`.
  * A listener may add [lines] below the skill's own lore, such as a proficiency of the server's own; a line takes the
- * look of the style `skillLore` wherever it sets none.
+ * look of the style `skillLore` wherever it sets none. It may also set another [model], such as one showing that
+ * proficiency.
  */
-class SkillIconShowEvent(val player: Player, val id: String) : Event() {
+class SkillIconShowEvent(
+    val player: Player,
+    val id: String,
+    /**
+     * The model of the server's resource pack the icon is about to show: the one the skill's file names for the state
+     * it is in (ready, cooling down, switched on or unusable), null for the material's own. The pack must hold a model
+     * set here.
+     */
+    var model: NamespacedKey? = null,
+) : Event() {
     /** The lines below the skill's lore, none until a listener adds them. */
     val lines: MutableList<Component> = ArrayList()
 

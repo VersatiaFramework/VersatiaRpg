@@ -2,6 +2,7 @@ package dev.versatia.rpg.items.stats
 
 import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
+import dev.versatia.rpg.items.ItemStats
 import dev.versatia.rpg.items.config.ItemSettings
 import dev.versatia.rpg.items.use.ItemUse
 import dev.versatia.rpg.stats.Stat
@@ -30,7 +31,7 @@ internal interface StatsLink {
     fun withoutItems(player: Player, stat: NamespacedKey): Double
 
     /** Makes [stats] the part of [player]'s stats that items give. */
-    fun give(player: Player, stats: Map<NamespacedKey, Double>)
+    fun give(player: Player, stats: ItemStats)
 }
 
 /** Without VersatiaRpg-Stats on the server: no stat is known, and items give nothing. */
@@ -45,7 +46,7 @@ internal object NoStats : StatsLink {
 
     override fun withoutItems(player: Player, stat: NamespacedKey) = 0.0
 
-    override fun give(player: Player, stats: Map<NamespacedKey, Double>) = Unit
+    override fun give(player: Player, stats: ItemStats) = Unit
 }
 
 @ConditionalOnPlugin("VersatiaRpg-Stats")
@@ -61,8 +62,9 @@ internal class StatsBridge(private val stats: Stats) : StatsLink {
 
     override fun withoutItems(player: Player, stat: NamespacedKey) = stats[player].without(SOURCE)[Stat(stat)]
 
-    override fun give(player: Player, stats: Map<NamespacedKey, Double>) = this.stats.contribute(player, SOURCE) {
-        for ((key, amount) in stats) Stat(key).takeIf { it in this@StatsBridge.stats }?.let { add(it, amount) }
+    override fun give(player: Player, stats: ItemStats) = this.stats.contribute(player, SOURCE) {
+        for ((key, amount) in stats.add) Stat(key).takeIf { it in this@StatsBridge.stats }?.let { add(it, amount) }
+        for ((key, fraction) in stats.multipliers) Stat(key).takeIf { it in this@StatsBridge.stats }?.let { multiplyTotal(it, fraction) }
     }
 
     companion object {

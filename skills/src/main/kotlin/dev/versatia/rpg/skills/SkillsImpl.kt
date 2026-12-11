@@ -4,6 +4,7 @@ import dev.versatia.VersatiaEngine
 import dev.versatia.checkPrimaryThread
 import dev.versatia.di.ExposeSingleton
 import dev.versatia.rpg.skills.bar.SkillBar
+import dev.versatia.rpg.skills.bar.SkillIcons
 import dev.versatia.rpg.skills.event.SkillGrantedEvent
 import dev.versatia.rpg.skills.event.SkillRevokedEvent
 import dev.versatia.rpg.skills.registry.RegisteredSkill
@@ -14,6 +15,7 @@ import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
 
 /** The [Skills] of the server, and the door through which the plugins' skills come and go. */
 @ExposeSingleton
@@ -22,7 +24,15 @@ internal class SkillsImpl(
     private val sets: SkillSets,
     private val bar: SkillBar,
     private val uses: SkillUses,
+    private val icons: SkillIcons,
 ) : Skills {
+    override val registered get() = registry.ids
+
+    override fun icon(player: Player, id: String): ItemStack {
+        VersatiaEngine.checkPrimaryThread("Skills.icon")
+        return icons.icon(player, registry.require(id), null)
+    }
+
     override fun grant(player: Player, id: String): Boolean {
         VersatiaEngine.checkPrimaryThread("Skills.grant")
         registry.require(id)

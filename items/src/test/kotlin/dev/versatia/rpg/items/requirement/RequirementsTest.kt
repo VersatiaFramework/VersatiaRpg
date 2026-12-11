@@ -1,5 +1,6 @@
 package dev.versatia.rpg.items.requirement
 
+import dev.versatia.rpg.items.ItemStats
 import dev.versatia.rpg.items.ItemType
 import dev.versatia.rpg.items.LoreView
 import dev.versatia.rpg.items.Requirement
@@ -68,7 +69,7 @@ class RequirementsTest {
 
             override fun withoutItems(player: Player, stat: NamespacedKey) = strengthWithoutItems
 
-            override fun give(player: Player, stats: Map<NamespacedKey, Double>) = Unit
+            override fun give(player: Player, stats: ItemStats) = Unit
         }
         val requirements = Requirements(settings, Logger.getAnonymousLogger(), characters, stats)
         requirements.checkRequirements()

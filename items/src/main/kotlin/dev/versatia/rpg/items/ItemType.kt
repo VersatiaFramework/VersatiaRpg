@@ -33,6 +33,17 @@ data class ItemType(
     val droppable: Boolean = true,
     /** Whether a player may trade the items, with a villager or, with VersatiaTrade, with another player. */
     val tradeable: Boolean = true,
+    /**
+     * What the item multiplies each stat in its slot by, before the listeners of ItemStatsEvent change it: a fraction, so
+     * -0.2 is -20%. A stat's multipliers of all items multiply together and the product multiplies the stat after
+     * everything the items add.
+     */
+    val multipliers: Map<NamespacedKey, Double> = emptyMap(),
+    /**
+     * The distances in blocks, from the eyes, an attack with the item in the main hand reaches, such as `2.0..4.5` of a
+     * long weapon that cannot strike what stands closer; null for what its material has.
+     */
+    val attackRange: ClosedFloatingPointRange<Double>? = null,
 ) {
     /** The names of all values an item of the type may be made with, the required ones first. */
     val parameters get() = requiredParameters + optionalParameters

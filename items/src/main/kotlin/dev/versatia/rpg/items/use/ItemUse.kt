@@ -6,6 +6,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
 import dev.versatia.playerOrNull
+import dev.versatia.rpg.items.ItemStats
 import dev.versatia.rpg.items.ItemTypes
 import dev.versatia.rpg.items.ItemsPlugin
 import dev.versatia.rpg.items.config.CatalogMapper
@@ -19,7 +20,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent
 import java.util.UUID
 import org.bukkit.GameMode
-import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
@@ -62,7 +62,7 @@ internal class ItemUse(
     private val pending = LinkedHashMap<UUID, Due>()
 
     /** What items last gave each player online, so that an unchanged part is not set again. */
-    private val lastGiven = HashMap<UUID, Map<NamespacedKey, Double>>()
+    private val lastGiven = HashMap<UUID, ItemStats>()
 
     /**
      * Checks [player] a tick from now, giving the items in [slots] of their inventory the look of their type first, and
@@ -196,13 +196,13 @@ internal class ItemUse(
         (1 until HOTBAR).map { Math.floorMod(from + it * step, HOTBAR) }.firstOrNull { types.canUse(player, player.inventory.getItem(it)) }
 
     /** What the items [player] wears and holds give, each in its type's slot and only while they meet its requirements. */
-    private fun given(player: Player): Map<NamespacedKey, Double> {
-        val sum = LinkedHashMap<NamespacedKey, Double>()
+    private fun given(player: Player): ItemStats {
+        var sum = ItemStats.NONE
         for (slot in CatalogMapper.SLOTS) {
             val item = player.inventory.getItem(slot)
             val type = types.typeOf(item)?.takeIf { it.slot == slot } ?: continue
             if (!types.canUse(player, item)) continue
-            for ((stat, amount) in types.statsOf(item, type)) sum[stat] = (sum[stat] ?: 0.0) + amount
+            sum += types.statsOf(item, type)
         }
         return sum
     }

@@ -22,14 +22,17 @@ import org.bukkit.plugin.Plugin
 
 /**
  * The icons of skills on the bar: an item of the skill's look, named and described by its plugin's messages, with the
- * lines listeners of [SkillIconShowEvent] add for its player, and marked in its persistent data with the skill's id.
- * While the skill cools down the icon takes its cooldown look, and its count is the seconds left. An icon gives no
+ * lines listeners of [SkillIconShowEvent] add for its player and the model they set, and marked in its persistent data with the skill's id.
+ * While the skill cools down the icon takes its cooldown look, and its count is the seconds left; a ready skill whose
+ * player does not hold what it needs takes its unusable look, and one switched on takes its active look. An icon gives no
  * attributes.
  */
 @LocalBean
 internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, private val text: Text) {
     private val skillKey = NamespacedKey(plugin, "skill")
     private val coolingKey = NamespacedKey(plugin, "cooling")
+    private val unusableKey = NamespacedKey(plugin, "unusable")
+    private val activeKey = NamespacedKey(plugin, "active")
 
     /** The id of the skill [item] is the icon of, null for any other item. */
     fun skillOf(item: ItemStack?): String? =
@@ -38,22 +41,32 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
     /** The icon of [skill] for the bar of [player], cooling down for [left], or ready when it is null. */
     fun icon(player: Player, skill: RegisteredSkill, left: Duration?): ItemStack {
         val look = skill.look
-        val shape = if (left == null) look.icon else look.cooldownModel?.let { Icon(look.icon.material, it) } ?: settings.cooldownIcon
+        val active = isActive(player, skill, left)
+        val unusable = !active && isUnusable(player, skill, left)
+        val shape = when {
+            left != null -> look.cooldownModel?.let { Icon(look.icon.material, it) } ?: settings.cooldownIcon
+            active -> look.activeModel?.let { Icon(look.icon.material, it) } ?: look.icon
+            unusable -> Icon(look.icon.material, look.unusableModel)
+            else -> look.icon
+        }
         val item = ItemStack.of(shape.material)
         // A stack of more than one item cannot be damaged
         if (item.hasData(DataComponentTypes.MAX_DAMAGE)) item.unsetData(DataComponentTypes.MAX_DAMAGE)
         if (item.hasData(DataComponentTypes.DAMAGE)) item.unsetData(DataComponentTypes.DAMAGE)
         item.setData(DataComponentTypes.MAX_STACK_SIZE, MOST)
         item.setData(DataComponentTypes.ITEM_NAME, skill.name())
-        val added = SkillIconShowEvent(player, skill.id).also { it.callEvent() }.lines
+        val shown = SkillIconShowEvent(player, skill.id, shape.model).also { it.callEvent() }
+        val added = shown.lines
         val loreLook = if (added.isEmpty()) Style.empty() else lookOf(text.parse("<$LORE_STYLE>$PROBE</$LORE_STYLE>"))
         val lore = skill.lore() + added.map { Component.text().style(loreLook).append(it).build() }
         if (lore.isNotEmpty()) item.setData(DataComponentTypes.LORE, ItemLore.lore(lore))
-        shape.model?.let { item.setData(DataComponentTypes.ITEM_MODEL, it) }
+        shown.model?.let { item.setData(DataComponentTypes.ITEM_MODEL, it) }
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())
         item.editPersistentDataContainer { data ->
             data.set(skillKey, PersistentDataType.STRING, skill.id)
             if (left != null) data.set(coolingKey, PersistentDataType.BOOLEAN, true)
+            if (unusable) data.set(unusableKey, PersistentDataType.BOOLEAN, true)
+            if (active) data.set(activeKey, PersistentDataType.BOOLEAN, true)
         }
         item.amount = countOf(left)
         return item
@@ -61,10 +74,20 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
 
     /** [icon], an icon of [skill] on the bar of [player], as it shows [left] now: a new item for its slot, null when it shows that already. */
     fun update(player: Player, icon: ItemStack, skill: RegisteredSkill, left: Duration?): ItemStack? {
-        if (icon.persistentDataContainer.has(coolingKey) != (left != null)) return icon(player, skill, left)
+        val data = icon.persistentDataContainer
+        val active = isActive(player, skill, left)
+        if (data.has(coolingKey) != (left != null) || data.has(activeKey) != active || data.has(unusableKey) != (!active && isUnusable(player, skill, left)))
+            return icon(player, skill, left)
         val count = countOf(left)
         return if (icon.amount == count) null else icon.clone().also { it.amount = count }
     }
+
+    /** Whether the icon of [skill] shows that it is switched on for [player]. */
+    private fun isActive(player: Player, skill: RegisteredSkill, left: Duration?) = left == null && skill.action.active(player)
+
+    /** Whether the icon of [skill] shows that [player] does not hold what it needs: only a ready skill with a look for it. */
+    private fun isUnusable(player: Player, skill: RegisteredSkill, left: Duration?) =
+        left == null && skill.look.unusableModel != null && !skill.action.equipped(player)
 
     /** The count of an icon: the seconds its cooldown has left, at most [MOST]; 1 for a ready skill. */
     private fun countOf(left: Duration?) = left?.let { secondsOf(it).coerceAtMost(MOST.toLong()).toInt() } ?: 1

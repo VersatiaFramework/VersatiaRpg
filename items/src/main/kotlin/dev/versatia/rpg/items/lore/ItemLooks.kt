@@ -25,6 +25,7 @@ import dev.versatia.text.Argument
 import dev.versatia.text.Text
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.AttackRange
 import io.papermc.paper.datacomponent.item.Equippable
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -98,7 +99,19 @@ internal class ItemLooks(
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())
         val equippable = equippableOf(type, types.idOf(type.equipment, item))
         if (equippable != null) item.setData(DataComponentTypes.EQUIPPABLE, equippable) else item.resetData(DataComponentTypes.EQUIPPABLE)
+        val range = type.attackRange
+        if (range != null) item.setData(DataComponentTypes.ATTACK_RANGE, attackRangeOf(range)) else item.resetData(DataComponentTypes.ATTACK_RANGE)
     }
+
+    /** [range] with the margin and the creative reach of vanilla's spears. */
+    private fun attackRangeOf(range: ClosedFloatingPointRange<Double>) = AttackRange.attackRange()
+        .minReach(range.start.toFloat())
+        .maxReach(range.endInclusive.toFloat())
+        .minCreativeReach(range.start.toFloat())
+        .maxCreativeReach((range.endInclusive + CREATIVE_REACH).toFloat().coerceAtMost(64f))
+        .hitboxMargin(0.125f)
+        .mobFactor(0.5f)
+        .build()
 
     /**
      * How an item of [type] is worn: in the type's slot when its material is worn elsewhere or not at all, showing
@@ -121,12 +134,21 @@ internal class ItemLooks(
 
     private fun statLines(item: ItemStack, type: ItemType, frame: Frame): List<Component> {
         if (!stats.onServer) return emptyList()
-        return types.statsOf(item, type)
+        val given = types.statsOf(item, type)
+        val added = given.add
             .filter { (stat, amount) -> amount != 0.0 && stat !in lore.hiddenStats && stats.knows(stat) }
             .flatMap { (stat, amount) ->
                 val message = messages.getOrNull("lore.stat.${stat.namespace}.${stat.key}") ?: messages["lore.stat-line"]
                 frame.lines(message, arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("value", plain(amount)), arg("percent", plain(amount * 100))))
             }
+        val multiplied = given.multipliers
+            .filter { (stat, fraction) -> fraction != 0.0 && stat !in lore.hiddenStats && stats.knows(stat) }
+            .flatMap { (stat, fraction) ->
+                val message = messages.getOrNull("lore.multiplier.${stat.namespace}.${stat.key}") ?: messages["lore.multiplier-line"]
+                val percent = (if (fraction > 0) "+" else "") + plain(fraction * 100)
+                frame.lines(message, arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("percent", percent)))
+            }
+        return added + multiplied
     }
 
     /** The requirements of [type], those [reader] misses in the style `unmetRequirement` while `lore.unusable` is `requirements`. */
@@ -205,6 +227,9 @@ internal class ItemLooks(
 
         /** A text to read a style's look from. */
         const val PROBE = "x"
+
+        /** How much further a player in creative mode reaches with an item of a range of its own, as with a spear. */
+        const val CREATIVE_REACH = 2.0
 
         val SCOPE = Regex("[A-Za-z0-9_-]+")
 

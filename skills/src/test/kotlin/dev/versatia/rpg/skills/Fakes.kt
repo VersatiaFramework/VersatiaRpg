@@ -50,6 +50,13 @@ private class FakeMessage(override val key: String, override val raw: String) : 
 /** A skill that counts its uses. */
 internal class CountingSkill(override val cooldown: Duration = 5.seconds) : SkillAction {
     var uses = 0
+    var holdsWhatItNeeds = true
+
+    override fun equipped(player: Player) = holdsWhatItNeeds
+
+    var switchedOn = false
+
+    override fun active(player: Player) = switchedOn
 
     override fun use(use: SkillUse) {
         uses++
@@ -57,13 +64,19 @@ internal class CountingSkill(override val cooldown: Duration = 5.seconds) : Skil
 }
 
 /** A registered skill named after its id, with no lore. */
-internal fun registeredSkill(id: String, material: Material = Material.BLAZE_POWDER, cooldownModel: NamespacedKey? = null) = RegisteredSkill(
+internal fun registeredSkill(
+    id: String,
+    material: Material = Material.BLAZE_POWDER,
+    cooldownModel: NamespacedKey? = null,
+    unusableModel: NamespacedKey? = null,
+    activeModel: NamespacedKey? = null,
+) = RegisteredSkill(
     id,
     "TestPlugin",
     CountingSkill(),
     FakeMessages(mapOf("skill.$id.name" to id.replaceFirstChar(Char::uppercaseChar))),
     Proxy.newProxyInstance(Text::class.java.classLoader, arrayOf(Text::class.java)) { _, method, _ -> error("unexpected Text.${method.name}") } as Text,
-    SkillLook(Icon(material, null), cooldownModel),
+    SkillLook(Icon(material, null), cooldownModel, unusableModel = unusableModel, activeModel = activeModel),
 )
 
 /** A Text that knows the style `skillLore` alone, gray and upright as Skills ships it, and renders it as a tag holding its text. */

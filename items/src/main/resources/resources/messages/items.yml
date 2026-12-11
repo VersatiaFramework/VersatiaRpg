@@ -29,6 +29,10 @@ lore:
   # stat.minecraft.attack_damage
   stat-line: "<label>{stat}:</label> {value}"
   stat: {}
+  # A line of the part stats for what an item multiplies a stat by: {stat} is the stat's name, {percent} the change in
+  # percent with its sign (-20 or +10). A stat may have a line of its own, multiplier.<namespace>.<name>
+  multiplier-line: "<label>{stat}:</label> {percent}%"
+  multiplier: {}
   # The lines of the part requirements: {classes} are the names of the classes, {stat} and {amount} a stat and its least
   # value, {percent} that value times 100
   requirement:
@@ -36,17 +40,20 @@ lore:
     classes: "<label>Class:</label> {classes}"
     stat: "<label>{stat}:</label> {amount}"
 
-# /items give <player> <type> [amount] [name:value...]
+# /items give <player> <type or set> [amount] [name:value...]
 give:
   given: "<positive>Gave {player} {amount} × {item}."
+  # {set} is the id of the set, {items} the number of its types, {amount} how many of each was given
+  given-set: "<positive>Gave {player} the set {set}: {amount} × each of its {items} items."
   dropped: "<warning>The inventory of {player} was full; {amount} of them lie at their feet."
-  unknown-type: '<negative>There is no item type {id}. <hint>Types: {types}</hint>'
+  # {types} are the ids of the types and the sets
+  unknown-type: '<negative>There is no item type or set {id}. <hint>Types and sets: {types}</hint>'
   offline: "<negative>{name} is not online."
   # {option} is a word after the type that is neither the amount, first, nor a parameter's name:value
   bad-option: '<negative>"{option}" is neither an amount nor a parameter. <hint>Write [amount] then name:value, such as 2 upgradeLevel:8</hint>'
-  # {type} has no parameter {name}; {parameters} are those it has
+  # {type}, a type or a set, has no parameter {name}; {parameters} are those it has
   unknown-parameter: '<negative>{type} has no parameter {name}. <hint>Parameters: {parameters}</hint>'
-  # {type} requires the parameter {name}, which was left out
+  # {type}, a type or a set, requires the parameter {name}, which was left out
   missing-parameter: "<negative>{type} needs {name}: write {name}:value."
   # {value} given for {name} is not 1 to 64 lower-case letters, digits, _, - or .
   bad-value: '<negative>"{value}" is no value of {name}. <hint>A value is lower-case letters, digits, _, - or .</hint>'
@@ -64,3 +71,6 @@ list:
   heading: "<heading>Item types</heading>"
   type: "<neutral>{name} <hint>{id}</hint>"
   none: "<neutral>items.yml has no types yet."
+  # With sets in items.yml: the heading of their list, and a line each: {id} of the set, {types} the ids of its types
+  sets-heading: "<heading>Item sets</heading>"
+  set: "<neutral>{id} <hint>{types}</hint>"

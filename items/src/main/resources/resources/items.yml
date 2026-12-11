@@ -4,6 +4,8 @@
 #   equipment: optional, for a worn type: an equipment of the server's resource pack shown on the body, like model
 #   parameters: optional, the names of the values an item is made with, given as name:value by /items give (such
 #               as upgradeLevel:8): required, those every item has, and optional, those it may have
+#   attack-range: optional, of an item held in the main hand: the distances in blocks an attack with it reaches, such
+#                 as {min: 2, max: 4.5}, which cannot strike what stands closer; by default what the material has
 #   slot: where it gives its stats: hand, off_hand, head, chest, legs or feet; by default the material's own slot
 #         (head for a helmet), else hand
 #   stats: what it adds to stats of VersatiaRpg-Stats in its slot: vanilla attributes (minecraft:attack_damage,
@@ -15,6 +17,11 @@
 #   tradeable: optional, false keeps players from trading its items with villagers and, with VersatiaTrade, with others
 # The name and the description of each type are in messages/items.yml.
 items: {}
+# The sets of items: an id (like a type's, and no type's) and the ids of the types /items give gives together, such as
+#   set_mage: [mage_helmet, mage_chestplate]
+# A set takes the parameters of its types: /items give <player> set_mage upgradeLevel:6 needs every one a type requires,
+# and gives a value to each type that has a parameter of that name.
+sets: {}
 #items:
 #  short_sword:
 #    material: iron_sword

@@ -18,6 +18,8 @@ items:
       minecraft:attack_damage: 6
       minecraft:attack_speed: -2.4
       rpg:critical_chance: 5
+    multipliers:                # optional, fractions: -0.2 is -20%
+      minecraft:movement_speed: -0.05
     requires:
       level: 10
       classes: [warrior, barbarian]
@@ -30,6 +32,11 @@ type, given again whenever the item is touched: when it changes in a player's in
 when they open the inventory it lies in, and at a reload of the plugin. The stats are vanilla attributes
 and stats of the stats.yml of VersatiaRpg-Stats; a stat the server lacks, a class VersatiaRpg-Characters
 does not list and a type without a name fail the start or the reload, naming them.
+
+`stats` are added to what the player has. `multipliers` multiply it: the multipliers of one stat from
+all the items a player wears and holds multiply together (-0.2 and -0.15 give 0.8 × 0.85 = 0.68), and
+the product multiplies the stat after everything else adds up. The lore shows each as `lore.multiplier-line`
+(`{stat}`, `{percent}` with its sign), or a line of its own, `lore.multiplier.<namespace>.<name>`.
 
 `droppable: false` keeps players from dropping the items of a type (`locked.drop` of the messages tells them), a
 dispenser from ejecting them, and keeps them in the inventory of a player who dies. `tradeable: false` keeps them out of
@@ -57,6 +64,34 @@ items:
 and the equipment `shadow:light_1_8`; `items.create("shadow_helmet_1", 1, mapOf("upgradeLevel" to "8"))`
 does the same in code, and `items.parametersOf(item)` reads them (`{upgradeLevel=8}`). A value is 1 to 64 lower-case letters, digits, `_`, `-` or `.`, so that it fits an
 id. A worn type with an equipment keeps its material's equip sound.
+
+## Reach
+
+```yaml
+items:
+  war_hammer:
+    material: iron_sword
+    attack-range: {min: 2, max: 4.5}   # blocks from the eyes; no hit on what stands closer
+```
+
+`attack-range` gives the item the range of attack of vanilla's spears (their margin around the target,
+2 blocks more in creative), for an item held in the main hand. Without it the item keeps its material's:
+a spear's own, or the player's `minecraft:entity_interaction_range`.
+
+## Sets
+
+```yaml
+# plugins/VersatiaRpg-Items/items.yml
+sets:
+  set_mage: [mage_helmet_1, mage_chestplate_1, mage_leggings_1, mage_boots_1]
+```
+
+A set is types `/items give` gives together; its id differs from every type's, and a set that names a type
+items.yml lacks fails the start or the reload. `/items give Steve set_mage upgradeLevel:6` gives one of each
+type, `/items give Steve set_mage 2 upgradeLevel:6` two. The set takes the parameters of its types: one any
+type requires is required of the set, and a name several types share is one parameter whose value goes to every
+type that has it (a value for a name no type has is refused). A set is a thing of the command alone: the `Items` API and the dialogues
+know types only.
 
 ## Requirements
 
@@ -87,7 +122,7 @@ items.addRequirement(plugin, "rank", RankRequirement(messages))
 
 The items a player wears and holds give their stats as the part `items` of VersatiaRpg-Stats, each in its
 type's slot and only while the player meets its requirements. `ItemStatsEvent` lets a plugin change what
-an item gives from its data, such as a tier's multiplier or bonuses; the lore shows the same numbers.
+an item gives from its data, such as a tier's multiplier or bonuses, in `stats` and in `multipliers`; the lore shows the same numbers.
 
 ## Lore
 

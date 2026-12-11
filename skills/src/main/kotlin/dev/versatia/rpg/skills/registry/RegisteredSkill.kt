@@ -38,9 +38,17 @@ internal const val LORE_STYLE = "skillLore"
 
 /**
  * What the top of a skill's file says of it: its [icon] while it is ready, [cooldownModel] of the resource pack while it
- * cools down, if any, and the [places] it may be used in.
+ * cools down, if any, [unusableModel] while the player does not hold what it needs, if any, [activeModel] while it is
+ * switched on, if any, and the [places] it may be
+ * used in.
  */
-internal class SkillLook(val icon: Icon, val cooldownModel: NamespacedKey?, val places: Places = Places.SERVER)
+internal class SkillLook(
+    val icon: Icon,
+    val cooldownModel: NamespacedKey?,
+    val places: Places = Places.SERVER,
+    val unusableModel: NamespacedKey? = null,
+    val activeModel: NamespacedKey? = null,
+)
 
 /**
  * Whether a skill may be used under water and in the air, as `use-underwater` and `use-in-air` at the top of its file

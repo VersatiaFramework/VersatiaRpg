@@ -25,6 +25,9 @@ internal class ItemSettings {
     @Value("items", file = FILE, mapper = CatalogMapper::class)
     var catalog = Catalog.EMPTY
 
+    @Value("sets", file = FILE, mapper = SetsMapper::class)
+    var sets: Map<String, List<String>> = emptyMap()
+
     companion object {
         const val FILE = "items.yml"
     }
@@ -43,7 +46,26 @@ internal class Catalog(val types: Map<String, ItemType>, val requires: Map<Strin
     }
 }
 
-/** `items`: per type id, its `material`, optional `model`, `equipment` and `slot`, its `stats`, `requires` and `parameters`. */
+/** `sets`: per set id, the ids of the types it gives together, such as `set_mage: [mage_helmet, mage_chestplate]`. */
+internal object SetsMapper : SectionMapper<Map<String, List<String>>>() {
+    override fun map(section: ConfigurationSection) = section.getKeys(false).associateWith { id ->
+        if (!CatalogMapper.ID.matches(id)) {
+            throw ConfigurationValueException(
+                "Value at \"${section.pathOf(id)}\" is under $id, which is not a set id; a set id is 1 to 64 lower-case letters, digits, _ or -, such as set_mage",
+            )
+        }
+        val types = section.getStringListOrNull(id).orEmpty()
+        if (types.isEmpty()) {
+            throw ConfigurationValueException("Value at \"${section.pathOf(id)}\" lists no type; a set is a list of type ids, such as [mage_helmet, mage_chestplate]")
+        }
+        types.firstOrNull { !CatalogMapper.ID.matches(it) }?.let {
+            throw ConfigurationValueException("Value at \"${section.pathOf(id)}\" holds \"$it\", which is not a type id; a type id is 1 to 64 lower-case letters, digits, _ or -")
+        }
+        types
+    }
+}
+
+/** `items`: per type id, its `material`, optional `model`, `equipment`, `slot` and `attack-range`, its `stats`, `requires` and `parameters`. */
 internal object CatalogMapper : SectionMapper<Catalog>() {
     /** A type id, and the id of a class or of a part of the lore. */
     val ID = Regex("[a-z0-9_-]{1,64}")
@@ -81,12 +103,13 @@ internal object CatalogMapper : SectionMapper<Catalog>() {
             val parameters = requiredParameters + optionalParameters
             val model = templateOf(type, "model", parameters)
             val stats = amountsOf(type, "stats")
+            val multipliers = amountsOf(type, "multipliers")
             val required = if (type.contains("requires")) type.getConfigurationSectionOrThrow("requires") else null
             val requirements = requirementsOf(required)
             val slot = slotOf(type, material)
             val droppable = type.getBooleanOrNull("droppable") ?: true
             val tradeable = type.getBooleanOrNull("tradeable") ?: true
-            types[id] = ItemType(id, material, model, equipmentOf(type, slot, parameters), slot, stats, requirements, requiredParameters, optionalParameters, droppable, tradeable)
+            types[id] = ItemType(id, material, model, equipmentOf(type, slot, parameters), slot, stats, requirements, requiredParameters, optionalParameters, droppable, tradeable, multipliers, attackRangeOf(type, slot))
             if (required != null) requires[id] = required
         }
         return Catalog(types, requires)
@@ -137,6 +160,23 @@ internal object CatalogMapper : SectionMapper<Catalog>() {
             throw ConfigurationValueException("Value at \"${type.pathOf("equipment")}\" is $it, but the type's slot is ${slot.name.lowercase()}; equipment shows on the body, so the slot is head, chest, legs or feet")
         }
     }
+
+    private fun attackRangeOf(type: ConfigurationSection, slot: EquipmentSlot): ClosedFloatingPointRange<Double>? {
+        if (!type.contains("attack-range")) return null
+        val range = type.getConfigurationSectionOrThrow("attack-range")
+        val min = range.getDoubleOrThrow("min")
+        val max = range.getDoubleOrThrow("max")
+        if (min < 0 || max < min || max > FURTHEST) {
+            throw ConfigurationValueException("Value at \"${type.pathOf("attack-range")}\" is $min to $max blocks; write min and max from 0 to ${FURTHEST.toInt()}, min no more than max, such as {min: 2, max: 4.5}")
+        }
+        if (slot != EquipmentSlot.HAND) {
+            throw ConfigurationValueException("Value at \"${type.pathOf("attack-range")}\" is set, but the type's slot is ${slot.name.lowercase()}; only an item attacked with in the main hand has a range")
+        }
+        return min..max
+    }
+
+    /** The furthest vanilla lets an item reach. */
+    private const val FURTHEST = 64.0
 
     private fun slotOf(type: ConfigurationSection, material: Material): EquipmentSlot {
         val name = type.getStringOrNull("slot") ?: return material.equipmentSlot.takeIf { it in SLOTS } ?: EquipmentSlot.HAND

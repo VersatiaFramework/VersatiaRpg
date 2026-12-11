@@ -73,12 +73,17 @@ class WhirlwindSkill : SkillAction {
 The plugin lists VersatiaRpg-Skills under `softdepend`, compiles against it with `compileOnly`, and
 describes the skill in its own files: the name, `skill.<id>.name`, required, and the lore,
 `skill.<id>.lore`, in its messages; the icon, `material`, required, and the models of the server's
-resource pack, `model` and `cooldown-model`, at the top of the skill's own file, `skills/<id>.yml` of its
+resource pack, `model`, `cooldown-model` and `unusable-model`, at the top of the skill's own file, `skills/<id>.yml` of its
 data folder, when the plugin keeps a file per skill, and under `skills.<id>` of its `config.yml`
 otherwise. Next to the icon, `use-underwater` and `use-in-air` may let this skill, or keep it from being, used
 there, whatever the server's `config.yml` says; a key left out follows it. A reload of the plugin reads them again. The skill hurts with `use.hit(target, amount)`, as the player, so PvP, protected
 regions and VersatiaRpg-Combat treat it as any hit of theirs; the answer says whether the hit landed, its
 damage event not cancelled once every plugin had its say.
+
+A skill that needs something in the player's hands says so with `equipped(player)`, `true` by default: while it
+answers `false`, the icon of the ready skill shows `unusable-model`, if the skill names one. The icons follow it
+within a quarter of a second. It changes the look only: a listener of `SkillUseEvent` keeps the skill from being
+used and says why.
 
 ## API
 
@@ -86,7 +91,10 @@ damage event not cancelled once every plugin had its say.
 the first free place of the bar), `revoke(player, id)`, `known(player)`, `loadout(player)`,
 `place(player, id, place)`, `use(player, id)` (as picking its slot, Shift or not),
 `cooldown(player, id, duration)` and `refresh(player)` (makes the icons of the bar anew, after what a
-`SkillIconShowEvent` listener adds to them changed). With VersatiaRpg-Characters the skills, the bar and the cooldowns
+`SkillIconShowEvent` listener adds to them changed). A passive skill is one the player switches on and off: it has a `cooldown` of zero, answers
+`SkillAction.active(player)`, and its icon shows `active-model` of its file while it is on (an animated texture of the
+resource pack makes it pulse). `registered` holds the ids of every skill registered now,
+and `icon(player, id)` makes the icon of one as the bar shows it ready, for a menu of your own. With VersatiaRpg-Characters the skills, the bar and the cooldowns
 belong to the character played, else to the player; all of them are in the database
 (`database/migrations`). Events: [events.md](events.md#versatiarpg-skills).
 

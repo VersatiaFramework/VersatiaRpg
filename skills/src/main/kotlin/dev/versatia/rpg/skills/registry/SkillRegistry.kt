@@ -11,6 +11,8 @@ internal class SkillRegistry {
 
     operator fun contains(id: String) = id in skills
 
+    val ids get() = skills.keys.toList()
+
     /** The skill [id], else a failure naming the registered ones. */
     fun require(id: String) = skills[id]
         ?: throw IllegalArgumentException("No skill \"$id\" is registered; registered: ${skills.keys.joinToString { "\"$it\"" }.ifEmpty { "none" }}")

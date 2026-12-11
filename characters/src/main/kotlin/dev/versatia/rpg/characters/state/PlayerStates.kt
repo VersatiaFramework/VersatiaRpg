@@ -64,9 +64,9 @@ internal object PlayerStates {
         player.foodLevel = stash.food
         player.saturation = stash.saturation
         player.exhaustion = stash.exhaustion
+        player.totalExperience = stash.totalExperience
         player.level = stash.experienceLevel
         player.exp = stash.experienceProgress
-        player.totalExperience = stash.totalExperience
         player.clearActivePotionEffects()
         player.addPotionEffects(Effects.decode(stash.effects))
         player.fireTicks = 0
@@ -87,9 +87,9 @@ internal object PlayerStates {
         player.foodLevel = 20
         player.saturation = 5f
         player.exhaustion = 0f
+        player.totalExperience = 0
         player.level = START_LEVEL
         player.exp = 0f
-        player.totalExperience = 0
         player.clearActivePotionEffects()
         player.addPotionEffects(start.effects)
         player.fireTicks = 0

@@ -28,6 +28,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerItemHeldEvent
@@ -80,6 +81,55 @@ class SkillBarTest {
         assertEquals(2, icons.update(player, cooling, skill, 1500.milliseconds)?.amount)
         assertEquals(Material.IRON_SWORD, icons.update(player, cooling, skill, null)?.type)
         assertEquals(Material.GRAY_DYE, cooling.type)
+    }
+
+    @Test
+    fun `a ready icon shows the unusable look while the player does not hold what the skill needs`() {
+        val unusable = NamespacedKey.fromString("test:unusable")!!
+        val skill = registeredSkill("counter", unusableModel = unusable)
+        val action = skill.action as CountingSkill
+        val ready = icons.icon(player, skill, null)
+        action.holdsWhatItNeeds = false
+        val red = icons.update(player, ready, skill, null)!!
+        assertEquals(unusable, red.getData(DataComponentTypes.ITEM_MODEL))
+        assertNull(icons.update(player, red, skill, null))
+        assertEquals(Material.GRAY_DYE, icons.icon(player, skill, 2.seconds).type, "a cooling skill shows its cooldown")
+        action.holdsWhatItNeeds = true
+        assertEquals(ready.getData(DataComponentTypes.ITEM_MODEL), icons.update(player, red, skill, null)!!.getData(DataComponentTypes.ITEM_MODEL))
+    }
+
+    @Test
+    fun `a skill switched on shows its active look, whatever the player holds`() {
+        val active = NamespacedKey.fromString("test:active")!!
+        val skill = registeredSkill("stance", unusableModel = NamespacedKey.fromString("test:unusable")!!, activeModel = active)
+        val action = skill.action as CountingSkill
+        val ready = icons.icon(player, skill, null)
+        action.switchedOn = true
+        action.holdsWhatItNeeds = false
+        val on = icons.update(player, ready, skill, null)!!
+        assertEquals(active, on.getData(DataComponentTypes.ITEM_MODEL))
+        assertNull(icons.update(player, on, skill, null))
+        action.switchedOn = false
+        action.holdsWhatItNeeds = true
+        assertEquals(ready.getData(DataComponentTypes.ITEM_MODEL), icons.update(player, on, skill, null)!!.getData(DataComponentTypes.ITEM_MODEL))
+    }
+
+    @Test
+    fun `a listener sees the model of the state and may set another`() {
+        val ready = NamespacedKey.fromString("test:ready")!!
+        val own = NamespacedKey.fromString("test:ready_master")!!
+        val skill = registeredSkill("ranked", unusableModel = NamespacedKey.fromString("test:unusable")!!)
+        var offered: NamespacedKey? = null
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onShow(event: SkillIconShowEvent) {
+                offered = event.model
+                event.model = own
+            }
+        }, MockBukkit.createMockPlugin("ranks"))
+        (skill.action as CountingSkill).holdsWhatItNeeds = false
+        assertEquals(own, icons.icon(player, skill, null).getData(DataComponentTypes.ITEM_MODEL))
+        assertEquals(NamespacedKey.fromString("test:unusable"), offered)
     }
 
     @Test

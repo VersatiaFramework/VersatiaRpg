@@ -54,8 +54,13 @@ internal object Icons {
         throw ConfigurationValueException("The skill \"$id\" could not be read from $FOLDER/$id.yml: ${e.message}")
     }
 
-    private fun lookIn(section: ConfigurationSection) =
-        SkillLook(read(section), modelOf(section, "cooldown-model"), Places(flagOf(section, "use-underwater"), flagOf(section, "use-in-air")))
+    private fun lookIn(section: ConfigurationSection) = SkillLook(
+        read(section),
+        modelOf(section, "cooldown-model"),
+        Places(flagOf(section, "use-underwater"), flagOf(section, "use-in-air")),
+        modelOf(section, "unusable-model"),
+        modelOf(section, "active-model"),
+    )
 
     private fun flagOf(section: ConfigurationSection, key: String) = if (section.contains(key)) section.getBooleanOrThrow(key) else null
 
