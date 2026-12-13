@@ -18,6 +18,7 @@ do.
 | a hit | a skill's damage is a hit of the player's: with VersatiaRpg-Combat it starts combat mode as any hit does, and a skill that hurts nobody starts none |
 | cooldown | the icon takes the cooldown look, its count the seconds left |
 | a hand on an icon | moves to the first slot without one |
+| a skill that is not available | its icon leaves the bar and the skills after it move up; it comes back to its place once available |
 
 The database is the truth and the icons only show it: they are made as a player joins, respawns or plays
 a character, and whenever the skills change, and taken away as the player leaves, before a change of
@@ -85,10 +86,16 @@ answers `false`, the icon of the ready skill shows `unusable-model`, if the skil
 within a quarter of a second. It changes the look only: a listener of `SkillUseEvent` keeps the skill from being
 used and says why.
 
+A skill the player may not have at all for now, such as one of a shield they do not carry, says so with
+`available(player)`, `true` by default. While it answers `false` the icon leaves the bar, the skills after it
+move up, the slots past the last skill stay as they are, and the skill cannot be used. That the player knows it,
+its place and its cooldown stay. The bar follows within a quarter of a second.
+
 ## API
 
 `Skills`, exposed to the plugins started after VersatiaRpg-Skills: `grant(player, id)` (the skill takes
-the first free place of the bar), `revoke(player, id)`, `known(player)`, `loadout(player)`,
+the first free place of the bar), `revoke(player, id)`, `known(player)`, `loadout(player)` (the places of the bar),
+`shown(player)` (the hotbar slots as they are now, with the unavailable skills left out),
 `place(player, id, place)`, `use(player, id)` (as picking its slot, Shift or not),
 `cooldown(player, id, duration)` and `refresh(player)` (makes the icons of the bar anew, after what a
 `SkillIconShowEvent` listener adds to them changed). A passive skill is one the player switches on and off: it has a `cooldown` of zero, answers

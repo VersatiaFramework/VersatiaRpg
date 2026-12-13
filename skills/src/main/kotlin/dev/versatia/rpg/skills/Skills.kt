@@ -39,6 +39,13 @@ interface Skills {
     fun loadout(player: Player): List<String?>
 
     /**
+     * The hotbar slots of the bar of [player] as they are now: the id of the skill whose icon a slot holds, null where
+     * there is none. It differs from [loadout] while a skill before a slot is not
+     * [available][SkillAction.available].
+     */
+    fun shown(player: Player): List<String?>
+
+    /**
      * Puts the skill [id] on [place] of the bar of [player], 0 being the first; the skill on that place takes the place
      * [id] had, or none. False when [player] does not know [id]; fails when [place] is no place of the bar.
      */

@@ -5,6 +5,8 @@ import dev.versatia.di.LocalBean
 import dev.versatia.onlinePlayers
 import dev.versatia.rpg.skills.config.SkillSettings
 import dev.versatia.rpg.skills.registry.SkillRegistry
+import dev.versatia.rpg.skills.store.KnownSkill
+import dev.versatia.rpg.skills.store.SkillSet
 import dev.versatia.rpg.skills.store.SkillSets
 import java.time.Instant
 import org.bukkit.entity.Player
@@ -12,7 +14,8 @@ import org.bukkit.inventory.ItemStack
 
 /**
  * The skill bar of each player: the first `bar-size` slots of the hotbar, the icon of a skill on each place that has
- * one, every other slot the player's own. The database is the truth and the icons only show it: they are made anew
+ * one, every other slot the player's own. A skill that is not available to its player leaves no icon, and the skills
+ * after it move up. The database is the truth and the icons only show it: they are made anew
  * whenever a player's skills or cooldowns change, and taken away before anything saves the inventory, so that none
  * keeps them. Server thread only.
  */
@@ -35,10 +38,11 @@ internal class SkillBar(
         val set = sets.of(player) ?: return clear(player)
         val inventory = player.inventory
         val now = Instant.now()
+        val slots = layout(player, set)
         for (place in 0 until size) {
             val current = inventory.getItem(place)?.takeUnless { it.isEmpty }
             val shown = icons.skillOf(current)
-            val known = set.at(place)
+            val known = slots[place]
             val skill = known?.let { registry[it.id] }
             if (known == null || skill == null) {
                 if (shown != null) inventory.setItem(place, null)
@@ -56,6 +60,20 @@ internal class SkillBar(
         if (full) for (slot in size until inventory.size) if (icons.skillOf(inventory.getItem(slot)) != null) inventory.setItem(slot, null)
         if (icons.skillOf(inventory.getItem(inventory.heldItemSlot)) != null)
             (0 until HOTBAR).firstOrNull { icons.skillOf(inventory.getItem(it)) == null }?.let { inventory.heldItemSlot = it }
+    }
+
+    /** The id of the skill whose icon each slot of the bar of [player] holds now. */
+    fun shown(player: Player) = (0 until size).map { icons.skillOf(player.inventory.getItem(it)) }
+
+    /**
+     * The skill each slot is to show: the skills on their places, those not available to [player] left out and the ones
+     * after them moved up. The places past the last skill stay where they are.
+     */
+    private fun layout(player: Player, set: SkillSet): List<KnownSkill?> {
+        val places = (0 until size).map { set.at(it) }
+        val end = places.indexOfLast { it != null } + 1
+        val kept = places.take(end).filterNot { it != null && registry[it.id]?.action?.available(player) == false }
+        return kept + List(end - kept.size) { null } + places.drop(end)
     }
 
     /** [refresh] for every player online. */

@@ -35,6 +35,13 @@ interface SkillAction {
      * reads.
      */
     fun active(player: Player) = false
+
+    /**
+     * Whether the bar shows the skill to [player] now, such as one of a shield they do not carry. While it answers
+     * `false`, the icon leaves the bar, the skills after it move up, and the skill cannot be used; that the player knows
+     * it, its place and its cooldown stay. Asked as [equipped] is, so it only reads.
+     */
+    fun available(player: Player) = true
 }
 
 /** One use of a skill: [player] uses the skill [id] at [level], 1 unless a listener of `SkillUseEvent` set another. */

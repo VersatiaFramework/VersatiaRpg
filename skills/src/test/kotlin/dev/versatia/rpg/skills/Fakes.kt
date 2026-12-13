@@ -58,6 +58,10 @@ internal class CountingSkill(override val cooldown: Duration = 5.seconds) : Skil
 
     override fun active(player: Player) = switchedOn
 
+    var offered = true
+
+    override fun available(player: Player) = offered
+
     override fun use(use: SkillUse) {
         uses++
     }

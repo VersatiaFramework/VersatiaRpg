@@ -34,6 +34,11 @@ internal class SkillUses(
         val skill = registry[id] ?: return false
         val owner = sets.ownerOf(player) ?: return false
         val known = sets.of(player)?.get(id) ?: return false
+        // Its icon may still be on the bar for a moment after what it needs was put away
+        if (!skill.action.available(player)) {
+            bar.refresh(player)
+            return false
+        }
         val now = Instant.now()
         val skillArgument = arg("skill", SkillArgument(skill))
         known.left(now)?.let { left ->

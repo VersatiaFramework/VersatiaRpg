@@ -62,6 +62,8 @@ internal class SkillsImpl(
         return (0 until bar.size).map { set?.at(it)?.id }
     }
 
+    override fun shown(player: Player) = bar.shown(player)
+
     override fun place(player: Player, id: String, place: Int): Boolean {
         VersatiaEngine.checkPrimaryThread("Skills.place")
         require(place in 0 until bar.size) { "$place is no place of the skill bar, whose places are 0 to ${bar.size - 1}" }

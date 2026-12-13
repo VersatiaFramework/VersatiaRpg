@@ -164,6 +164,38 @@ class SkillBarTest {
     }
 
     @Test
+    fun `a skill that is not available leaves the bar, the ones after it move up, and it comes back to its place`() {
+        registry.register(listOf(registeredSkill("guard")))
+        val guard = registry.require("guard").action as CountingSkill
+        val inventory = player.inventory
+        inventory.setItem(3, ItemStack.of(Material.TORCH, 16))
+        skills[player] = learned("strike", "guard", "dash")
+        guard.offered = false
+        bar.refresh(player)
+        assertEquals(listOf("strike", "dash", null), bar.shown(player).take(3))
+        assertEquals(Material.TORCH, inventory.getItem(3)?.type, "the slots past the skills stay as they are")
+        assertEquals(1, skills[player]?.get("guard")?.place, "the place of the hidden skill is kept")
+        guard.offered = true
+        bar.refresh(player)
+        assertEquals(listOf("strike", "guard", "dash"), bar.shown(player).take(3))
+        assertEquals(Material.TORCH, inventory.getItem(3)?.type)
+    }
+
+    @Test
+    fun `a skill that is not available is not used, also from an icon not yet taken away`() {
+        val strike = registry.require("strike").action as CountingSkill
+        settings.useUnderwater = true
+        settings.useInAir = true
+        skills[player] = learned("strike")
+        bar.refresh(player)
+        val uses = SkillUses(registry, skills.sets, bar, FakeMessages(emptyMap()), Logger.getLogger("test"), Hits(), settings)
+        strike.offered = false
+        assertFalse(uses.use(player, "strike"))
+        assertEquals(0, strike.uses)
+        assertNull(bar.shown(player).first())
+    }
+
+    @Test
     fun `a hand on an icon moves to the first slot without one`() {
         player.inventory.heldItemSlot = 0
         skills[player] = learned("strike", "dash")
