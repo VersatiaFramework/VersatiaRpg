@@ -113,3 +113,26 @@ class MonsterAttackEvent(val monster: Mob, val type: String, val attack: String,
         fun getHandlerList() = handlerList
     }
 }
+
+/**
+ * Before [monster], of [type], uses its trait [trait], the id of its file: while it fights [target], or as [target]
+ * hurts it. Cancelled, the monster does not use it, and tries it again only once its cooldown is over.
+ */
+class MonsterTraitEvent(val monster: Mob, val type: String, val trait: String, val target: LivingEntity) : Event(), Cancellable {
+    private var cancelled = false
+
+    override fun isCancelled() = cancelled
+
+    override fun setCancelled(cancel: Boolean) {
+        cancelled = cancel
+    }
+
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}

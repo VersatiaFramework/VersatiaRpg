@@ -478,6 +478,7 @@ Package `dev.versatia.rpg.monsters.event`. `type` is a monster type's id, its pa
 | [`MonsterKillEvent`](#monsterkillevent) | when a player killed a monster, before its rewards | change the experience, the money and the drops |
 | [`PackWipedEvent`](#packwipedevent) | after the last monster of a pack died | change when the pack comes back |
 | [`MonsterAttackEvent`](#monsterattackevent) | before a monster uses a special attack | keep it from using it |
+| [`MonsterTraitEvent`](#monstertraitevent) | before a monster uses a trait | keep it from using it |
 
 ### MonsterSpawnEvent
 
@@ -501,3 +502,8 @@ without it.
 
 Cancellable. Before `monster`, of `type`, uses its special attack `attack`, the id of its file, against `target`.
 Cancelled, it does not, and tries again once the attack's cooldown is over.
+
+### MonsterTraitEvent
+
+Cancellable. Before `monster`, of `type`, uses its trait `trait`, the id of its file: while it fights `target`, or as
+`target`, a player, hurts it. Cancelled, it does not, and tries again once the trait's cooldown is over.

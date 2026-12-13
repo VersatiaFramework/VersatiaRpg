@@ -26,6 +26,7 @@ internal class MonsterType(
     val drops: DropTable,
     val attacks: List<String>,
     val levels: Map<Int, MonsterLevel>,
+    val traits: List<String> = emptyList(),
 ) {
     fun rewardsAt(level: Int) = levels[level]?.rewards ?: rewards
 }
@@ -82,8 +83,14 @@ internal class DropTable(val chance: Double, val entries: List<DropEntry>) {
     }
 }
 
-/** A special attack, a file of `attacks/`: its [kind], how often and from how far it is used, and what the kind read of the file. */
-internal class AttackDefinition(val id: String, val kind: String, val cooldownTicks: Int, val chance: Double, val range: Double, val value: Any)
+/**
+ * A special attack, a file of `attacks/`: its [kind], how often and from how far it is used, and what the kind read of the
+ * file; its [cooldown], in seconds, is drawn anew each time it is used.
+ */
+internal class AttackDefinition(val id: String, val kind: String, val cooldown: DecimalRange, val chance: Double, val range: Double, val value: Any)
+
+/** A trait, a file of `traits/`: its [kind], how often it is used, and what the kind read of the file; its [cooldown] as an attack's. */
+internal class TraitDefinition(val id: String, val kind: String, val cooldown: DecimalRange, val chance: Double, val value: Any)
 
 /**
  * A pack, a file of `packs/`: who it is made of, the regions it lives in and how long it takes to come back.
@@ -105,7 +112,12 @@ internal data class PackMember(val monster: String, val count: IntRange, val lev
 internal data class PackPlace(val region: String, val y: IntRange?)
 
 /** Everything the files define. */
-internal class Definitions(val monsters: Map<String, MonsterType>, val attacks: Map<String, AttackDefinition>, val packs: Map<String, PackType>) {
+internal class Definitions(
+    val monsters: Map<String, MonsterType>,
+    val attacks: Map<String, AttackDefinition>,
+    val packs: Map<String, PackType>,
+    val traits: Map<String, TraitDefinition> = emptyMap(),
+) {
     /** The packs of every region some pack lives in, by region id. */
     val regions: Map<String, List<PackType>> = packs.values.flatMap { pack -> pack.places.keys.map { it to pack } }.groupBy({ it.first }, { it.second })
 

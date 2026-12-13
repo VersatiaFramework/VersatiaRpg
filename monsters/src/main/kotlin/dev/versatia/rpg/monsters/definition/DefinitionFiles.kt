@@ -9,12 +9,13 @@ import org.yaml.snakeyaml.constructor.SafeConstructor
 import org.yaml.snakeyaml.error.YAMLException
 
 /**
- * The folders `attacks`, `monsters` and `packs` of the data folder: every `.yml` file in them, to any depth, defines one
+ * The folders `attacks`, `traits`, `monsters` and `packs` of the data folder: every `.yml` file in them, to any depth, defines one
  * thing whose id is its path without `.yml` (`forest/wolf`). All of them are read or none: the error names every file
  * that fails and its place.
  */
 internal object DefinitionFiles {
     const val ATTACKS = "attacks"
+    const val TRAITS = "traits"
     const val MONSTERS = "monsters"
     const val PACKS = "packs"
 
@@ -24,16 +25,17 @@ internal object DefinitionFiles {
     fun read(dataFolder: File, reader: DefinitionReader): Definitions {
         val errors = mutableListOf<String>()
         val attacks = read(dataFolder, ATTACKS, errors, reader::readAttack)
-        val monsters = read(dataFolder, MONSTERS, errors) { id, value -> reader.readMonster(id, value, attacks) }
+        val traits = read(dataFolder, TRAITS, errors, reader::readTrait)
+        val monsters = read(dataFolder, MONSTERS, errors) { id, value -> reader.readMonster(id, value, attacks, traits) }
         val packs = read(dataFolder, PACKS, errors) { id, value -> reader.readPack(id, value, monsters) }
         if (errors.isNotEmpty()) throw ConfigurationValueException("The monster files cannot be read:\n" + errors.joinToString("\n"))
-        return Definitions(monsters, attacks, packs)
+        return Definitions(monsters, attacks, packs, traits)
     }
 
     /** What tells that a file changed: its path, when it was last written and its size. */
     data class Stamp(val path: String, val modified: Long, val size: Long)
 
-    fun stamp(dataFolder: File) = listOf(ATTACKS, MONSTERS, PACKS).flatMap { folder ->
+    fun stamp(dataFolder: File) = listOf(ATTACKS, TRAITS, MONSTERS, PACKS).flatMap { folder ->
         files(dataFolder.resolve(folder)).map { Stamp(it.path, it.lastModified(), it.length()) }.toList()
     }
 

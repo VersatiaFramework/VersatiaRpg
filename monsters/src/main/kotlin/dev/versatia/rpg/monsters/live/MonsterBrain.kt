@@ -7,9 +7,11 @@ import dev.versatia.di.LocalBean
 import dev.versatia.rpg.monsters.MonsterBook
 import dev.versatia.rpg.monsters.MonsterSettings
 import dev.versatia.rpg.monsters.MonstersPlugin
-import dev.versatia.rpg.monsters.attack.AttackRegistry
 import dev.versatia.rpg.monsters.definition.Behavior
+import dev.versatia.rpg.monsters.definition.DecimalRange
 import dev.versatia.rpg.monsters.event.MonsterAttackEvent
+import dev.versatia.rpg.monsters.event.MonsterTraitEvent
+import dev.versatia.rpg.monsters.kind.KindRegistry
 import java.util.EnumSet
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -36,7 +38,7 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent
  * How monsters fight, in place of their model's own targeting: an aggressive one goes after the nearest player it sees
  * within its aggro range, every monster after a player who hits it; it chases them until they are dead, out of
  * survival and adventure, or its aggro range times `forget-range-multiplier` away, and strikes when near enough, or
- * uses a special attack of its file. A player another plugin hides, by cancelling the targeting, is not noticed.
+ * uses a special attack of its file; it uses the traits of its file while it fights and as players hurt it. A player another plugin hides, by cancelling the targeting, is not noticed.
  *
  * A monster of a pack may chase out of its region; with no one left to fight, it walks back to where its pack appeared
  * until it stands in the region again. It is never teleported there.
@@ -46,11 +48,11 @@ internal class MonsterBrain(
     plugin: MonstersPlugin,
     private val settings: MonsterSettings,
     private val book: MonsterBook,
-    private val attacks: AttackRegistry,
+    private val kinds: KindRegistry,
     private val live: LiveMonsters,
     private val logger: Logger,
 ) : Listener {
-    private val failedAttacks = HashSet<String>()
+    private val failed = HashSet<String>()
     private val key = GoalKey.of(Mob::class.java, NamespacedKey(plugin, "monster"))
 
     private val wanderKey = GoalKey.of(Mob::class.java, NamespacedKey(plugin, "wander"))
@@ -107,15 +109,39 @@ internal class MonsterBrain(
         return false
     }
 
+    /** The traits of a monster a player hurts, before the damage; one that keeps the damage off still turns it on them. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onHurtTraits(event: EntityDamageByEntityEvent) {
+        val monster = live[event.entity] ?: return
+        if (monster.type.traits.isEmpty()) return
+        val attacker = attacker(event)?.takeIf(::canAttack) ?: return
+        val now = monster.entity.ticksLived
+        for (id in monster.type.traits) {
+            val trait = book.definitions.traits[id] ?: continue
+            if (!kinds.isHurt(trait) || now < (monster.traitsReady[id] ?: 0) || Random.nextDouble() >= trait.chance) continue
+            monster.traitsReady[id] = now + ticks(trait.cooldown)
+            if (!MonsterTraitEvent(monster.entity, monster.type.id, id, attacker).callEvent()) continue
+            guarded(monster, "trait", id) { kinds.useHurt(trait, monster.entity, attacker, event) }
+            if (event.isCancelled) break
+        }
+        if (event.isCancelled) provoke(monster, attacker)
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onHurt(event: EntityDamageByEntityEvent) {
         val monster = live[event.entity] ?: return
-        val attacker = when (val damager = event.damager) {
-            is Player -> damager
-            is Projectile -> damager.shooter as? Player
-            else -> null
-        } ?: return
-        if (!canAttack(attacker)) return
+        val attacker = attacker(event)?.takeIf(::canAttack) ?: return
+        provoke(monster, attacker)
+    }
+
+    private fun attacker(event: EntityDamageByEntityEvent) = when (val damager = event.damager) {
+        is Player -> damager
+        is Projectile -> damager.shooter as? Player
+        else -> null
+    }
+
+    /** Turns [monster], and the rest of its pack, on [attacker], who hit it. */
+    private fun provoke(monster: LiveMonster, attacker: Player) {
         if (!isEngaged(monster)) monster.entity.target = attacker
         // The pack stands together: its other members turn on whoever struck one of them
         for (id in monster.pack?.members.orEmpty()) {
@@ -201,6 +227,7 @@ internal class MonsterBrain(
             monster.nextPath = now + PATH_TICKS
         }
         mob.lookAt(target)
+        fightingTraits(monster, target, now)
         if (now < monster.nextBlow) return
         val distance = mob.location.distance(target.location)
         if (!mob.hasLineOfSight(target)) return
@@ -223,19 +250,42 @@ internal class MonsterBrain(
                 monster.attacksReady[id] = now + ROLL_TICKS
                 continue
             }
-            monster.attacksReady[id] = now + attack.cooldownTicks
+            monster.attacksReady[id] = now + ticks(attack.cooldown)
             if (!MonsterAttackEvent(monster.entity, monster.type.id, id, target).callEvent()) continue
-            try {
-                attacks.use(attack, monster.entity, target)
-            } catch (e: Exception) {
-                // Once for each attack of each type: a broken one fails at every blow of every monster
-                if (failedAttacks.add("${monster.type.id} $id")) logger.log(Level.SEVERE, "The special attack $id of ${monster.type.id} failed; it is not said again", e)
-            }
+            guarded(monster, "special attack", id) { kinds.use(attack, monster.entity, target) }
             monster.nextBlow = now + cooldown(monster)
             return true
         }
         return false
     }
+
+    /** Tries the traits [monster] uses while it fights, each when ready, as likely as its chance; one whose chance failed waits a second. */
+    private fun fightingTraits(monster: LiveMonster, target: LivingEntity, now: Int) {
+        for (id in monster.type.traits) {
+            if (now < (monster.traitsReady[id] ?: 0)) continue
+            val trait = book.definitions.traits[id] ?: continue
+            if (!kinds.isFighting(trait)) continue
+            if (Random.nextDouble() >= trait.chance) {
+                monster.traitsReady[id] = now + ROLL_TICKS
+                continue
+            }
+            monster.traitsReady[id] = now + maxOf(ticks(trait.cooldown), ROLL_TICKS)
+            if (!MonsterTraitEvent(monster.entity, monster.type.id, id, target).callEvent()) continue
+            guarded(monster, "trait", id) { kinds.useFighting(trait, monster.entity, target) }
+        }
+    }
+
+    /** Runs [use], the special attack or the trait [id] of [monster]; a failure is logged once for each of them of each type, since a broken one fails every time. */
+    private inline fun guarded(monster: LiveMonster, what: String, id: String, use: () -> Unit) {
+        try {
+            use()
+        } catch (e: Exception) {
+            if (failed.add("${monster.type.id} $what $id")) logger.log(Level.SEVERE, "The $what $id of ${monster.type.id} failed; it is not said again", e)
+        }
+    }
+
+    /** [seconds] drawn and in ticks. */
+    private fun ticks(seconds: DecimalRange) = (seconds.roll() * TICKS_PER_SECOND).toInt()
 
     private fun aggroRange(monster: LiveMonster) = monster.type.aggroRange ?: settings.aggroRange
 
@@ -263,7 +313,7 @@ internal class MonsterBrain(
         /** The pace the pathfinder is asked for: the monster's own movement speed, which its type's `speed` has already scaled. */
         const val PACE = 1.0
 
-        /** How long, in ticks, a special attack whose chance failed waits to be tried again. */
+        /** How long, in ticks, a special attack or a trait used while fighting whose chance failed waits to be tried again; also the shortest cooldown of such a trait. */
         const val ROLL_TICKS = 20
     }
 }

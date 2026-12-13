@@ -6,37 +6,49 @@ import org.bukkit.Material
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Mob
 
-/** What a kind of special attack reads of its files: the keys it takes and how it reads them. */
-internal class AttackKind(val keys: List<String>, val read: (MonsterValue) -> Any)
+/** What a kind of special attack or of trait reads of its files: the keys it takes and how it reads them. */
+internal class Kind(val keys: List<String>, val read: (MonsterValue) -> Any)
 
 /**
  * Reads the files of VersatiaRpg-Monsters, one at a time, checking what each names against what was read before it:
- * the attacks first, then the monsters naming them, then the packs naming monsters. [itemExists] tells whether a type of
+ * the attacks and the traits first, then the monsters naming them, then the packs naming monsters. [itemExists] tells whether a type of
  * VersatiaRpg-Items exists, [regionExists] whether a region of VersatiaRegions does (null without VersatiaRegions, when
  * regions are not checked), [name] reads a monster's name, failing on a mistake, and [materialIsItem] tells whether a
  * plain item, `minecraft:bone`, exists.
  */
 internal class DefinitionReader(
-    private val kinds: Map<String, AttackKind>,
+    private val kinds: Map<String, Kind>,
     private val itemExists: (String) -> Boolean,
     private val regionExists: ((String) -> Boolean)?,
     private val name: (String) -> Component,
     private val materialIsItem: (String) -> Boolean = { id -> Material.matchMaterial(id)?.let { it.isItem && !it.isAir } == true },
+    private val traitKinds: Map<String, Kind> = emptyMap(),
 ) {
     fun readAttack(id: String, value: MonsterValue): AttackDefinition {
-        val type = value[TYPE]
-        val kindName = type.string()
-        val kind = kinds[kindName] ?: type.fail(
-            "is \"$kindName\", which is no kind of special attack; " +
-                if (kinds.isEmpty()) "no plugin has added any" else "the kinds are: ${kinds.keys.joinToString()}",
-        )
+        val (kindName, kind) = kind(value, kinds, "special attack")
         value.only(ATTACK_KEYS + kind.keys)
-        val cooldown = optional(value[COOLDOWN])?.double() ?: 10.0
-        if (cooldown < 0) value[COOLDOWN].fail("is less than 0")
-        return AttackDefinition(id, kindName, (cooldown * 20).toInt(), chance(value[CHANCE]) ?: 1.0, positive(value[RANGE]) ?: 3.0, kind.read(value))
+        return AttackDefinition(id, kindName, cooldown(value), chance(value[CHANCE]) ?: 1.0, positive(value[RANGE]) ?: 3.0, kind.read(value))
     }
 
-    fun readMonster(id: String, value: MonsterValue, attacks: Map<String, AttackDefinition>): MonsterType {
+    fun readTrait(id: String, value: MonsterValue): TraitDefinition {
+        val (kindName, kind) = kind(value, traitKinds, "trait")
+        value.only(TRAIT_KEYS + kind.keys)
+        return TraitDefinition(id, kindName, cooldown(value), chance(value[CHANCE]) ?: 1.0, kind.read(value))
+    }
+
+    private fun kind(value: MonsterValue, kinds: Map<String, Kind>, what: String): Pair<String, Kind> {
+        val type = value[TYPE]
+        val name = type.string()
+        val kind = kinds[name] ?: type.fail(
+            "is \"$name\", which is no kind of $what; " + if (kinds.isEmpty()) "no plugin has added any" else "the kinds are: ${kinds.keys.joinToString()}",
+        )
+        return name to kind
+    }
+
+    /** Seconds: a number, or a range such as `3-6` drawn anew each time; 10 without it. */
+    private fun cooldown(value: MonsterValue) = optional(value[COOLDOWN])?.let(Ranges::readDecimal) ?: DEFAULT_COOLDOWN
+
+    fun readMonster(id: String, value: MonsterValue, attacks: Map<String, AttackDefinition>, traits: Map<String, TraitDefinition> = emptyMap()): MonsterType {
         value.only(MONSTER_KEYS)
         val nameValue = value["name"]
         val name = try {
@@ -57,6 +69,9 @@ internal class DefinitionReader(
         val attackList = optional(value["attacks"])?.list().orEmpty().map { item ->
             item.string().also { if (it !in attacks) item.fail("is \"$it\", which names no file of attacks/") }
         }
+        val traitList = optional(value["traits"])?.list().orEmpty().map { item ->
+            item.string().also { if (it !in traits) item.fail("is \"$it\", which names no file of traits/") }
+        }
         val levelsValue = value["levels"]
         if (levelsValue.keys.isEmpty()) levelsValue.fail("names no level")
         val levels = levelsValue.keys.associate { key ->
@@ -72,7 +87,7 @@ internal class DefinitionReader(
             optional(regenerationValue)?.double()?.also { if (it < 0.0 || it > 1.0) regenerationValue.fail("is not from 0 to 1, a part of the monster's maximum health") },
             optional(value["rewards"])?.let(::readRewards) ?: Rewards.NONE,
             optional(value["drops"])?.let(::readDrops) ?: DropTable.NONE,
-            attackList, levels.toSortedMap(),
+            attackList, levels.toSortedMap(), traitList,
         )
     }
 
@@ -160,7 +175,12 @@ internal class DefinitionReader(
         const val CHANCE = "chance"
         const val RANGE = "range"
         val ATTACK_KEYS = listOf(TYPE, COOLDOWN, CHANCE, RANGE)
-        val MONSTER_KEYS = listOf("name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "attack-reach", "regeneration", "rewards", "drops", "attacks", "levels")
+        val TRAIT_KEYS = listOf(TYPE, COOLDOWN, CHANCE)
+        val DEFAULT_COOLDOWN = DecimalRange(10.0, 10.0)
+        val MONSTER_KEYS = listOf(
+            "name", "entity", "behavior", "aggro-range", "speed", "attack-cooldown-ticks", "attack-reach", "regeneration", "rewards", "drops", "attacks",
+            "traits", "levels",
+        )
         val LEVEL_KEYS = listOf("health", "damage", "defense", "rewards")
         val REWARD_KEYS = listOf("exp", "money")
         val DROP_KEYS = listOf("chance", "items")

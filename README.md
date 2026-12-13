@@ -138,8 +138,8 @@ the files of the plugin that adds it.
 how often objectives are checked, the particles above an objective's NPC, the action bar and whether the journal lies
 in the inventory's crafting grid. `/versatia reload quests` applies a change. See [docs/quests.md](docs/quests.md).
 
-`plugins/VersatiaRpg-Monsters/` holds the monsters in `monsters/`, their special attacks in `attacks/` and their packs
-in `packs/`, a file each; `config.yml` says how monsters notice and chase players and how packs come back, and the
+`plugins/VersatiaRpg-Monsters/` holds the monsters in `monsters/`, their special attacks in `attacks/`, their traits in
+`traits/` and their packs in `packs/`, a file each; `config.yml` says how monsters notice and chase players and how packs come back, and the
 values `monster-packs` and `monster-spawns` of a region of VersatiaRegions how many packs it holds and where they appear. `/versatia reload monsters` applies a
 change. See [docs/monsters.md](docs/monsters.md).
 
@@ -176,7 +176,7 @@ A plugin injects `Characters` (the character a player plays, their slots, playin
 type, what an item gives, whether a player may use it, parts of the lore and kinds of requirement of its
 own) or `Skills` (granting and revoking skills, the bar, using a skill, setting a cooldown) or `Economy` (the money of a player, adding and taking it) or `Quests` (where a
 player is with a quest, starting, moving and ending it, kinds of condition of its own) or `Monsters` (what an
-entity is as a monster, spawning one, kinds of special attack of its own) or `Stealth`
+entity is as a monster, spawning one, kinds of special attack and of trait of its own) or `Stealth`
 (whether a player is in stealth and from whom they are hidden, revealing them), adds skills
 with `@Skill`, and listens to the events of [docs/events.md](docs/events.md): stop a character from being
 created or played, hand out a starter kit, follow who plays what, stop combat mode from starting, add a

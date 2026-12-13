@@ -4,6 +4,8 @@ import org.bukkit.Location
 import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Mob
+import org.bukkit.entity.Player
+import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.plugin.Plugin
 
 /**
@@ -29,6 +31,12 @@ interface Monsters {
      * plugin and goes when it stops; added once the server has started, it makes the files be read again.
      */
     fun <T : Any> addAttack(plugin: Plugin, kind: String, attack: MonsterAttack<T>)
+
+    /**
+     * Adds the kind [kind] of traits, which a file of `traits/` names under `type`. A kind belongs to one plugin and goes
+     * when it stops; added once the server has started, it makes the files be read again.
+     */
+    fun <T : Any> addTrait(plugin: Plugin, kind: String, trait: MonsterTrait<T>)
 }
 
 /** A monster: of the type [type] at [level], in the pack [pack] (the id of its file), null for one spawned alone. */
@@ -48,4 +56,30 @@ interface MonsterAttack<T : Any> {
 
     /** [monster] uses the attack against [target]; on the server thread. */
     fun use(monster: Mob, target: LivingEntity, value: T)
+}
+
+/**
+ * A kind of trait, written as a file of `traits/` whose `type` names it and added with [Monsters.addTrait]; [T] is what
+ * [read] makes of the file. A monster whose file lists the trait uses it besides its blows, at most once every
+ * `cooldown-seconds` and with the probability `chance`: a [FightingTrait] while it fights, a [HurtTrait] when a player
+ * hurts it. Implementations end in `Trait`.
+ */
+sealed interface MonsterTrait<T : Any> {
+    /** The keys of the file besides `type`, `cooldown-seconds` and `chance`; any other key fails the reading. */
+    val keys: List<String> get() = emptyList()
+
+    /** Reads the file when the files are read; [MonsterValue.fail] names a mistake, which keeps them from being read. */
+    fun read(value: MonsterValue): T
+}
+
+/** A trait tried every second while the monster fights, besides its blows: a sprint, a howl calling its pack. */
+interface FightingTrait<T : Any> : MonsterTrait<T> {
+    /** [monster] uses the trait while it fights [target]; on the server thread. */
+    fun use(monster: Mob, target: LivingEntity, value: T)
+}
+
+/** A trait tried whenever a player hurts the monster, before the damage: a dodge, a guard, a rage at low health. */
+interface HurtTrait<T : Any> : MonsterTrait<T> {
+    /** [monster] uses the trait as [attacker] hurts it, on the server thread; [event] may still be cancelled or its damage changed. */
+    fun use(monster: Mob, attacker: Player, event: EntityDamageByEntityEvent, value: T)
 }

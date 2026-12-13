@@ -41,6 +41,9 @@ internal class LiveMonster(var entity: Mob, val type: MonsterType, val level: In
 
     /** When, in the entity's ticks lived, each special attack may be tried again, by the attack's id. */
     val attacksReady = HashMap<String, Int>()
+
+    /** When, in the entity's ticks lived, each trait may be tried again, by the trait's id. */
+    val traitsReady = HashMap<String, Int>()
 }
 
 /** Every monster the server runs, by its entity's UUID. Server thread only. */

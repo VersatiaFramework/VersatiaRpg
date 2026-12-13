@@ -7,7 +7,7 @@ monster stand its level, its name and a bar of its health. No monster is saved w
 the server runs them.
 
 The files are read once the server has started, so that every plugin has added its items, regions and kinds of
-special attacks, and again at every `/versatia reload monsters`; a mistake in any file keeps all of them from being
+special attacks and traits, and again at every `/versatia reload monsters`; a mistake in any file keeps all of them from being
 read and is named with its file and its place. A successful reading removes every monster and lets the packs appear
 anew.
 
@@ -32,6 +32,7 @@ drops:
     minecraft:bone: { weight: 0.5, amount: 1-2 }
     corrupted_pelt: 1.0
 attacks: []
+traits: []
 levels:
   1: { health: 20, damage: 2-4 }
   2: { health: 26, damage: 3-5, defense: 1 }
@@ -51,6 +52,7 @@ levels:
 | `rewards` | `exp` and `money` of a kill, each a number or a range such as `4-7` drawn evenly; none without it. `exp` may be a part of a point, `0.2-0.35`; `money` is whole |
 | `drops` | `chance`, from 0 to 1 (1 by default), that a kill drops anything; then one line of `items`, each as likely as its weight against the sum of the weights |
 | `attacks` | the ids of files of `attacks/` it uses besides its blows |
+| `traits` | the ids of files of `traits/` it uses while it fights or as players hurt it |
 | `levels` | every level it may have, from 1: `health` (required), `damage` (a number or a range such as `2-4.5`) and `defense` (0 by default), and `rewards` of its own in place of the file's |
 
 A line of `items` is a type of VersatiaRpg-Items or a plain item, `minecraft:bone`, with its weight, or with
@@ -97,12 +99,38 @@ strength: 1.2
 | Key | |
 |---|---|
 | `type` | the kind of special attack |
-| `cooldown-seconds` | how long a monster waits to use it again; 10 by default |
+| `cooldown-seconds` | how long a monster waits to use it again: a number, or a range such as `3-6` drawn anew each time; 10 by default |
 | `chance` | how likely a monster uses it, when it may, from 0 to 1; 1 by default. A failed chance is tried again a second later |
 | `range` | how near, in blocks, its target must be; 3 by default |
 
 The kind reads every other key. A monster ready to strike that sees its target tries its special attacks first, in
 a random order; one it uses takes the place of its blow.
+
+## Traits
+
+A file of `plugins/VersatiaRpg-Monsters/traits/` is a trait, which monsters name in `traits`: something a monster does
+besides its blows, such as a burst of speed or a dodge. Its `type` is a kind of trait another plugin adds with
+`Monsters.addTrait`; VersatiaRpg-Monsters adds none.
+
+```yaml title="plugins/VersatiaRpg-Monsters/traits/sprint.yml"
+type: sprint
+cooldown-seconds: 3-6
+boost: 0.4
+```
+
+| Key | |
+|---|---|
+| `type` | the kind of trait |
+| `cooldown-seconds` | how long a monster waits to use it again: a number, or a range such as `3-6` drawn anew each time; 10 by default |
+| `chance` | how likely a monster uses it, when it may, from 0 to 1; 1 by default |
+
+The kind reads every other key, and decides when the trait is tried:
+
+- **while the monster fights**, every second, whether or not it strikes; a failed chance is tried again a second
+  later, and a trait is used at most once a second. The file above gives a fighting monster a burst every 3 to 6 seconds, which
+  reads better to a player than a chance every second, whose bursts come in streaks;
+- **as a player hurts it**, at every blow or arrow, before the damage, so the trait may keep the damage off or change
+  it. A monster that keeps a blow off still turns on the player who struck.
 
 ## A pack file
 
@@ -230,14 +258,23 @@ A plugin injects `Monsters`:
 monsters.of(entity)                    // MonsterInfo(type, level, pack), null for any other entity
 monsters.spawn("corrupted_wolf", 2, location)
 monsters.addAttack(plugin, "leap", LeapAttack)
+monsters.addTrait(plugin, "sprint", SprintTrait)
 ```
 
 A kind of special attack implements `MonsterAttack<T>`: `keys` it takes besides those of every attack, `read` makes
 a `T` of a file, failing through `MonsterValue.fail`, and `use(monster, target, value)` does the attack. A kind added
 once the server has started has the files read again; a kind goes with the plugin that added it.
 
+A kind of trait implements `FightingTrait<T>`, whose `use(monster, target, value)` runs while the monster fights, or
+`HurtTrait<T>`, whose `use(monster, attacker, event, value)` runs as a player hurts it, with the
+`EntityDamageByEntityEvent` it may cancel or whose damage it may change; `keys` and `read` are those of an attack. A
+trait that lasts, such as a sprint, puts on what lasts itself (a potion effect, an attribute modifier) and takes it
+off when it ends. Kinds of special attack end in `Attack`, kinds of trait in `Trait`; a plugin adds both in a
+`PLUGIN_START_ONLY` function.
+
 The events, in `dev.versatia.rpg.monsters.event`, are in [events.md](events.md): `MonsterSpawnEvent`,
-`MonsterKillEvent`, where a server's glue sets what a kill gives, `PackWipedEvent` and `MonsterAttackEvent`.
+`MonsterKillEvent`, where a server's glue sets what a kill gives, `PackWipedEvent`, `MonsterAttackEvent` and
+`MonsterTraitEvent`.
 
 ## Other plugins
 

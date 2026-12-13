@@ -3,10 +3,10 @@ package dev.versatia.rpg.monsters
 import dev.versatia.Phase
 import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
-import dev.versatia.rpg.monsters.definition.AttackKind
 import dev.versatia.rpg.monsters.definition.DefinitionFiles
 import dev.versatia.rpg.monsters.definition.DefinitionReader
 import dev.versatia.rpg.monsters.definition.Definitions
+import dev.versatia.rpg.monsters.definition.Kind
 import dev.versatia.rpg.monsters.link.ItemsLink
 import dev.versatia.rpg.monsters.link.NoItems
 import dev.versatia.rpg.monsters.link.NoRegions
@@ -20,8 +20,8 @@ import org.bukkit.event.Listener
 import org.bukkit.event.server.ServerLoadEvent
 
 /**
- * The files of `attacks/`, `monsters/` and `packs/`, read once the server has started, when every plugin has added its
- * kinds of attacks and its items and regions exist, and again at every reload, which a mistake fails; a failed read
+ * The files of `attacks/`, `traits/`, `monsters/` and `packs/`, read once the server has started, when every plugin has
+ * added its kinds of attacks and traits and its items and regions exist, and again at every reload, which a mistake fails; a failed read
  * keeps what was read before, and at the server's start leaves nothing. Every successful read raises [version]. Server thread only.
  */
 @LocalBean
@@ -46,8 +46,9 @@ internal class MonsterBook(
     var failure: String? = null
         private set
 
-    /** The kinds of special attacks files may name. */
-    var kinds = emptyMap<String, AttackKind>()
+    /** The kinds of special attacks and of traits files may name. */
+    var kinds = emptyMap<String, Kind>()
+    var traitKinds = emptyMap<String, Kind>()
 
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun reload() {
@@ -73,7 +74,7 @@ internal class MonsterBook(
 
     private fun readOrFail() {
         try {
-            definitions = DefinitionFiles.read(folder, DefinitionReader(kinds, items::exists, if (regions.isPresent) regions::exists else null, ::name))
+            definitions = DefinitionFiles.read(folder, DefinitionReader(kinds, items::exists, if (regions.isPresent) regions::exists else null, ::name, traitKinds = traitKinds))
         } catch (e: ConfigurationValueException) {
             failure = e.message
             throw e
