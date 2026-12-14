@@ -8,7 +8,7 @@ dodge-denied: "<warning>You cannot dodge now."
 # Floating up from a creature that a player hit: {amount} the damage it took. A critical blow, one that ignores armour
 # and one that is both read in the styles indicatorCritical, indicatorPiercing and indicatorCriticalPiercing
 indicator:
-  damage: "<indicatorDamage>-{amount}"
-  critical: "<bold><indicatorCritical>-{amount}"
-  piercing: "<bold><indicatorPiercing>-{amount}"
-  critical-piercing: "<bold><indicatorCriticalPiercing>-{amount}"
+  damage: "<indicatorDamage>{amount}</indicatorDamage>"
+  critical: "<bold><indicatorCritical>{amount}</indicatorCritical></bold>"
+  piercing: "<bold><indicatorPiercing>{amount}</indicatorPiercing></bold>"
+  critical-piercing: "<bold><indicatorCriticalPiercing>{amount}</indicatorCriticalPiercing></bold>"

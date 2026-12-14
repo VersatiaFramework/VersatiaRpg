@@ -9,7 +9,6 @@ import dev.versatia.text.arg
 import dev.versatia.util.scheduler.runTask
 import dev.versatia.util.scheduler.runTaskLater
 import java.util.Locale
-import kotlin.math.min
 import kotlin.math.pow
 import kotlin.random.Random
 import net.kyori.adventure.text.Component
@@ -31,8 +30,8 @@ import org.joml.AxisAngle4f
 import org.joml.Vector3f
 
 /**
- * The text that floats up from the centre of a creature's hitbox and fades: the damage a player dealt it, a creature
- * or another player, `indicator.damage`, in another colour for a critical blow (`indicator.critical`), one that ignores
+ * The text that floats up from the centre of a creature's hitbox and fades: the whole damage of a blow a player dealt it, a creature
+ * or another player, whatever it had left, `indicator.damage`, in another colour for a critical blow (`indicator.critical`), one that ignores
  * armour (`indicator.piercing`) and one that is both (`indicator.critical-piercing`). An indicator is a text display
  * that lives `indicators.lifetime-ticks` and is never saved with the world. Health regained shows nothing.
  */
@@ -66,8 +65,7 @@ internal class Indicators(
             else -> null
         } ?: return
         if (!attacker.isValid) return
-        // The health only falls after the event: a blow that kills shows what was left to take
-        val dealt = min(event.finalDamage, victim.health)
+        val dealt = event.finalDamage
         if (dealt < minShown()) return
         val critical = event.isCritical || flag?.critical == true
         val piercing = DamageTypeTags.BYPASSES_ARMOR.isTagged(event.damageSource.damageType) || flag?.piercing == true

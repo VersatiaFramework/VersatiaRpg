@@ -46,20 +46,20 @@ indicators:
 | `dodge.lift` | how high the leap carries, as an upward speed in blocks per tick |
 | `dodge.cooldown` | the time before the same player dodges again; `0s` for none |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |
-| `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `-5` |
+| `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `5` |
 | `indicators.lifetime-ticks` | how long an indicator floats |
 | `indicators.rise` | how far, in blocks, it climbs |
 
 ## Damage indicators
 
 From the centre of the hitbox of a creature a player hits (a mob or another player; not an armor stand) the damage floats
-up as `-4`: what the creature loses, armour taken off, and no more than it had left. Arrows count for the player who
+up as `4`: the whole damage of the blow, armour taken off, even where it exceeds what the creature had left. Arrows count for the player who
 shot them. Everyone near sees it. Health regained shows nothing. The colour tells the blow, by the styles of
 `styles.yml` named in `messages/combat.yml`:
 
 | Blow | Text | Style | Colour, like the particles |
 |---|---|---|---|
-| plain | `indicator.damage` | `indicatorDamage` | red |
+| plain | `indicator.damage` | `indicatorDamage` | white |
 | critical | `indicator.critical` | `indicatorCritical` | gold, a critical hit's |
 | ignores armour (a damage type tagged `bypasses_armor`) | `indicator.piercing` | `indicatorPiercing` | light blue, an enchanted weapon's |
 | both | `indicator.critical-piercing` | `indicatorCriticalPiercing` | purple, the one they show together |
