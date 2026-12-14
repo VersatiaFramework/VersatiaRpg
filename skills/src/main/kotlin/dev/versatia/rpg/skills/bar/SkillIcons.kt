@@ -56,9 +56,9 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         item.setData(DataComponentTypes.MAX_STACK_SIZE, MOST)
         item.setData(DataComponentTypes.ITEM_NAME, skill.name())
         val shown = SkillIconShowEvent(player, skill.id, shape.model).also { it.callEvent() }
-        val added = shown.lines
-        val loreLook = if (added.isEmpty()) Style.empty() else lookOf(text.parse("<$LORE_STYLE>$PROBE</$LORE_STYLE>"))
-        val lore = skill.lore() + added.map { Component.text().style(loreLook).append(it).build() }
+        val loreLook = if (shown.linesAbove.isEmpty() && shown.lines.isEmpty()) Style.empty() else lookOf(text.parse("<$LORE_STYLE>$PROBE</$LORE_STYLE>"))
+        fun List<Component>.inLoreLook() = map { Component.text().style(loreLook).append(it).build() }
+        val lore = shown.linesAbove.inLoreLook() + skill.lore() + shown.lines.inLoreLook()
         if (lore.isNotEmpty()) item.setData(DataComponentTypes.LORE, ItemLore.lore(lore))
         shown.model?.let { item.setData(DataComponentTypes.ITEM_MODEL, it) }
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())

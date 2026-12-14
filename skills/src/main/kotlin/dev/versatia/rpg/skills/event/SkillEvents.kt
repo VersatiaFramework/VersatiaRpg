@@ -64,9 +64,9 @@ class SkillUsedEvent(val player: Player, val id: String, val level: Int) : Event
 /**
  * Before the icon of the skill [id] shows on the bar of [player], whenever VersatiaRpg-Skills makes it: when it first
  * shows, when its cooldown starts or ends, at a reload of VersatiaRpg-Skills and when a plugin calls `Skills.refresh`.
- * A listener may add [lines] below the skill's own lore, such as a proficiency of the server's own; a line takes the
- * look of the style `skillLore` wherever it sets none. It may also set another [model], such as one showing that
- * proficiency.
+ * A listener may add [lines] below the skill's own lore and [linesAbove] above it, such as a proficiency of the server's
+ * own; a line takes the look of the style `skillLore` wherever it sets none. It may also set another [model], such as one
+ * showing that proficiency.
  */
 class SkillIconShowEvent(
     val player: Player,
@@ -78,6 +78,9 @@ class SkillIconShowEvent(
      */
     var model: NamespacedKey? = null,
 ) : Event() {
+    /** The lines above the skill's lore, none until a listener adds them; an empty one sets them apart from it. */
+    val linesAbove: MutableList<Component> = ArrayList()
+
     /** The lines below the skill's lore, none until a listener adds them. */
     val lines: MutableList<Component> = ArrayList()
 

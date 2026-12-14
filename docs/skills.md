@@ -54,7 +54,7 @@ VersatiaRpg-Skills denies its own `SkillUseEvent` at the lowest priority, so a s
 `messages/skills.yml` holds the lines players read: `cooling-down`, `use-denied`, `underwater`, `in-air`,
 `region` and `sneak-to-use`.
 `styles.yml` ships `skillLore`, the style of every line of a skill's lore on its icon and of the lines
-other plugins add below it; a skill's name
+other plugins add above or below it; a skill's name
 in a message takes the style `skill` where the server defines one.
 
 ## Adding a skill

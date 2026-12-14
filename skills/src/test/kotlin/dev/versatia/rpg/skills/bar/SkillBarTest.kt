@@ -133,14 +133,14 @@ class SkillBarTest {
     }
 
     @Test
-    fun `lines a listener adds show below the skill's lore, in the lore's look wherever they set none`() {
+    fun `lines a listener adds show above and below the skill's lore, in the lore's look wherever they set none`() {
         val strike = registry.require("strike")
         assertFalse(icons.icon(player, strike, null).hasData(DataComponentTypes.LORE), "a skill without lore and lines has none")
         server.pluginManager.registerEvents(object : Listener {
             @EventHandler
             fun onShow(event: SkillIconShowEvent) {
-                event.lines += Component.text("Proficiency: A9")
                 event.lines += Component.text("Gold", NamedTextColor.GOLD)
+                event.linesAbove += Component.text("Proficiency: A9")
             }
         }, plugin)
         val (plain, gold) = icons.icon(player, strike, null).getData(DataComponentTypes.LORE)!!.lines()
