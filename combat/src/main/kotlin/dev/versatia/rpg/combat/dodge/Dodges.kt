@@ -20,7 +20,8 @@ import org.bukkit.util.BoundingBox
 
 /**
  * A dodge: a player who presses sneak while holding a movement key leaps that way, as `dodge` of config.yml says, in
- * combat mode alone by default. Sneak pressed without a movement key is plain sneaking. Server thread only.
+ * combat mode alone by default, further for a faster player ([DodgeSpeed]). Sneak pressed without a movement key is
+ * plain sneaking. Server thread only.
  */
 @LocalBean
 internal class Dodges(private val modes: CombatModes, private val settings: CombatSettings, private val messages: Messages) : Listener {
@@ -31,7 +32,8 @@ internal class Dodges(private val modes: CombatModes, private val settings: Comb
         val player = event.player
         if (!event.isSneaking || !mayDodge(player)) return
         val direction = DodgeDirections.of(player.currentInput, player.location.yaw) ?: return
-        val dodge = DodgeEvent(player, direction, settings.dodgeStrength, settings.dodgeLift)
+        val strength = settings.dodgeStrength * if (settings.dodgeScalesWithSpeed) DodgeSpeed.of(player) else 1.0
+        val dodge = DodgeEvent(player, direction, strength, settings.dodgeLift)
         if (!dodge.callEvent()) {
             dodge.reason?.let(player::sendMessage) ?: messages["dodge-denied"].send(player)
             return

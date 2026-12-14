@@ -49,6 +49,9 @@ internal class CombatSettings {
     @Value("dodge.strength", mapper = NonNegative::class)
     var dodgeStrength = 0.9
 
+    @Value("dodge.scale-with-speed")
+    var dodgeScalesWithSpeed = true
+
     @Value("dodge.lift", mapper = NonNegative::class)
     var dodgeLift = 0.25
 

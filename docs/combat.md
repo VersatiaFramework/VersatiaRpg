@@ -24,6 +24,7 @@ dodge:
   only-in-combat: true
   in-air: false
   strength: 0.9
+  scale-with-speed: true
   lift: 0.25
   cooldown: 1s
 indicators:
@@ -43,6 +44,7 @@ indicators:
 | `dodge.only-in-combat` | whether only players in combat mode dodge; out of it, sneak stays vanilla's |
 | `dodge.in-air` | whether a player off the ground dodges too |
 | `dodge.strength` | the speed of the leap, in blocks per tick |
+| `dodge.scale-with-speed` | whether `strength` is multiplied by the player's movement speed over vanilla's 0.1, sprinting left out: 20% slower leaps 20% shorter |
 | `dodge.lift` | how high the leap carries, as an upward speed in blocks per tick |
 | `dodge.cooldown` | the time before the same player dodges again; `0s` for none |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |

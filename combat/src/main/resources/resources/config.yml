@@ -20,13 +20,15 @@ notify: true
 
 # A dodge: a player who presses sneak while holding a movement key leaps that way (D and sneak, to the right). Sneak
 # pressed without a movement key is plain sneaking. strength is the speed of the leap in blocks per tick, lift how
-# high it carries, cooldown the time before the next one; in-air lets a player dodge off the ground, only-in-combat
-# keeps sneaking out of combat mode as vanilla has it.
+# high it carries, cooldown the time before the next one; scale-with-speed multiplies strength by the player's movement
+# speed against vanilla's walk (a player 20% slower leaps 20% shorter; sprinting does not count); in-air lets a player
+# dodge off the ground, only-in-combat keeps sneaking out of combat mode as vanilla has it.
 dodge:
   enabled: true
   only-in-combat: true
   in-air: false
   strength: 0.9
+  scale-with-speed: true
   lift: 0.25
   cooldown: 1s
 

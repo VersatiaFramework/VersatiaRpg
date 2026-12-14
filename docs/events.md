@@ -253,7 +253,7 @@ player reads the reason; one cancelled without a reason shows `dodge-denied` of 
 |---|---|
 | `player` | who would dodge |
 | `direction` | where they leap, flat and of length 1, where the keys point; a copy, set a new one to change it |
-| `strength` | the speed of the leap, in blocks per tick, `dodge.strength` of config.yml at first |
+| `strength` | the speed of the leap, in blocks per tick, `dodge.strength` of config.yml at first, times the player's speed with `dodge.scale-with-speed` |
 | `lift` | the upward speed, `dodge.lift` at first |
 
 ### DodgedEvent
