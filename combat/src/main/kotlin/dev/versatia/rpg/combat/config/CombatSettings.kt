@@ -35,6 +35,24 @@ internal class CombatSettings {
 
     @Value("notify")
     var notify = true
+
+    @Value("dodge.enabled")
+    var dodge = true
+
+    @Value("dodge.only-in-combat")
+    var dodgeOnlyInCombat = true
+
+    @Value("dodge.in-air")
+    var dodgeInAir = false
+
+    @Value("dodge.strength", mapper = NonNegative::class)
+    var dodgeStrength = 0.9
+
+    @Value("dodge.lift", mapper = NonNegative::class)
+    var dodgeLift = 0.25
+
+    @Value("dodge.cooldown", mapper = NonNegativeDuration::class)
+    var dodgeCooldown = 1.seconds
 }
 
 /** A time that must not be zero, such as `10s`. */
@@ -48,5 +66,19 @@ internal object PositiveDuration : ValueMapper<Duration> {
 internal object Pace : ValueMapper<Double> {
     override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
         if (it < 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0 (no regeneration), got $it; 1.0 is vanilla's pace")
+    }
+}
+
+/** A number that must not be below zero, such as a speed in blocks per tick. */
+internal object NonNegative : ValueMapper<Double> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
+        if (it < 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0, got $it")
+    }
+}
+
+/** A time that may be zero (none) but not below, such as `1s`. */
+internal object NonNegativeDuration : ValueMapper<Duration> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDurationOrThrow(key).also {
+        if (it < Duration.ZERO) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0s, such as 1s")
     }
 }

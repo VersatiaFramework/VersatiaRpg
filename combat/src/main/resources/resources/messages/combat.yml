@@ -1,3 +1,6 @@
 # The lines a player reads when combat mode starts and ends; notify: false in config.yml turns them off
 started: "<neutral>You are in combat."
 ended: "<neutral>You are out of combat."
+
+# The line a player reads when a plugin denies a dodge without a reason of its own
+dodge-denied: "<warning>You cannot dodge now."

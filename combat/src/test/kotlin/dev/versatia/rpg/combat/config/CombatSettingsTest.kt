@@ -30,5 +30,14 @@ class CombatSettingsTest {
         val regeneration = config.getConfigurationSection("regeneration")!!
         assertEquals(0.3, Pace.map(regeneration, "health"))
         assertEquals(0.3, Pace.map(regeneration, "food"))
+        val dodge = config.getConfigurationSection("dodge")!!
+        assertEquals(0.9, NonNegative.map(dodge, "strength"))
+        assertEquals(1.seconds, NonNegativeDuration.map(dodge, "cooldown"))
+    }
+
+    @Test
+    fun `a dodge cooldown may be zero but not below`() {
+        assertEquals(0.seconds, NonNegativeDuration.map(yaml("cooldown: 0s"), "cooldown"))
+        assertContains(assertFailsWith<ConfigurationValueException> { NonNegative.map(yaml("strength: -1"), "strength") }.message.orEmpty(), "at least 0")
     }
 }

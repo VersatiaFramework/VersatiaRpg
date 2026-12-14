@@ -211,6 +211,8 @@ Package `dev.versatia.rpg.combat.event`.
 | [`CombatStartEvent`](#combatstartevent) | before a player enters combat mode | cancel it |
 | [`CombatStartedEvent`](#combatstartedevent) | after a player entered combat mode | follow it |
 | [`CombatEndedEvent`](#combatendedevent) | after a player left combat mode | follow it, by its cause |
+| [`DodgeEvent`](#dodgeevent) | before a player dodges | change its direction, strength or lift, or deny it, with a reason the player reads |
+| [`DodgedEvent`](#dodgedevent) | after a player dodged | take a cost, play an effect |
 
 A hit that only resets the timer of combat mode fires none of them.
 
@@ -241,6 +243,27 @@ After `player` left combat mode.
 |---|---|
 | `player` | who left combat mode |
 | `cause` | `EXPIRED` (no hit for `duration`), `DEATH`, `QUIT`, or `ENDED` (`Combat.leave`, or the plugin stopping) |
+
+### DodgeEvent
+
+Before `player` dodges: they pressed sneak while holding a movement key. Denied, there is no leap and the
+player reads the reason; one cancelled without a reason shows `dodge-denied` of `messages/combat.yml`.
+
+| Property | |
+|---|---|
+| `player` | who would dodge |
+| `direction` | where they leap, flat and of length 1, where the keys point; a copy, set a new one to change it |
+| `strength` | the speed of the leap, in blocks per tick, `dodge.strength` of config.yml at first |
+| `lift` | the upward speed, `dodge.lift` at first |
+
+### DodgedEvent
+
+After `player` dodged.
+
+| Property | |
+|---|---|
+| `player` | who dodged |
+| `velocity` | the velocity they were given (a copy) |
 
 ## VersatiaRpg-Skills
 
