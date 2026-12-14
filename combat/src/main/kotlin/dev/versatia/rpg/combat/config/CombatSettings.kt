@@ -6,6 +6,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.util.config.ConfigurationValueException
 import dev.versatia.util.config.getDoubleOrThrow
 import dev.versatia.util.config.getDurationOrThrow
+import dev.versatia.util.config.getIntOrThrow
 import dev.versatia.util.config.pathOf
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +54,18 @@ internal class CombatSettings {
 
     @Value("dodge.cooldown", mapper = NonNegativeDuration::class)
     var dodgeCooldown = 1.seconds
+
+    @Value("indicators.enabled")
+    var indicators = true
+
+    @Value("indicators.decimals", mapper = DecimalPlaces::class)
+    var indicatorDecimals = 0
+
+    @Value("indicators.lifetime-ticks", mapper = PositiveInt::class)
+    var indicatorLifetimeTicks = 30
+
+    @Value("indicators.rise", mapper = NonNegative::class)
+    var indicatorRise = 1.0
 }
 
 /** A time that must not be zero, such as `10s`. */
@@ -80,5 +93,19 @@ internal object NonNegative : ValueMapper<Double> {
 internal object NonNegativeDuration : ValueMapper<Duration> {
     override fun map(section: ConfigurationSection, key: String) = section.getDurationOrThrow(key).also {
         if (it < Duration.ZERO) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0s, such as 1s")
+    }
+}
+
+/** A whole number of 0 or more, up to 4, such as the places after the point an indicator shows. */
+internal object DecimalPlaces : ValueMapper<Int> {
+    override fun map(section: ConfigurationSection, key: String) = section.getIntOrThrow(key).also {
+        if (it !in 0..4) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be from 0 to 4, got $it")
+    }
+}
+
+/** A whole number above zero. */
+internal object PositiveInt : ValueMapper<Int> {
+    override fun map(section: ConfigurationSection, key: String) = section.getIntOrThrow(key).also {
+        if (it <= 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 1, got $it")
     }
 }

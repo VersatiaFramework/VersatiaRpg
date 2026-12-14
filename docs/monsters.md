@@ -72,16 +72,13 @@ away. It strikes from `monsters.attack-reach` blocks, besides half its width. A 
 VersatiaRpg-Stealth, is not noticed: the monster asks first with the event of its model's own targeting, which that
 plugin cancels.
 
-## Popups and regeneration
-
-From the centre of a monster's hitbox the damage a player deals it floats up and fades, as `-0.43`: red for a blow, bold red for a critical
-blow or one that ignores armour (a damage type tagged `bypasses_armor`). What a blow deals is what the monster loses,
-armour taken off, and no more than it had left. Everyone near sees it. Arrows count for the player who shot them.
+## Regeneration
 
 Every `regeneration.interval` (2 s) each hurt monster regains its file's `regeneration` of its maximum health, or
-`regeneration.fraction` (0.05) without it, in or out of a fight; a monster with 15 maximum health regains `+0.75`, shown
-in green, and never more than it lacks. The nameplate follows. The texts are `popup.damage`, `popup.damage-special`
-and `popup.heal` of `messages/monsters.yml`, in the styles `popupDamage` and `popupHeal` of `styles.yml`.
+`regeneration.fraction` (0.05) without it, and never more than it lacks; a monster with 15 maximum health regains 0.75.
+The nameplate follows. While the player a monster targets is in combat mode (VersatiaRpg-Combat), it regains that much
+slower: at the pace of `regeneration.health` of Combat's `config.yml` (0.3 by default), as the player's own health does.
+Health regained shows no indicator; the damage players deal floats up from what they hit by VersatiaRpg-Combat.
 
 ## Special attacks
 
@@ -220,9 +217,6 @@ the count afresh. The checks run every `packs.check-interval`, so it may be a se
 | `nameplate.offset` | `0.5` | how far, in blocks, above the point where its model carries a rider the text floats; models differ by a few tenths |
 | `regeneration.fraction` | `0.05` | the part of its maximum health a monster regains each time, unless its file sets `regeneration` |
 | `regeneration.interval` | `2s` | how often monsters regain health |
-| `popups.enabled` | `true` | whether damage and regained health float up from monsters |
-| `popups.lifetime-ticks` | `30` | how long a popup floats |
-| `popups.rise` | `1.0` | how far, in blocks, it rises |
 | `rewards.notify` | `true` | whether the killer reads what a kill gave them on the action bar |
 | `packs.check-interval` | `1s` | how often packs due come back and monsters outside their region are marked to walk home |
 | `packs.default-region-packs` | `1` | the packs of a region without `monster-packs` |
@@ -237,7 +231,7 @@ the count afresh. The checks run every `packs.check-interval`, so it may be a se
 `messages/monsters.yml` holds the text above a monster, `nameplate` (`{level}`, `{name}`, `{bar}`; `<newline>` makes its two lines, `1lv Spaczony wilk` over `[|||||||||:::::::::::]`) and
 `nameplate-bar` (`{full}`, `{lost}`), what the killer reads, `reward.exp`, `reward.money` and `reward.exp-money` (an
 empty text shows nothing), and the texts of `/monsters`. `styles.yml` gives `monster`, `monsterLevel`,
-`monsterHealth`, `monsterHealthLost`, `popupDamage` and `popupHeal`.
+`monsterHealth` and `monsterHealthLost`.
 
 ## Commands
 
@@ -280,6 +274,8 @@ The events, in `dev.versatia.rpg.monsters.event`, are in [events.md](events.md):
 
 - VersatiaRegions (optional) holds the regions packs live in; without it no pack appears, and `/monsters spawn` and
   `Monsters.spawn` still do.
+- VersatiaRpg-Combat (optional) slows the regeneration of a monster whose target is in combat mode; without it
+  monsters regenerate at one pace.
 - VersatiaRpg-Economy (optional) keeps the money of kills; without it kills give none.
 - VersatiaRpg-Items (optional) gives its types to the drops; without it a drop is a plain item, `minecraft:<item>`.
 - A quest's `kill` condition counts monsters by their model: `kill: wolf` counts corrupted wolves too.

@@ -4,3 +4,11 @@ ended: "<neutral>You are out of combat."
 
 # The line a player reads when a plugin denies a dodge without a reason of its own
 dodge-denied: "<warning>You cannot dodge now."
+
+# Floating up from a creature that a player hit: {amount} the damage it took. A critical blow, one that ignores armour
+# and one that is both read in the styles indicatorCritical, indicatorPiercing and indicatorCriticalPiercing
+indicator:
+  damage: "<indicatorDamage>-{amount}"
+  critical: "<bold><indicatorCritical>-{amount}"
+  piercing: "<bold><indicatorPiercing>-{amount}"
+  critical-piercing: "<bold><indicatorCriticalPiercing>-{amount}"

@@ -101,18 +101,6 @@ internal class MonsterSettings {
     /** How often monsters regain health. */
     @Value("regeneration.interval", mapper = PositiveDuration::class)
     var regenerationInterval: Duration = 2.seconds
-
-    /** Whether the damage a player deals, and the health a monster regains, show above it. */
-    @Value("popups.enabled")
-    var popups = true
-
-    /** How long, in ticks, a popup floats above a monster. */
-    @Value("popups.lifetime-ticks", mapper = PositiveInt::class)
-    var popupLifetimeTicks = 30
-
-    /** How far, in blocks, a popup rises while it floats. */
-    @Value("popups.rise", mapper = NonNegativeDouble::class)
-    var popupRise = 1.0
 }
 
 /** A number from 0 to 1. */

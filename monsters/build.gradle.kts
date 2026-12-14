@@ -9,6 +9,7 @@ dependencies {
     ksp(libs.versatia.ksp)
     // Soft dependencies on the server: money from VersatiaRpg-Economy, drops of VersatiaRpg-Items' types and the
     // regions of VersatiaRegions, where packs live
+    compileOnly(project(":combat"))
     compileOnly(project(":economy"))
     compileOnly(project(":items"))
     compileOnly("dev.versatia:VersatiaRegions:${libs.versions.versatia.get()}")

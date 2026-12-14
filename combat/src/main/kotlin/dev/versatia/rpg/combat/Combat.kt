@@ -2,6 +2,7 @@ package dev.versatia.rpg.combat
 
 import kotlin.time.Duration
 import org.bukkit.entity.Player
+import org.bukkit.event.entity.EntityDamageByEntityEvent
 
 /**
  * Combat mode, a bean VersatiaRpg-Combat exposes to the plugins started after it. A player enters it with a hit (dealt
@@ -37,4 +38,12 @@ interface Combat {
      * combat mode; `regeneration.food` of config.yml in it, whose default is 0.3.
      */
     fun foodRegeneration(player: Player): Double
+
+    /**
+     * Tells the damage indicator that [event], a blow a plugin that works out its own critical and piercing blows is
+     * dealing, is [critical] and [piercing], so that it shows in the colour of such a blow; the event itself carries
+     * neither (`isCritical` is vanilla's alone, and a blow that ignores armour is a damage type). Call it while the
+     * event is handled, any priority before MONITOR; it counts for that event only.
+     */
+    fun flagBlow(event: EntityDamageByEntityEvent, critical: Boolean, piercing: Boolean)
 }

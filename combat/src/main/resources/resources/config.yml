@@ -29,3 +29,12 @@ dodge:
   strength: 0.9
   lift: 0.25
   cooldown: 1s
+
+# The damage a player deals a creature or another player floats up from it and fades, as -4 (more on a blow that is
+# critical, or ignores armour, in another colour: messages/combat.yml, styles.yml). decimals is the places after the
+# point it shows, 0 to 4; lifetime-ticks how long it floats, rise how far, in blocks, it climbs. Health regained shows nothing.
+indicators:
+  enabled: true
+  decimals: 0
+  lifetime-ticks: 30
+  rise: 1.0

@@ -7,7 +7,7 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 | Plugin | What it gives a server |
 |---|---|
 | [VersatiaRpg-Characters](docs/characters.md) | a character slot per class for every player; each character has its own place, inventories, health, food, effects and experience bar |
-| [VersatiaRpg-Combat](docs/combat.md) | combat mode: started by a hit, its timer reset by every further one, with its own pace of health and food regeneration |
+| [VersatiaRpg-Combat](docs/combat.md) | combat mode: started by a hit, its timer reset by every further one, with its own pace of health and food regeneration, and the damage players deal floating up from what they hit |
 | [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
 | [VersatiaRpg-Skills](docs/skills.md) | a skill bar on hotbar slots 1–6 for the skills any plugin adds: a slot with a skill shows its icon, and picking it uses the skill; cooldowns go on while a player is away |
@@ -88,6 +88,7 @@ and start the server. It needs:
 | VersatiaCore | required | the framework |
 | CommandAPI | optional | `/monsters` |
 | VersatiaRegions | optional | the regions packs live in; without it no pack appears |
+| VersatiaRpg-Combat | optional | a monster regenerates slower while the player it targets is in combat mode |
 | VersatiaRpg-Economy | optional | the money of kills |
 | VersatiaRpg-Items | optional | its types among the drops; without it, plain items only |
 

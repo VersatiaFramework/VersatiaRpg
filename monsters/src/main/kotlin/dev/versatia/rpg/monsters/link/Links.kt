@@ -5,6 +5,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.regions.RegionArea
 import dev.versatia.regions.Regions
 import dev.versatia.regions.value
+import dev.versatia.rpg.combat.Combat
 import dev.versatia.rpg.economy.Economy
 import dev.versatia.rpg.economy.EconomyResult
 import dev.versatia.rpg.economy.Money
@@ -130,4 +131,21 @@ internal class RegionPackArea(private val area: RegionArea) : PackArea {
     override fun contains(x: Int, z: Int) = area.contains(x, z)
 
     override fun randomColumn(random: Random) = area.randomColumn(random).let { it.x to it.z }
+}
+
+/** What monsters need of VersatiaRpg-Combat: a bean with that plugin on the server, [NoCombat] without it. */
+internal interface CombatLink {
+    /** How fast a monster that targets [target] regains health, as a multiple of its usual pace: 1.0 when [target] is null or out of combat mode. */
+    fun regenerationPace(target: Player?): Double
+}
+
+/** Without VersatiaRpg-Combat on the server: monsters regenerate at one pace. */
+internal object NoCombat : CombatLink {
+    override fun regenerationPace(target: Player?) = 1.0
+}
+
+@ConditionalOnPlugin("VersatiaRpg-Combat")
+@LocalBean
+internal class CombatBridge(private val combat: Combat) : CombatLink {
+    override fun regenerationPace(target: Player?) = if (target == null) 1.0 else combat.healthRegeneration(target)
 }

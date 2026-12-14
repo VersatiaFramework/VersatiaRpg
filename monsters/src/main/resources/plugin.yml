@@ -8,11 +8,12 @@ description: Monsters of files, with stats for every level, rewards and drops, l
 # Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
 depend:
   - VersatiaCore
-# Optional: CommandAPI for /monsters; VersatiaRegions for the regions packs live in; VersatiaRpg-Economy for the money
+# Optional: CommandAPI for /monsters; VersatiaRpg-Combat for slower regeneration in combat mode; VersatiaRegions for the regions packs live in; VersatiaRpg-Economy for the money
 # monsters give; VersatiaRpg-Items for its types among the drops
 softdepend:
   - CommandAPI
   - VersatiaRegions
+  - VersatiaRpg-Combat
   - VersatiaRpg-Economy
   - VersatiaRpg-Items
 permissions:

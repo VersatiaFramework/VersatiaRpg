@@ -4,7 +4,8 @@ Combat mode for players. A hit puts a player into it, dealt or taken, as `trigge
 every further hit resets its timer to `duration`; it ends when the timer runs out, at death, on quitting, or when
 a plugin ends it. In combat mode, health from a full food bar and food from eating come back at the pace
 of `regeneration`. A player who presses sneak while holding a movement key dodges: they leap where the keys
-point (D and sneak, to the right), in combat mode alone by default. VersatiaRpg-Combat computes no damage.
+point (D and sneak, to the right), in combat mode alone by default. The damage a player deals floats up from what it hit
+and fades, in players' fights too. VersatiaRpg-Combat computes no damage.
 
 ## Configuration
 
@@ -25,6 +26,11 @@ dodge:
   strength: 0.9
   lift: 0.25
   cooldown: 1s
+indicators:
+  enabled: true
+  decimals: 0
+  lifetime-ticks: 30
+  rise: 1.0
 ```
 
 | Key | What it is |
@@ -39,13 +45,33 @@ dodge:
 | `dodge.strength` | the speed of the leap, in blocks per tick |
 | `dodge.lift` | how high the leap carries, as an upward speed in blocks per tick |
 | `dodge.cooldown` | the time before the same player dodges again; `0s` for none |
+| `indicators.enabled` | whether the damage a player deals floats up from what it hit |
+| `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `-5` |
+| `indicators.lifetime-ticks` | how long an indicator floats |
+| `indicators.rise` | how far, in blocks, it climbs |
+
+## Damage indicators
+
+From the centre of the hitbox of a creature a player hits (a mob or another player; not an armor stand) the damage floats
+up as `-4`: what the creature loses, armour taken off, and no more than it had left. Arrows count for the player who
+shot them. Everyone near sees it. Health regained shows nothing. The colour tells the blow, by the styles of
+`styles.yml` named in `messages/combat.yml`:
+
+| Blow | Text | Style | Colour, like the particles |
+|---|---|---|---|
+| plain | `indicator.damage` | `indicatorDamage` | red |
+| critical | `indicator.critical` | `indicatorCritical` | gold, a critical hit's |
+| ignores armour (a damage type tagged `bypasses_armor`) | `indicator.piercing` | `indicatorPiercing` | light blue, an enchanted weapon's |
+| both | `indicator.critical-piercing` | `indicatorCriticalPiercing` | purple, the one they show together |
 
 ## API
 
 `Combat`, exposed to the plugins started after VersatiaRpg-Combat: `isInCombat(player)`,
 `remaining(player)`, `enter(player, duration)`, `leave(player)`, and `healthRegeneration(player)` and
 `foodRegeneration(player)`, the pace now as a multiple of vanilla's (1.0, vanilla's own pace, outside
-combat mode), for a plugin that regenerates something itself. Events: [events.md](events.md#versatiarpg-combat).
+combat mode), for a plugin that regenerates something itself, and `flagBlow(event, critical, piercing)`, with which a
+plugin that works out its own critical and piercing blows tells the damage indicator what a blow was (the event carries
+neither: `isCritical` is vanilla's alone). Events: [events.md](events.md#versatiarpg-combat).
 
 ## Corner cases
 
@@ -57,4 +83,7 @@ combat mode), for a plugin that regenerates something itself. Events: [events.md
 - **No dodge** while flying, gliding, swimming, riding or in a riptide, nor in spectator mode, nor during the
   cooldown; none of these fires `DodgeEvent` or a message.
 - **A denied dodge** starts no cooldown; the player still sneaks, as the client lets them.
+- **A blow flagged** with `flagBlow` counts for its event alone, and is critical or piercing when the flag or the event
+  says so.
+- **A blow that deals less** than half of the last place shown (under 0.5 with `decimals: 0`) shows no indicator.
 - **A reload** keeps the time of players in combat mode; the new `duration` applies from their next hit.
