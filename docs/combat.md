@@ -59,7 +59,7 @@ shot them. Everyone near sees it. Health regained shows nothing. The colour tell
 
 | Blow | Text | Style | Colour, like the particles |
 |---|---|---|---|
-| plain | `indicator.damage` | `indicatorDamage` | white |
+| plain | `indicator.damage` | `indicatorDamage` | light red |
 | critical | `indicator.critical` | `indicatorCritical` | gold, a critical hit's |
 | ignores armour (a damage type tagged `bypasses_armor`) | `indicator.piercing` | `indicatorPiercing` | light blue, an enchanted weapon's |
 | both | `indicator.critical-piercing` | `indicatorCriticalPiercing` | purple, the one they show together |

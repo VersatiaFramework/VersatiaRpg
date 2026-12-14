@@ -1,7 +1,7 @@
-# The damage floating up from a creature a player hit: a plain blow (white), a critical one (gold, as the particles of a
+# The damage floating up from a creature a player hit: a plain blow (light red), a critical one (gold, as the particles of a
 # critical hit), one that ignores armour (light blue, as those of a blow with an enchanted weapon), and one that is both
 # (purple, as the particles that show it)
-indicatorDamage: "<white>"
+indicatorDamage: "<#FF5555>"
 indicatorCritical: "<#FFC933>"
 indicatorPiercing: "<#5CC8FF>"
 indicatorCriticalPiercing: "<#B04DFF>"
