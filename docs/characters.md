@@ -21,9 +21,12 @@ already belongs to the character.
 
 ## Playing a character
 
-`/character play <slot>`, or `Characters.play(player, slot)` from code (a class id instead of the slot plays the character
-that has this class; when the player has none yet, it is created with that class in their first free slot, which
-`Characters.play(player, classId)` does too, kept for plugins older than slots):
+`/character play <slot>`, or `Characters.play(player, slot)` from code. A player types only the slot: a class in the
+command is refused, so that no one is given a class by playing. A player with `versatia.characters.command.character.class`
+(operators by default) may add the class with `/character play <slot> <class>`: the character of the slot is played, or
+created with that class if the slot is free. `Characters.play(player, slot, classId)` does the same from code, and
+`Characters.play(player, classId)` plays the character of that class, or creates one in the first free slot with it,
+kept for plugins older than slots:
 
 1. A free slot first fires `CharacterCreateEvent`, which another plugin may deny.
 2. `CharacterSelectEvent`, which another plugin may deny too.

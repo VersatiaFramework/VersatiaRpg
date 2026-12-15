@@ -19,6 +19,9 @@ permissions:
   versatia.characters.command.character:
     description: Lists and plays one's own characters with /character.
     default: true
+  versatia.characters.command.character.class:
+    description: Plays a character with /character play <slot> <class>, creating it in a free slot with that class.
+    default: op
   versatia.characters.command.characters:
     description: Lists and deletes the characters of any player with /characters.
     default: op

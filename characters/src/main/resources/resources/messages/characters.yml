@@ -31,6 +31,8 @@ play:
   created: "<positive>You created your character in slot {slot} and play it now."
   switched: "<positive>You play your character in slot {slot} now. <hint>{class}</hint>"
   already: "<neutral>You already play your character in slot {slot}."
+  # Told to a player who types a class after the slot: only an admin may create a character with a class
+  class-denied: "<negative>Nie możesz tworzyć postaci z klasą. <hint>Wybierz numer slotu, np.</hint> <accent>/character play 1</accent>"
   unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
   unknown-slot: "<negative>Nie ma slotu {slot}. <hint>Masz sloty od 1 do {slots}.</hint>"
   no-free-slot: "<negative>Wszystkie twoje {slots} sloty mają już postać."

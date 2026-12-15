@@ -113,13 +113,19 @@ internal class CharacterSessions(
     fun play(player: Player, slot: Int) = playSlot(player, slot, null)
 
     /**
-     * `/character play <class>`: the character of [classId] the player has, else one created in their first free slot
-     * with that class from the start.
+     * `/character play <class>`, kept for code: the character of [classId] the player has, else one created in their first
+     * free slot with that class from the start.
      */
     fun play(player: Player, classId: String) {
         if (classId !in settings.classes) return texts.send(player, "play.unknown-class", arg("id", classId), arg("classes", settings.classes.joinToString()))
         val roster = rosters[player]
         val slot = roster.ofClass(classId)?.character?.slot ?: roster.freeSlot(settings.slots) ?: return texts.send(player, "play.no-free-slot", arg("slots", settings.slots))
+        playSlot(player, slot, classId)
+    }
+
+    /** `/character play <slot> <class>`, for an admin: plays the character of [slot], created with [classId] if the slot is free. */
+    fun play(player: Player, slot: Int, classId: String) {
+        if (classId !in settings.classes) return texts.send(player, "play.unknown-class", arg("id", classId), arg("classes", settings.classes.joinToString()))
         playSlot(player, slot, classId)
     }
 
