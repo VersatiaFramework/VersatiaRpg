@@ -40,15 +40,19 @@ internal object CharacterCommand {
             integerArgument("slot", 1, MAX_SLOTS) {
                 replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() })
             }
-            playerExecutor { player, args -> sessions.play(player, args["slot"] as Int) }
-            stringArgument("class") {
-                replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes })
-                playerExecutor { player, args ->
-                    if (player.hasPermission(CLASS_PERMISSION)) {
-                        sessions.play(player, args["slot"] as Int, args["class"] as String)
-                    } else {
-                        texts.send(player, "play.class-denied")
-                    }
+            // The class is offered only to those who may give one; anyone else who types it gets play.class-denied
+            stringArgument("class", optional = true) {
+                replaceSuggestions(ArgumentSuggestions.stringCollection { info ->
+                    if (info.sender().hasPermission(CLASS_PERMISSION)) settings.classes else emptyList()
+                })
+            }
+            playerExecutor { player, args ->
+                val slot = args["slot"] as Int
+                val classId = args["class"] as String?
+                when {
+                    classId == null -> sessions.play(player, slot)
+                    player.hasPermission(CLASS_PERMISSION) -> sessions.play(player, slot, classId)
+                    else -> texts.send(player, "play.class-denied")
                 }
             }
         }
