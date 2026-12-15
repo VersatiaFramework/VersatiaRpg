@@ -203,9 +203,25 @@ class CharacterClassAssignEvent(val player: Player?, val character: Character, v
 }
 
 /**
- * After [character], which now has its class, was given it: [previous] is the class it had before, null for a character
- * that had none. [player] is its player when they are online. The skin of a character played is put on again, and the
- * mannequins of the lobby follow, after this event.
+ * Before [character] loses its class, which it has: [player] is its player when they are online, null otherwise. A
+ * plugin may [deny][DeniableCharacterEvent.deny] it. Fired by [Characters.clearClass][dev.versatia.rpg.characters.Characters.clearClass].
+ */
+class CharacterClassClearEvent(val player: Player?, val character: Character) : DeniableCharacterEvent() {
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
+/**
+ * After [character]'s class changed: [previous] is the class it had before, null for a character that had none, and
+ * [CharacterClassAssignedEvent.character]'s `classId` is the class it has now, null once the class was taken away. [player]
+ * is its player when they are online. The skin of a character played is put on again, and the mannequins of the lobby
+ * follow, after this event.
  */
 class CharacterClassAssignedEvent(val player: Player?, val character: Character, val previous: String?) : Event() {
     override fun getHandlers() = handlerList

@@ -9,6 +9,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
 import dev.versatia.rpg.characters.AssignResult
+import dev.versatia.rpg.characters.ClearResult
 import dev.versatia.rpg.characters.Character
 import dev.versatia.rpg.characters.CharacterTexts
 import dev.versatia.rpg.characters.config.CharacterSettings
@@ -16,6 +17,7 @@ import dev.versatia.rpg.characters.config.LobbySettings
 import dev.versatia.rpg.characters.config.StartSettings
 import dev.versatia.rpg.characters.event.CharacterClassAssignEvent
 import dev.versatia.rpg.characters.event.CharacterClassAssignedEvent
+import dev.versatia.rpg.characters.event.CharacterClassClearEvent
 import dev.versatia.rpg.characters.event.CharacterCreateEvent
 import dev.versatia.rpg.characters.event.CharacterCreatedEvent
 import dev.versatia.rpg.characters.event.CharacterDeletedEvent
@@ -229,6 +231,34 @@ internal class CharacterSessions(
     }
 
     private data class Assigned(val result: AssignResult, val character: Character?, val previous: String?)
+
+    /** Takes the class away from [character]; see [dev.versatia.rpg.characters.Characters.clearClass]. */
+    fun clearClass(character: Character): CompletableFuture<ClearResult> {
+        if (character.classId == null) return CompletableFuture.completedFuture(ClearResult.NO_CLASS)
+        val owner = Bukkit.getOfflinePlayer(character.account)
+        val event = CharacterClassClearEvent(owner.player, character)
+        if (!event.callEvent()) {
+            event.reason?.let { owner.player?.sendMessage(it) }
+            return CompletableFuture.completedFuture(ClearResult.DENIED)
+        }
+        val result = CompletableFuture<ClearResult>()
+        rosters.transaction(owner) {
+            val found = this[owner][character.id] ?: return@transaction Cleared(ClearResult.NO_CHARACTER, null, null)
+            val previous = found.character.classId ?: return@transaction Cleared(ClearResult.NO_CLASS, null, null)
+            val changed = found.character.copy(classId = null)
+            update(owner) { it.update(changed.id) { slot -> slot.copy(character = changed) } }
+            Cleared(ClearResult.CLEARED, changed, previous)
+        }.thenSync { cleared ->
+            if (cleared.character != null) CharacterClassAssignedEvent(owner.player, cleared.character, cleared.previous).callEvent()
+            result.complete(cleared.result)
+        }.onFailureSync { error ->
+            logger.warning("The class of the character in slot ${character.slot} of ${character.account} could not be taken away: ${error.message}")
+            result.completeExceptionally(error)
+        }
+        return result
+    }
+
+    private data class Cleared(val result: ClearResult, val character: Character?, val previous: String?)
 
     private fun leaveDeleted(player: Player, deleted: Character) {
         clock.stop(player)

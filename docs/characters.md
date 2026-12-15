@@ -140,7 +140,7 @@ online or not; the future completes on the server thread with an `AssignResult`:
 (a class is only given while there is none, unless `admin` is true, which changes it), `NO_CHARACTER` or `DENIED`.
 `CharacterClassAssignEvent` fires first and a plugin may deny it; `CharacterClassAssignedEvent` follows once it is saved.
 The skin of the character, if its player plays it, is put on again with the look of the class, and the mannequin in the lobby
-follows. `/characters class <player> <slot> <class>` does it for an admin, changing a class too. Skills, quests and the like
+follows. `/characters class <player> <slot> <class>` does it for an admin, changing a class too; `none` in its place takes the class away with `Characters.clearClass`, which fires `CharacterClassClearEvent` first. Skills, quests and the like
 that a class brings are the business of the plugin that listens to the event: Characters keeps the class and nothing else.
 
 ### The skin API

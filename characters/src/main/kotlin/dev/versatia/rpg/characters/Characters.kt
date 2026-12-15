@@ -54,6 +54,15 @@ interface Characters {
     fun assignClass(character: Character, classId: String, admin: Boolean = false): CompletableFuture<AssignResult>
 
     /**
+     * Takes the class away from [character], which then has none: its look is `unclassed-look` again, and the skills it
+     * was taught stay. Only an admin command or a plugin acting for one calls it. A plugin may
+     * [deny][dev.versatia.rpg.characters.event.CharacterClassClearEvent] it first; once it is saved,
+     * [CharacterClassAssignedEvent][dev.versatia.rpg.characters.event.CharacterClassAssignedEvent] follows with a null
+     * class. The future completes on the server thread with what happened; it works for a player offline too.
+     */
+    fun clearClass(character: Character): CompletableFuture<ClearResult>
+
+    /**
      * Puts on [player] the skin of their look again, for their rank now: after their rank changed, or after what a
      * plugin names in [CharacterSkinChangeEvent][dev.versatia.rpg.characters.event.CharacterSkinChangeEvent] did. In the
      * lobby, their mannequins take the skins and texts their slots give now too, firing
@@ -100,5 +109,20 @@ enum class AssignResult {
     NO_CHARACTER,
 
     /** A plugin denied [CharacterClassAssignEvent][dev.versatia.rpg.characters.event.CharacterClassAssignEvent]. */
+    DENIED,
+}
+
+/** What [Characters.clearClass] did. */
+enum class ClearResult {
+    /** The class was taken away. */
+    CLEARED,
+
+    /** The character has no class. */
+    NO_CLASS,
+
+    /** The character is gone: it was deleted. */
+    NO_CHARACTER,
+
+    /** A plugin denied [CharacterClassClearEvent][dev.versatia.rpg.characters.event.CharacterClassClearEvent]. */
     DENIED,
 }

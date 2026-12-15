@@ -140,7 +140,7 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 | `/character play <slot> <class>` | `versatia.characters.command.character.class` | operators | the same, a character created in a free slot gets the class |
 | `/characters <player>` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
 | `/characters delete <player> <slot>` | the same | operators | deletes a character |
-| `/characters class <player> <slot> <class>` | the same | operators | gives a character a class, or changes it |
+| `/characters class <player> <slot> <class>` | the same | operators | gives a character a class, or changes it; `none` takes the class away |
 | `/characters start` | the same | operators | shows what new characters start with |
 | `/characters start <location\|inventory\|effects> set [class]` | the same | operators | sets that part from you, for every class or one class |
 | `/characters start <location\|inventory\|effects> clear [class]` | the same | operators | removes that part, so that every class's (or vanilla's) applies |
