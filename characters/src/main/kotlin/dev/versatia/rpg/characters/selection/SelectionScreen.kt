@@ -179,9 +179,9 @@ internal class SelectionScreen(
     private fun othersInLobby(player: Player) = inLobby.filter { it != player.uniqueId }.mapNotNull { VersatiaEngine.playerOrNull(it) }
 
     private fun textOf(number: Int, slot: Slot?): Component {
-        val character = slot?.character ?: return texts.get("selection.free", arg("slot", number))
+        val character = slot?.character ?: return texts.get("selection.free-slot", arg("slot", number))
         val level = arg("level", slot.stash?.experienceLevel ?: PlayerStates.START_LEVEL)
-        return texts.get("selection.character", *texts.slotArguments(number, character.classId), level, *texts.playTime(character.playTime))
+        return texts.get("selection.character-slot", *texts.slotArguments(number, character.classId), level, *texts.playTime(character.playTime))
     }
 
     private fun spawn(player: Player, visible: VisibleSlot): ShownSlot {

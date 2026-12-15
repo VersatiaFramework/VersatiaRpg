@@ -65,8 +65,8 @@ internal object CharactersCommand {
                     val player = arg("player", target.name ?: name)
                     sessions.delete(target, slot)
                         .thenSync { deleted ->
-                            if (deleted == null) texts.send(sender, "admin.no-character", player, arg("slot", slot))
-                            else texts.send(sender, "admin.deleted", player, *texts.slotArguments(slot, deleted.classId))
+                            if (deleted == null) texts.send(sender, "admin.no-character-slot", player, arg("slot", slot))
+                            else texts.send(sender, "admin.deleted-slot", player, *texts.slotArguments(slot, deleted.classId))
                         }
                         .onFailureSync { texts.send(sender, "admin.failed", player, arg("error", it.message ?: it.javaClass.simpleName)) }
                 }
@@ -82,7 +82,7 @@ internal object CharactersCommand {
                     val target = Bukkit.getOfflinePlayerIfCached(name) ?: return@anyExecutor texts.send(sender, "admin.unknown-player", arg("name", name))
                     val player = arg("player", target.name ?: name)
                     rosters.load(target.uniqueId).thenSync { roster ->
-                        val character = roster.ofSlot(slot)?.character ?: return@thenSync texts.send(sender, "admin.no-character", player, arg("slot", slot))
+                        val character = roster.ofSlot(slot)?.character ?: return@thenSync texts.send(sender, "admin.no-character-slot", player, arg("slot", slot))
                         // The future completes on the server thread
                         sessions.assignClass(character, classId, admin = true).whenComplete { result, error ->
                             val arguments = arrayOf(player, arg("slot", slot), texts.classArgument(classId), arg("id", classId), arg("classes", settings.classes.joinToString()))

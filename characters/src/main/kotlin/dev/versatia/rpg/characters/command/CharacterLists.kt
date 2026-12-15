@@ -30,14 +30,14 @@ internal class CharacterLists(
         for (number in 1..maxOf(settings.slots, roster.slots.maxOfOrNull { it.character.slot } ?: 0)) {
             val slot = roster.ofSlot(number)
             if (slot == null) {
-                if (number <= settings.slots) texts.send(player, "list.free", arg("slot", number))
+                if (number <= settings.slots) texts.send(player, "list.free-slot", arg("slot", number))
                 continue
             }
             val arguments = texts.slotArguments(number, slot.character.classId)
             when {
-                !isAvailable(slot) -> texts.send(player, "list.unavailable", *arguments)
-                isPlayed(player, slot) -> texts.send(player, "list.playing", *arguments, *texts.playTime(timeOf(player, slot)))
-                else -> texts.send(player, "list.stashed", *arguments, *texts.playTime(slot.character.playTime))
+                !isAvailable(slot) -> texts.send(player, "list.unavailable-slot", *arguments)
+                isPlayed(player, slot) -> texts.send(player, "list.playing-slot", *arguments, *texts.playTime(timeOf(player, slot)))
+                else -> texts.send(player, "list.stashed-slot", *arguments, *texts.playTime(slot.character.playTime))
             }
         }
     }
@@ -56,8 +56,8 @@ internal class CharacterLists(
         val online = target.player
         for (slot in roster.slots.sortedBy { it.character.slot }) {
             val arguments = arrayOf(*texts.slotArguments(slot.character.slot, slot.character.classId), texts.date(slot.character.createdAt))
-            if (online != null && isPlayed(online, slot)) texts.send(sender, "admin.playing", *arguments, *texts.playTime(timeOf(online, slot)))
-            else texts.send(sender, "admin.stashed", *arguments, *texts.playTime(slot.character.playTime))
+            if (online != null && isPlayed(online, slot)) texts.send(sender, "admin.playing-slot", *arguments, *texts.playTime(timeOf(online, slot)))
+            else texts.send(sender, "admin.stashed-slot", *arguments, *texts.playTime(slot.character.playTime))
         }
     }
 

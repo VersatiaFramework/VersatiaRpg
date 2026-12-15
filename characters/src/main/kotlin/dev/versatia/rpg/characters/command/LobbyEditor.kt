@@ -31,7 +31,7 @@ internal class LobbyEditor(
         for (place in LobbyPlace.entries) texts.send(sender, "lobby.${place.id}", where(place))
         for (slot in 1..settings.slots) {
             val place = lobby.mannequin(slot)?.let { at(it, "lobby mannequin tp $slot") } ?: texts.get("lobby.mannequin-unset")
-            texts.send(sender, "lobby.mannequin", arg("slot", slot), arg("place", place))
+            texts.send(sender, "lobby.mannequin-slot", arg("slot", slot), arg("place", place))
         }
     }
 
@@ -46,11 +46,11 @@ internal class LobbyEditor(
     }
 
     fun setMannequin(player: Player, slot: Int) {
-        if (knows(player, slot)) change(player, "lobby.set.mannequin", slot) { lobby.updateMannequin(slot, player.location.clone()) }
+        if (knows(player, slot)) change(player, "lobby.set.mannequin-slot", slot) { lobby.updateMannequin(slot, player.location.clone()) }
     }
 
     fun clearMannequin(sender: CommandSender, slot: Int) {
-        if (knows(sender, slot)) change(sender, "lobby.cleared.mannequin", slot) { lobby.updateMannequin(slot, null) }
+        if (knows(sender, slot)) change(sender, "lobby.cleared.mannequin-slot", slot) { lobby.updateMannequin(slot, null) }
     }
 
     /** Applies [write], then tells [sender] by [key]; the players in the lobby see the screen as it is now. */

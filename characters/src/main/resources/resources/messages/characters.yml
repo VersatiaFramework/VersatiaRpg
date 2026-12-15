@@ -2,10 +2,16 @@
 # below, {id} a class's id from config.yml, {hours} and {minutes} a play time.
 # The name of each class of config.yml's classes, as players read it; unassigned is what a character without a class is called
 class:
-  unassigned: "Novice"
+  unassigned: "Bez klasy"
   warrior: "Warrior"
   mage: "Mage"
   archer: "Archer"
+
+# Klucze z sufiksem -slot są aktualne: kod czyta tylko je. Klucze bez sufiksu (list.free, list.playing, list.stashed,
+# list.unavailable, play.created, play.switched, play.already, play.create-denied, play.select-denied, deleted,
+# admin.playing, admin.stashed, admin.no-character, admin.deleted, lobby.mannequin, lobby.set.mannequin,
+# lobby.cleared.mannequin, selection.character, selection.free) zostają nieużywane: serwer ma je ze starą treścią,
+# z {class} i {id}, której nowy kod nie przekazuje.
 
 # /character: the player's slots, one line per slot of config.yml
 list:
@@ -15,6 +21,10 @@ list:
   free: "<neutral>Slot {slot} <hint>free</hint> <click:run_command:'/character play {slot}'>[Create]</click>"
   # A character whose class config.yml no longer lists, which nobody can play
   unavailable: "<neutral>Slot {slot}: {class} <hint>not available on this server any more</hint>"
+  free-slot: "<neutral>Slot {slot} <hint>wolny</hint> <click:run_command:'/character play {slot}'>[Utwórz]</click>"
+  playing-slot: "<neutral>Slot {slot}: {class} <hint>gra teraz, łącznie {hours} h {minutes} min</hint>"
+  stashed-slot: "<neutral>Slot {slot}: {class} <hint>łącznie {hours} h {minutes} min</hint> <click:run_command:'/character play {slot}'>[Graj]</click>"
+  unavailable-slot: "<neutral>Slot {slot}: {class} <hint>niedostępna na tym serwerze</hint>"
 
 # /character play <slot>
 play:
@@ -22,9 +32,9 @@ play:
   switched: "<positive>You play your character in slot {slot} now. <hint>{class}</hint>"
   already: "<neutral>You already play your character in slot {slot}."
   unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
-  unknown-slot: "<negative>There is no slot {slot}. <hint>You have the slots 1 to {slots}.</hint>"
-  no-free-slot: "<negative>All your {slots} slots hold a character."
-  unavailable: "<negative>Your character in slot {slot} cannot be played: its class {class} is not a class of this server any more."
+  unknown-slot: "<negative>Nie ma slotu {slot}. <hint>Masz sloty od 1 do {slots}.</hint>"
+  no-free-slot: "<negative>Wszystkie twoje {slots} sloty mają już postać."
+  unavailable: "<negative>Nie można grać postacią w slocie {slot}: jej klasa {class} nie jest już klasą tego serwera."
   dead: "<negative>You cannot change your character while you are dead."
   busy: "<neutral>Your character is being changed; wait a moment."
   # With VersatiaRpg-Combat: {seconds} is the time left in combat mode
@@ -33,9 +43,15 @@ play:
   create-denied: "<negative>You cannot create a character in slot {slot} now."
   select-denied: "<negative>You cannot play your character in slot {slot} now."
   failed: "<negative>Your character could not be changed, since saving failed; nothing changed. <hint>Try again in a moment.</hint>"
+  created-slot: "<positive>Utworzyłeś postać w slocie {slot} i grasz nią teraz."
+  switched-slot: "<positive>Grasz teraz postacią w slocie {slot}. <hint>{class}</hint>"
+  already-slot: "<neutral>Już grasz postacią w slocie {slot}."
+  create-denied-slot: "<negative>Nie możesz teraz utworzyć postaci w slocie {slot}."
+  select-denied-slot: "<negative>Nie możesz teraz grać postacią w slocie {slot}."
 
 # Told to a player whose character an admin deleted while they played it
 deleted: "<warning>An admin deleted your character in slot {slot}; you play no character now. <hint>Choose one with</hint> <accent>/character</accent>"
+deleted-slot: "<warning>Admin usunął twoją postać w slocie {slot}; teraz nie grasz żadną postacią. <hint>Wybierz inną komendą</hint> <accent>/character</accent>"
 
 # /characters <player>, /characters delete <player> <slot> and /characters class <player> <slot> <class>; {created} is the day a character was created
 admin:
@@ -48,11 +64,15 @@ admin:
   deleted: "<positive>Deleted the character in slot {slot} ({class}) of {player}."
   # /characters class: what became of the class, by the result of Characters.assignClass
   class:
-    assigned: "<positive>The character in slot {slot} of {player} is a {class} now."
-    unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
-    has-class: "<negative>That character has a class already."
-    no-character: "<negative>{player} has no character in slot {slot}."
-    denied: "<negative>Another plugin denied giving the character in slot {slot} of {player} the class {class}."
+    assigned: "<positive>Postać w slocie {slot} gracza {player} ma teraz klasę {class}."
+    unknown-class: "<negative>Nie ma klasy {id}. <hint>Klasy: {classes}</hint>"
+    has-class: "<negative>Ta postać ma już klasę."
+    no-character: "<negative>{player} nie ma postaci w slocie {slot}."
+    denied: "<negative>Inny plugin odmówił nadania postaci w slocie {slot} gracza {player} klasy {class}."
+  playing-slot: "<neutral>Slot {slot}: {class} <hint>gra teraz, łącznie {hours} h {minutes} min, utworzona {created}</hint>"
+  stashed-slot: "<neutral>Slot {slot}: {class} <hint>łącznie {hours} h {minutes} min, utworzona {created}</hint>"
+  no-character-slot: "<negative>{player} nie ma postaci w slocie {slot}."
+  deleted-slot: "<positive>Usunięto postać w slocie {slot} ({class}) gracza {player}."
   failed: "<negative>The characters of {player} could not be read or changed: {error}"
 
 # /characters lobby: where players who play no character are sent, as lobby.yml holds it; {place} is at, same or unset
@@ -67,14 +87,17 @@ lobby:
   # A line per slot: where its mannequin of the selection screen stands
   mannequin: "<neutral><label>Mannequin of slot {slot}:</label> {place}"
   mannequin-unset: "<hint>not set</hint>"
+  mannequin-slot: "<neutral><label>Mannequin of slot {slot}:</label> {place}"
   set:
     location: "<positive>The lobby is where you stand now."
     new-accounts: "<positive>The lobby of new accounts is where you stand now."
     mannequin: "<positive>The mannequin of slot {slot} stands where you stand now, facing as you do."
+    mannequin-slot: "<positive>The mannequin of slot {slot} stands where you stand now, facing as you do."
   cleared:
     location: "<positive>The lobby is removed."
     new-accounts: "<positive>The lobby of new accounts is removed; new accounts go to the lobby."
     mannequin: "<positive>The mannequin of slot {slot} is removed."
+    mannequin-slot: "<positive>The mannequin of slot {slot} is removed."
   not-set: "<negative>That place is not set. <hint><accent>/characters lobby</accent> shows those that are.</hint>"
   failed: "<negative>lobby.yml could not be saved, so the lobby did not change: {error}"
 
@@ -83,6 +106,8 @@ lobby:
 selection:
   character: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
   free: "<heading>Slot {slot}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
+  character-slot: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
+  free-slot: "<heading>Slot {slot}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
 
 # /characters skin refresh <player>; {look} is the look of the skins folder they wear, {rank} the rank of its skin
 skin:
