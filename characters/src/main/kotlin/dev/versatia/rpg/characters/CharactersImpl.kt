@@ -39,6 +39,8 @@ internal class CharactersImpl(
 
     override fun assignClass(character: Character, classId: String, admin: Boolean) = sessions.assignClass(character, classId, admin)
 
+    override fun clearClass(character: Character) = sessions.clearClass(character)
+
     override fun refreshSkin(player: Player) {
         skins.refresh(player)
         screen.refreshLooks(player)

@@ -122,9 +122,19 @@ changes: a teacher's plugin refuses a class whose quest is not done. Fires for a
 | `classId` | the class it would get |
 | `admin` | true when an admin changes a class the character has already |
 
+### CharacterClassClearEvent
+
+Before `character` loses its class, by `Characters.clearClass` or `/characters class <player> <slot> none`. Denied, nothing
+changes. Fires for a player offline too.
+
+| Property | |
+|---|---|
+| `player` | its player, null while they are offline |
+| `character` | the character, as it is before |
+
 ### CharacterClassAssignedEvent
 
-After `character` was given its class and it is saved. The skin of a character its player plays is put on again
+After `character` was given its class and it is saved, or lost it (`classId` null) in `Characters.clearClass`. The skin of a character its player plays is put on again
 (the look is its class now), and a mannequin in the lobby follows, after this event. A plugin that grants the
 skills of a class does it here.
 

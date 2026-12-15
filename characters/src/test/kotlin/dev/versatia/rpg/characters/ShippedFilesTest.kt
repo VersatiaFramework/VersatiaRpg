@@ -27,7 +27,8 @@ class ShippedFilesTest {
         assertTrue(named.size > 30, "found only $named in the sources")
         val perPart = StartPart.entries.flatMap { listOf("start.set.${it.id}", "start.cleared.${it.id}") } +
             LobbyPlace.entries.flatMap { listOf("lobby.${it.id}", "lobby.set.${it.id}", "lobby.cleared.${it.id}") } +
-            AssignResult.entries.map { "admin.class.${it.name.lowercase().replace('_', '-')}" }
+            AssignResult.entries.map { "admin.class.${it.name.lowercase().replace('_', '-')}" } +
+            ClearResult.entries.map { "admin.class.${it.name.lowercase().replace('_', '-')}" }
         for (name in named + perPart) assertTrue(messages.isString(name), "messages/characters.yml lacks $name")
     }
 
@@ -40,6 +41,10 @@ class ShippedFilesTest {
         "admin.playing-slot" to setOf("class", "slot", "created", "hours", "minutes"),
         "admin.stashed-slot" to setOf("class", "slot", "created", "hours", "minutes"),
         "admin.no-character-slot" to setOf("player", "slot"),
+        "admin.class.cleared" to setOf("player", "slot"),
+        "admin.class.no-class" to setOf("player", "slot"),
+        "admin.class.no-character" to setOf("player", "slot"),
+        "admin.class.clear-denied" to setOf("player", "slot"),
         "admin.deleted-slot" to setOf("player", "slot", "class"),
         "deleted-slot" to setOf("class", "slot"),
         "play.created-slot" to setOf("class", "slot"),

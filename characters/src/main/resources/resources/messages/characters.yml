@@ -71,6 +71,10 @@ admin:
     has-class: "<negative>Ta postać ma już klasę."
     no-character: "<negative>{player} nie ma postaci w slocie {slot}."
     denied: "<negative>Inny plugin odmówił nadania postaci w slocie {slot} gracza {player} klasy {class}."
+    # /characters class <player> <slot> none: the class is taken away, or the character has none
+    cleared: "<positive>Postać w slocie {slot} gracza {player} nie ma teraz klasy."
+    no-class: "<negative>Postać w slocie {slot} gracza {player} nie ma klasy."
+    clear-denied: "<negative>Inny plugin odmówił odebrania postaci w slocie {slot} gracza {player} klasy."
   playing-slot: "<neutral>Slot {slot}: {class} <hint>gra teraz, łącznie {hours} h {minutes} min, utworzona {created}</hint>"
   stashed-slot: "<neutral>Slot {slot}: {class} <hint>łącznie {hours} h {minutes} min, utworzona {created}</hint>"
   no-character-slot: "<negative>{player} nie ma postaci w slocie {slot}."

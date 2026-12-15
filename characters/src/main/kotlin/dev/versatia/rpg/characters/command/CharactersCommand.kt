@@ -16,6 +16,7 @@ import dev.versatia.onlinePlayers
 import dev.versatia.playerOrNull
 import dev.versatia.rpg.characters.CharacterTexts
 import dev.versatia.rpg.characters.CharactersPlugin
+import dev.versatia.rpg.characters.ClearResult
 import dev.versatia.rpg.characters.config.CharacterSettings
 import dev.versatia.rpg.characters.config.LobbyPlace
 import dev.versatia.rpg.characters.config.MAX_SLOTS
@@ -29,7 +30,7 @@ import dev.versatia.text.arg
 import org.bukkit.Bukkit
 
 /**
- * `/characters <player>` lists anyone's characters, `/characters delete <player> <slot>` deletes one, `/characters class <player> <slot> <class>` gives a character a class (an admin may change one it has), `/characters start`
+ * `/characters <player>` lists anyone's characters, `/characters delete <player> <slot>` deletes one, `/characters class <player> <slot> <class>` gives a character a class (an admin may change one it has, and `none` takes it away), `/characters start`
  * shows and changes what new characters start with, for every class or one class, `/characters lobby` where players who
  * play no character are sent, `/characters skin refresh <player>` puts a player's skin on again, and the skins of their
  * mannequins in the lobby. Registered only while
@@ -39,6 +40,9 @@ import org.bukkit.Bukkit
 internal object CharactersCommand {
     const val NAME = "characters"
     const val PERMISSION = "versatia.characters.command.characters"
+
+    /** The class argument of `/characters class` that takes a character's class away. */
+    const val NO_CLASS = "none"
 
     @AutoInvoke(Phase.PLUGIN_START_ONLY)
     fun register(
@@ -74,7 +78,7 @@ internal object CharactersCommand {
             subcommand("class") {
                 stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
                 integerArgument("slot", 1, MAX_SLOTS) { replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() }) }
-                stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
+                stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes + NO_CLASS }) }
                 anyExecutor { sender, args ->
                     val name = args["player"] as String
                     val slot = args["slot"] as Int
@@ -84,6 +88,14 @@ internal object CharactersCommand {
                     rosters.load(target.uniqueId).thenSync { roster ->
                         val character = roster.ofSlot(slot)?.character ?: return@thenSync texts.send(sender, "admin.no-character-slot", player, arg("slot", slot))
                         // The future completes on the server thread
+                        if (classId == NO_CLASS) {
+                            sessions.clearClass(character).whenComplete { result, error ->
+                                val arguments = arrayOf(player, arg("slot", slot))
+                                if (error != null) texts.send(sender, "admin.failed", player, arg("error", error.message ?: error.javaClass.simpleName))
+                                else texts.send(sender, "admin.class.${if (result == ClearResult.DENIED) "clear-denied" else result.name.lowercase().replace('_', '-')}", *arguments)
+                            }
+                            return@thenSync
+                        }
                         sessions.assignClass(character, classId, admin = true).whenComplete { result, error ->
                             val arguments = arrayOf(player, arg("slot", slot), texts.classArgument(classId), arg("id", classId), arg("classes", settings.classes.joinToString()))
                             if (error != null) texts.send(sender, "admin.failed", player, arg("error", error.message ?: error.javaClass.simpleName))
