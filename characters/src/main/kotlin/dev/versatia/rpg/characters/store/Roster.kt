@@ -38,6 +38,11 @@ internal data class Roster(val account: UUID, val slots: List<Slot>, val active:
 
     fun ofClass(classId: String) = slots.firstOrNull { it.character.classId == classId }
 
+    fun ofSlot(slot: Int) = slots.firstOrNull { it.character.slot == slot }
+
+    /** The first slot of 1..[count] without a character, null when all are taken. */
+    fun freeSlot(count: Int) = (1..count).firstOrNull { ofSlot(it) == null }
+
     fun with(slot: Slot) = copy(slots = slots.filter { it.character.id != slot.character.id } + slot)
 
     fun without(id: UUID) = copy(slots = slots.filter { it.character.id != id }, active = active.takeUnless { it == id })

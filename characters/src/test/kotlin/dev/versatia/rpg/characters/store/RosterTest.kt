@@ -13,8 +13,10 @@ class RosterTest {
     private val account = UUID.randomUUID()
     private val created = Instant.parse("2026-11-24T10:00:00Z")
 
-    private fun character(classId: String, playTime: Duration = Duration.ZERO) =
-        Character(UUID.randomUUID(), account, classId, created, null, playTime)
+    private var next = 0
+
+    private fun character(classId: String?, playTime: Duration = Duration.ZERO) =
+        Character(UUID.randomUUID(), account, ++next, classId, created, null, playTime)
 
     @Test
     fun `a session adds its length to the play time and stamps the last play`() {
@@ -35,6 +37,18 @@ class RosterTest {
         assertEquals(2, renamed.slots.size)
         assertEquals(5.minutes, renamed.ofClass("mage")?.character?.playTime)
         assertNull(renamed.without(mage.id).ofClass("mage"))
+    }
+
+    @Test
+    fun `a slot is found by its number, and the first free one by the count`() {
+        val first = character(null)
+        val third = character("mage").copy(slot = 3)
+        val roster = Roster(account, listOf(Slot(first, null), Slot(third, null)))
+        assertEquals(first, roster.ofSlot(1)?.character)
+        assertNull(roster.ofSlot(2))
+        assertEquals(2, roster.freeSlot(4))
+        assertNull(roster.with(Slot(character(null).copy(slot = 2), null)).freeSlot(3))
+        assertEquals(4, roster.with(Slot(character(null).copy(slot = 2), null)).freeSlot(4))
     }
 
     @Test

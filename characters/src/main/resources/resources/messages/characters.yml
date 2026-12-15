@@ -1,47 +1,58 @@
-# The texts of VersatiaRpg-Characters. {class} is a class's name from class: below, {id} its id from config.yml,
-# {hours} and {minutes} a play time.
-# The name of each class of config.yml's classes, as players read it
+# The texts of VersatiaRpg-Characters. {slot} is a character slot, from 1; {class} the name of a character's class from class:
+# below, {id} a class's id from config.yml, {hours} and {minutes} a play time.
+# The name of each class of config.yml's classes, as players read it; unassigned is what a character without a class is called
 class:
+  unassigned: "Novice"
   warrior: "Warrior"
   mage: "Mage"
   archer: "Archer"
 
-# /character: the player's slots, one line per class of config.yml
+# /character: the player's slots, one line per slot of config.yml
 list:
   heading: "<heading>Your characters</heading>"
-  playing: "<neutral>{class} <hint>playing now, {hours} h {minutes} min played</hint>"
-  stashed: "<neutral>{class} <hint>{hours} h {minutes} min played</hint> <click:run_command:'/character play {id}'>[Play]</click>"
-  free: "<neutral>{class} <hint>free slot</hint> <click:run_command:'/character play {id}'>[Create]</click>"
-  # A character of a class config.yml no longer lists, which nobody can play
-  unavailable: "<neutral>{class} <hint>not a class of this server any more</hint>"
+  playing: "<neutral>Slot {slot}: {class} <hint>playing now, {hours} h {minutes} min played</hint>"
+  stashed: "<neutral>Slot {slot}: {class} <hint>{hours} h {minutes} min played</hint> <click:run_command:'/character play {slot}'>[Play]</click>"
+  free: "<neutral>Slot {slot} <hint>free</hint> <click:run_command:'/character play {slot}'>[Create]</click>"
+  # A character whose class config.yml no longer lists, which nobody can play
+  unavailable: "<neutral>Slot {slot}: {class} <hint>not available on this server any more</hint>"
 
-# /character play <class>
+# /character play <slot>
 play:
-  created: "<positive>You created your {class} and play it now."
-  switched: "<positive>You play your {class} now."
-  already: "<neutral>You already play your {class}."
+  created: "<positive>You created your character in slot {slot} and play it now."
+  switched: "<positive>You play your character in slot {slot} now. <hint>{class}</hint>"
+  already: "<neutral>You already play your character in slot {slot}."
   unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
+  unknown-slot: "<negative>There is no slot {slot}. <hint>You have the slots 1 to {slots}.</hint>"
+  no-free-slot: "<negative>All your {slots} slots hold a character."
+  unavailable: "<negative>Your character in slot {slot} cannot be played: its class {class} is not a class of this server any more."
   dead: "<negative>You cannot change your character while you are dead."
   busy: "<neutral>Your character is being changed; wait a moment."
   # With VersatiaRpg-Combat: {seconds} is the time left in combat mode
   in-combat: "<negative>You cannot change your character in combat. <hint>Combat ends in {seconds} s.</hint>"
   # When another plugin stops the change without a reason of its own
-  create-denied: "<negative>You cannot create your {class} now."
-  select-denied: "<negative>You cannot play your {class} now."
+  create-denied: "<negative>You cannot create a character in slot {slot} now."
+  select-denied: "<negative>You cannot play your character in slot {slot} now."
   failed: "<negative>Your character could not be changed, since saving failed; nothing changed. <hint>Try again in a moment.</hint>"
 
 # Told to a player whose character an admin deleted while they played it
-deleted: "<warning>An admin deleted your {class}; you play no character now. <hint>Choose one with</hint> <accent>/character</accent>"
+deleted: "<warning>An admin deleted your character in slot {slot}; you play no character now. <hint>Choose one with</hint> <accent>/character</accent>"
 
-# /characters <player> and /characters delete <player> <class>; {created} is the day a character was created
+# /characters <player>, /characters delete <player> <slot> and /characters class <player> <slot> <class>; {created} is the day a character was created
 admin:
   heading: "<heading>Characters of {player}</heading>"
-  playing: "<neutral>{class} <hint>played now, {hours} h {minutes} min played, created {created}</hint>"
-  stashed: "<neutral>{class} <hint>{hours} h {minutes} min played, created {created}</hint>"
+  playing: "<neutral>Slot {slot}: {class} <hint>played now, {hours} h {minutes} min played, created {created}</hint>"
+  stashed: "<neutral>Slot {slot}: {class} <hint>{hours} h {minutes} min played, created {created}</hint>"
   none: "<neutral>{player} has no characters."
   unknown-player: "<negative>{name} has never played on this server."
-  no-character: "<negative>{player} has no {class}."
-  deleted: "<positive>Deleted the {class} of {player}."
+  no-character: "<negative>{player} has no character in slot {slot}."
+  deleted: "<positive>Deleted the character in slot {slot} ({class}) of {player}."
+  # /characters class: what became of the class, by the result of Characters.assignClass
+  class:
+    assigned: "<positive>The character in slot {slot} of {player} is a {class} now."
+    unknown-class: "<negative>There is no class {id}. <hint>Classes: {classes}</hint>"
+    has-class: "<negative>That character has a class already."
+    no-character: "<negative>{player} has no character in slot {slot}."
+    denied: "<negative>Another plugin denied giving the character in slot {slot} of {player} the class {class}."
   failed: "<negative>The characters of {player} could not be read or changed: {error}"
 
 # /characters lobby: where players who play no character are sent, as lobby.yml holds it; {place} is at, same or unset
@@ -53,25 +64,25 @@ lobby:
   at: "at {location} <click:run_command:'/characters {teleport}'>teleport</click>"
   same: "<hint>the lobby</hint>"
   unset: "<hint>not set, players stay where they are</hint>"
-  # A line per class: where its mannequin of the selection screen stands
-  mannequin: "<neutral><label>Mannequin of {class}:</label> {place}"
+  # A line per slot: where its mannequin of the selection screen stands
+  mannequin: "<neutral><label>Mannequin of slot {slot}:</label> {place}"
   mannequin-unset: "<hint>not set</hint>"
   set:
     location: "<positive>The lobby is where you stand now."
     new-accounts: "<positive>The lobby of new accounts is where you stand now."
-    mannequin: "<positive>The mannequin of {class} stands where you stand now, facing as you do."
+    mannequin: "<positive>The mannequin of slot {slot} stands where you stand now, facing as you do."
   cleared:
     location: "<positive>The lobby is removed."
     new-accounts: "<positive>The lobby of new accounts is removed; new accounts go to the lobby."
-    mannequin: "<positive>The mannequin of {class} is removed."
+    mannequin: "<positive>The mannequin of slot {slot} is removed."
   not-set: "<negative>That place is not set. <hint><accent>/characters lobby</accent> shows those that are.</hint>"
   failed: "<negative>lobby.yml could not be saved, so the lobby did not change: {error}"
 
-# The selection screen in the lobby: the text above each mannequin; {class} is its class, {level} the experience
-# level of the character, {hours} and {minutes} its play time
+# The selection screen in the lobby: the text above each mannequin; {slot} is its slot, {class} the class of its
+# character, {level} the experience level of the character, {hours} and {minutes} its play time
 selection:
-  character: "<heading>{class}</heading><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
-  free: "<heading>{class}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
+  character: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
+  free: "<heading>Slot {slot}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
 
 # /characters skin refresh <player>; {look} is the look of the skins folder they wear, {rank} the rank of its skin
 skin:

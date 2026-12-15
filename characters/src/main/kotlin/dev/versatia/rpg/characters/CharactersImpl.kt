@@ -21,17 +21,23 @@ internal class CharactersImpl(
     private val screen: SelectionScreen,
     private val texts: CharacterTexts,
 ) : Characters {
+    override val slots get() = settings.slots
+
     override val classes get() = settings.classes
 
     override fun className(classId: String) = texts.className(classId)
 
+    override fun className(character: Character) = texts.className(character.classId)
+
     override fun get(player: Player) = sessions.active(player)
 
-    override fun all(player: Player) = rosters[player].slots.map { it.character }.sortedBy { character ->
-        settings.classes.indexOf(character.classId).takeIf { it >= 0 } ?: Int.MAX_VALUE
-    }
+    override fun all(player: Player) = rosters[player].slots.map { it.character }.sortedBy { it.slot }
+
+    override fun play(player: Player, slot: Int) = sessions.play(player, slot)
 
     override fun play(player: Player, classId: String) = sessions.play(player, classId)
+
+    override fun assignClass(character: Character, classId: String, admin: Boolean) = sessions.assignClass(character, classId, admin)
 
     override fun refreshSkin(player: Player) {
         skins.refresh(player)

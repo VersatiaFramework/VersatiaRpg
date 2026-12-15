@@ -32,8 +32,11 @@ abstract class DeniableCharacterEvent : Event(), Cancellable {
     }
 }
 
-/** Before [player] gets a character of [classId] in its free slot, as the first step of playing it. */
-class CharacterCreateEvent(val player: Player, val classId: String) : DeniableCharacterEvent() {
+/**
+ * Before [player] gets a character in their free [slot], as the first step of playing it. The character has no class,
+ * unless a plugin created it by class with [Characters.play][dev.versatia.rpg.characters.Characters.play]: then [classId] is that one.
+ */
+class CharacterCreateEvent(val player: Player, val slot: Int, val classId: String? = null) : DeniableCharacterEvent() {
     override fun getHandlers() = handlerList
 
     companion object {
@@ -96,8 +99,8 @@ class CharacterDeselectedEvent(val player: Player, val character: Character) : E
 }
 
 /**
- * Before [player] takes the skin of [look], a look of the skins folder: the class of [character], or `none` while they play
- * no character (null). A listener may name another look, such as one per season; a look the skins folder lacks leaves the
+ * Before [player] takes the skin of [look], a look of the skins folder: the class of [character], `unclassed-look` of
+ * config.yml while it has none, or `none` while they play no character (null). A listener may name another look, such as one per season; a look the skins folder lacks leaves the
  * player their own skin. Cancelled, the player keeps the skin they have. Characters puts the skin on when a character
  * becomes the one a player plays, a moment after they join, at every reload and when a plugin asks
  * ([Characters.refreshSkin][dev.versatia.rpg.characters.Characters.refreshSkin]).
@@ -138,18 +141,21 @@ class LobbyEnteredEvent(val player: Player) : Event() {
 }
 
 /**
- * Before [player], in the lobby, is shown the mannequin of their slot of [classId]: [character] in it, or null for a
- * free slot. The mannequin wears the skin of [look] (the skins folder `looks`, or `free-slots` for a free slot), its class by
- * default, and [text] floats above it. A listener may name another look, change the text, or cancel the event, which
- * shows no mannequin for that slot.
+ * Before [player], in the lobby, is shown the mannequin of their [slot]: [character] in it, or null for a free slot. The
+ * mannequin wears the skin of [look] (the skins folder `looks`, or `free-slots` for a free slot), the class of the
+ * character by default, `unclassed-look` of config.yml when it has none or the slot is free, and [text] floats above it.
+ * A listener may name another look, change the text, or cancel the event, which shows no mannequin for that slot.
  */
 class CharacterSlotShowEvent(
     val player: Player,
-    val classId: String,
+    val slot: Int,
     val character: Character?,
     var look: String,
     var text: Component,
 ) : Event(), Cancellable {
+    /** The class of [character], null for a free slot or a character without one. */
+    val classId: String? get() = character?.classId
+
     private var cancelled = false
 
     override fun isCancelled() = cancelled
@@ -170,6 +176,38 @@ class CharacterSlotShowEvent(
 
 /** After an admin deleted [character]; its player may be offline. */
 class CharacterDeletedEvent(val character: Character) : Event() {
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
+/**
+ * Before [character] is given the class [classId]: [player] is its player when they are online, null otherwise, and
+ * [admin] tells that an admin changes a class it already has. A plugin may [deny][DeniableCharacterEvent.deny] it,
+ * such as a teacher's quest not done. Fired by [Characters.assignClass][dev.versatia.rpg.characters.Characters.assignClass].
+ */
+class CharacterClassAssignEvent(val player: Player?, val character: Character, val classId: String, val admin: Boolean) : DeniableCharacterEvent() {
+    override fun getHandlers() = handlerList
+
+    companion object {
+        private val handlerList = HandlerList()
+
+        @JvmStatic
+        fun getHandlerList() = handlerList
+    }
+}
+
+/**
+ * After [character], which now has its class, was given it: [previous] is the class it had before, null for a character
+ * that had none. [player] is its player when they are online. The skin of a character played is put on again, and the
+ * mannequins of the lobby follow, after this event.
+ */
+class CharacterClassAssignedEvent(val player: Player?, val character: Character, val previous: String?) : Event() {
     override fun getHandlers() = handlerList
 
     companion object {

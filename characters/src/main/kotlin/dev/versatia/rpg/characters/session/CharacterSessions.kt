@@ -8,11 +8,14 @@ import dev.versatia.database.store.update
 import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
+import dev.versatia.rpg.characters.AssignResult
 import dev.versatia.rpg.characters.Character
 import dev.versatia.rpg.characters.CharacterTexts
 import dev.versatia.rpg.characters.config.CharacterSettings
 import dev.versatia.rpg.characters.config.LobbySettings
 import dev.versatia.rpg.characters.config.StartSettings
+import dev.versatia.rpg.characters.event.CharacterClassAssignEvent
+import dev.versatia.rpg.characters.event.CharacterClassAssignedEvent
 import dev.versatia.rpg.characters.event.CharacterCreateEvent
 import dev.versatia.rpg.characters.event.CharacterCreatedEvent
 import dev.versatia.rpg.characters.event.CharacterDeletedEvent
@@ -28,9 +31,11 @@ import dev.versatia.text.Argument
 import dev.versatia.text.arg
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.logging.Logger
 import kotlin.time.Duration
 import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -104,32 +109,47 @@ internal class CharacterSessions(
         LobbyEnteredEvent(player).callEvent()
     }
 
-    /** `/character play`: checks, events and messages, then the switch, which completes once it is saved. */
+    /** `/character play <slot>`: checks, events and messages, then the switch, which completes once it is saved. */
+    fun play(player: Player, slot: Int) = playSlot(player, slot, null)
+
+    /**
+     * `/character play <class>`: the character of [classId] the player has, else one created in their first free slot
+     * with that class from the start.
+     */
     fun play(player: Player, classId: String) {
-        if (player.uniqueId in live.switching) return texts.send(player, "play.busy")
-        if (player.isDead) return texts.send(player, "play.dead")
         if (classId !in settings.classes) return texts.send(player, "play.unknown-class", arg("id", classId), arg("classes", settings.classes.joinToString()))
         val roster = rosters[player]
+        val slot = roster.ofClass(classId)?.character?.slot ?: roster.freeSlot(settings.slots) ?: return texts.send(player, "play.no-free-slot", arg("slots", settings.slots))
+        playSlot(player, slot, classId)
+    }
+
+    private fun playSlot(player: Player, slot: Int, classId: String?) {
+        if (player.uniqueId in live.switching) return texts.send(player, "play.busy")
+        if (player.isDead) return texts.send(player, "play.dead")
+        val roster = rosters[player]
+        val existing = roster.ofSlot(slot)
+        if (existing == null && slot !in 1..settings.slots) return texts.send(player, "play.unknown-slot", arg("slot", slot), arg("slots", settings.slots))
+        val existingClass = existing?.character?.classId
+        if (existingClass != null && existingClass !in settings.classes) return texts.send(player, "play.unavailable", *texts.slotArguments(slot, existingClass))
         val session = clock[player]
         val current = session?.let { roster[it.characterId] }
-        val existing = roster.ofClass(classId)
-        val className = texts.classArgument(classId)
-        if (existing != null && existing.character.id == current?.character?.id) return texts.send(player, "play.already", className)
+        val arguments = texts.slotArguments(slot, existing?.character?.classId ?: classId)
+        if (existing != null && existing.character.id == current?.character?.id) return texts.send(player, "play.already", *arguments)
         val target = existing?.character ?: run {
-            val create = CharacterCreateEvent(player, classId)
-            if (!create.callEvent()) return deny(player, create.reason, "play.create-denied", className)
-            Character(UUID.randomUUID(), player.uniqueId, classId, Instant.now(), null, Duration.ZERO)
+            val create = CharacterCreateEvent(player, slot, classId)
+            if (!create.callEvent()) return deny(player, create.reason, "play.create-denied", arguments)
+            Character(UUID.randomUUID(), player.uniqueId, slot, classId, Instant.now(), null, Duration.ZERO)
         }
         val select = CharacterSelectEvent(player, current?.character, target)
-        if (!select.callEvent()) return deny(player, select.reason, "play.select-denied", className)
-        switchTo(player, Switch(session, current, existing, target), className)
+        if (!select.callEvent()) return deny(player, select.reason, "play.select-denied", arguments)
+        switchTo(player, Switch(session, current, existing, target), arguments)
     }
 
     /**
      * Saves the state of the character left, the new one and its mark in one transaction, then gives the player the
      * state of [Switch.target]: its stash, or a fresh start for a character never saved, the first of a player included.
      */
-    private fun switchTo(player: Player, switch: Switch, className: Argument) {
+    private fun switchTo(player: Player, switch: Switch, arguments: Array<Argument>) {
         val (session, current, existing, target) = switch
         val stash = current?.let { PlayerStates.capture(player) }
         clock.stop(player)
@@ -150,23 +170,23 @@ internal class CharacterSessions(
             if (existing == null) CharacterCreatedEvent(player, target).callEvent()
             CharacterSelectedEvent(player, target).callEvent()
             PlayerStates.settleHealth(player, targetStash)
-            texts.send(player, if (existing == null) "play.created" else "play.switched", className)
+            texts.send(player, if (existing == null) "play.created" else "play.switched", *arguments)
         }.onFailureSync { error ->
             live.switching -= player.uniqueId
             session?.let { clock.restore(player, it) }
-            logger.warning("${player.name} could not switch to their ${target.classId}, nothing changed: ${error.message}")
+            logger.warning("${player.name} could not switch to their character in slot ${target.slot}, nothing changed: ${error.message}")
             if (player.isOnline) texts.send(player, "play.failed")
         }
     }
 
     /**
-     * Deletes the [classId] character of [target]; the future holds it, or null when there was none. A player online
+     * Deletes the character of [target] in [slot]; the future holds it, or null when there was none. A player online
      * who plays it plays none from then on, with nothing, in the lobby; one offline joins there.
      */
-    fun delete(target: OfflinePlayer, classId: String): DatabaseFuture<Character?> = rosters.transaction(target) {
-        val slot = this[target].ofClass(classId) ?: return@transaction null
-        update(target) { it.without(slot.character.id) }
-        slot.character
+    fun delete(target: OfflinePlayer, slot: Int): DatabaseFuture<Character?> = rosters.transaction(target) {
+        val found = this[target].ofSlot(slot) ?: return@transaction null
+        update(target) { it.without(found.character.id) }
+        found.character
     }.thenSync { deleted ->
         if (deleted != null) {
             target.player?.takeIf { clock[it]?.characterId == deleted.id }?.let { leaveDeleted(it, deleted) }
@@ -175,14 +195,43 @@ internal class CharacterSessions(
         deleted
     }
 
+    /** Gives [character] the class [classId]; see [dev.versatia.rpg.characters.Characters.assignClass]. */
+    fun assignClass(character: Character, classId: String, admin: Boolean): CompletableFuture<AssignResult> {
+        if (classId !in settings.classes) return CompletableFuture.completedFuture(AssignResult.UNKNOWN_CLASS)
+        if (character.classId != null && !admin) return CompletableFuture.completedFuture(AssignResult.HAS_CLASS)
+        val owner = Bukkit.getOfflinePlayer(character.account)
+        val event = CharacterClassAssignEvent(owner.player, character, classId, admin)
+        if (!event.callEvent()) {
+            event.reason?.let { owner.player?.sendMessage(it) }
+            return CompletableFuture.completedFuture(AssignResult.DENIED)
+        }
+        val result = CompletableFuture<AssignResult>()
+        rosters.transaction(owner) {
+            val found = this[owner][character.id] ?: return@transaction Assigned(AssignResult.NO_CHARACTER, null, null)
+            if (found.character.classId != null && !admin) return@transaction Assigned(AssignResult.HAS_CLASS, null, null)
+            val changed = found.character.copy(classId = classId)
+            update(owner) { it.update(changed.id) { slot -> slot.copy(character = changed) } }
+            Assigned(AssignResult.ASSIGNED, changed, found.character.classId)
+        }.thenSync { assigned ->
+            if (assigned.character != null) CharacterClassAssignedEvent(owner.player, assigned.character, assigned.previous).callEvent()
+            result.complete(assigned.result)
+        }.onFailureSync { error ->
+            logger.warning("The class $classId could not be given to the character in slot ${character.slot} of ${character.account}: ${error.message}")
+            result.completeExceptionally(error)
+        }
+        return result
+    }
+
+    private data class Assigned(val result: AssignResult, val character: Character?, val previous: String?)
+
     private fun leaveDeleted(player: Player, deleted: Character) {
         clock.stop(player)
         leave(player)
-        texts.send(player, "deleted", texts.classArgument(deleted.classId))
+        texts.send(player, "deleted", *texts.slotArguments(deleted.slot, deleted.classId))
     }
 
-    private fun deny(player: Player, reason: Component?, fallbackKey: String, className: Argument) =
-        if (reason != null) player.sendMessage(reason) else texts.send(player, fallbackKey, className)
+    private fun deny(player: Player, reason: Component?, fallbackKey: String, arguments: Array<Argument>) =
+        if (reason != null) player.sendMessage(reason) else texts.send(player, fallbackKey, *arguments)
 
     // While a switch is being saved, the player's inventory must stay as it was captured
 

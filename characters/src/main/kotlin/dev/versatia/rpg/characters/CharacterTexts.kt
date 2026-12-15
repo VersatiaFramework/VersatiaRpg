@@ -21,10 +21,14 @@ internal class CharacterTexts(private val messages: Messages, private val settin
 
     fun get(key: String, vararg arguments: Argument): Component = messages[key].get(*arguments)
 
-    /** The name of a class as `class.<id>` gives it, or the bare id for a class config.yml no longer lists. */
-    fun className(classId: String): Component = messages.getOrNull("class.$classId")?.get() ?: Component.text(classId)
+    /** The name of a class as `class.<id>` gives it, or the bare id for a class config.yml no longer lists; `class.unassigned` for null, a character without a class. */
+    fun className(classId: String?): Component =
+        if (classId == null) messages[UNASSIGNED].get() else messages.getOrNull("class.$classId")?.get() ?: Component.text(classId)
 
-    fun classArgument(classId: String) = arg("class", className(classId))
+    fun classArgument(classId: String?) = arg("class", className(classId))
+
+    /** `{class}` and `{slot}` of a character's slot. */
+    fun slotArguments(slot: Int, classId: String?) = arrayOf(classArgument(classId), arg("slot", slot))
 
     /** `{hours}` and `{minutes}` of a play time. */
     fun playTime(time: Duration) = arrayOf(arg("hours", time.inWholeHours), arg("minutes", time.inWholeMinutes % 60))
@@ -37,13 +41,14 @@ internal class CharacterTexts(private val messages: Messages, private val settin
     /** Every class of config.yml needs its name, so a missing one fails the start or the reload instead of a message. */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun checkClassNames() {
-        val missing = settings.classes.filter { "class.$it" !in messages }
+        val missing = (settings.classes + UNASSIGNED.removePrefix("class.")).filter { "class.$it" !in messages }
         check(missing.isEmpty()) {
             "messages/characters.yml has no name for the classes $missing that config.yml lists; add class.${missing.first()}: \"...\" under class:"
         }
     }
 
     private companion object {
+        const val UNASSIGNED = "class.unassigned"
         val DATE: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
     }
 }

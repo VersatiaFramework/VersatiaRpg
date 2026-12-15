@@ -10,6 +10,7 @@ import dev.versatia.rpg.characters.CharacterTexts
 import dev.versatia.rpg.characters.CharactersPlugin
 import dev.versatia.rpg.characters.config.CharacterSettings
 import dev.versatia.rpg.characters.config.LobbySettings
+import dev.versatia.rpg.characters.event.CharacterClassAssignedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.characters.event.CharacterSlotShowEvent
 import dev.versatia.rpg.characters.event.LobbyEnteredEvent
@@ -40,9 +41,9 @@ import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 
 /**
- * The selection screen: a player in the lobby sees a mannequin of each of their slots where lobby.yml places its class,
+ * The selection screen: a player in the lobby sees a mannequin of each of their slots where lobby.yml places that slot,
  * visible to them alone. A character's mannequin wears its look and its armour, with its level and play time above; a
- * free slot's wears the grey skin of its class. A click on a mannequin plays that character, creating it in a free
+ * free slot's wears the grey skin of the look of a character without a class. A click on a mannequin plays that character, creating it in a free
  * slot. Players at the selection screen see none of the others there. The entities are never saved with the world, so
  * the chunks of their places are held loaded while anyone is in the lobby: a player teleported there as they join is
  * still loading them, and an entity spawned in a chunk nothing holds is gone when that chunk unloads a tick later.
@@ -63,8 +64,8 @@ internal class SelectionScreen(
     /** The slots each player in the lobby sees. */
     private val shown = HashMap<UUID, List<ShownSlot>>()
 
-    /** Each mannequin's player and class. */
-    private val mannequins = HashMap<UUID, Pair<UUID, String>>()
+    /** Each mannequin's player and slot. */
+    private val mannequins = HashMap<UUID, Pair<UUID, Int>>()
 
     /** The chunks of the mannequins' places this plugin holds loaded. */
     private var held = emptySet<HeldChunk>()
@@ -78,19 +79,25 @@ internal class SelectionScreen(
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) = close(event.player)
 
+    /** A class given to a character of a player in the lobby shows on its mannequin. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onClassAssigned(event: CharacterClassAssignedEvent) {
+        event.player?.takeIf { it.uniqueId in inLobby }?.let(::refreshLooks)
+    }
+
     @EventHandler(ignoreCancelled = true)
     fun onInteract(event: PlayerInteractEntityEvent) {
-        val (owner, classId) = mannequins[event.rightClicked.uniqueId] ?: return
+        val (owner, slot) = mannequins[event.rightClicked.uniqueId] ?: return
         event.isCancelled = true
-        if (event.hand == EquipmentSlot.HAND && owner == event.player.uniqueId) sessions.play(event.player, classId)
+        if (event.hand == EquipmentSlot.HAND && owner == event.player.uniqueId) sessions.play(event.player, slot)
     }
 
     @EventHandler(ignoreCancelled = true)
     fun onHit(event: EntityDamageByEntityEvent) {
-        val (owner, classId) = mannequins[event.entity.uniqueId] ?: return
+        val (owner, slot) = mannequins[event.entity.uniqueId] ?: return
         event.isCancelled = true
         val player = event.damager as? Player ?: return
-        if (owner == player.uniqueId) sessions.play(player, classId)
+        if (owner == player.uniqueId) sessions.play(player, slot)
     }
 
     /** The places, texts and skins may have changed: every player in the lobby sees the screen anew. */
@@ -120,7 +127,7 @@ internal class SelectionScreen(
     fun refreshLooks(player: Player) {
         val current = shown[player.uniqueId] ?: return
         val visible = visibleSlots(player)
-        if (visible.map { it.classId } != current.map { it.classId }) return show(player)
+        if (visible.map { it.slotNumber } != current.map { it.slotNumber }) return show(player)
         for ((slot, now) in current.zip(visible)) {
             if (slot.skin != now.skin) {
                 slot.mannequin.profile = profileOf(now.skin)
@@ -130,16 +137,16 @@ internal class SelectionScreen(
         }
     }
 
-    /** The slots lobby.yml places and [CharacterSlotShowEvent] lets [player] see, in the order of the classes. */
+    /** The slots lobby.yml places and [CharacterSlotShowEvent] lets [player] see, in the order of the slots. */
     private fun visibleSlots(player: Player): List<VisibleSlot> {
-        val places = lobby.mannequins.orEmpty()
         val roster = rosters[player]
-        return settings.classes.mapNotNull { classId ->
-            val place = places[classId] ?: return@mapNotNull null
-            val slot = roster.ofClass(classId)
-            val event = CharacterSlotShowEvent(player, classId, slot?.character, classId, textOf(classId, slot))
+        return (1..settings.slots).mapNotNull { number ->
+            val place = lobby.mannequin(number) ?: return@mapNotNull null
+            val slot = roster.ofSlot(number)
+            val look = slot?.character?.classId ?: settings.unclassedLook
+            val event = CharacterSlotShowEvent(player, number, slot?.character, look, textOf(number, slot))
             if (!event.callEvent()) return@mapNotNull null
-            VisibleSlot(classId, place, slot, skins.skinFor(player, event.look, freeSlot = slot == null), event.text)
+            VisibleSlot(number, place, slot, skins.skinFor(player, event.look, freeSlot = slot == null), event.text)
         }
     }
 
@@ -171,15 +178,14 @@ internal class SelectionScreen(
 
     private fun othersInLobby(player: Player) = inLobby.filter { it != player.uniqueId }.mapNotNull { VersatiaEngine.playerOrNull(it) }
 
-    private fun textOf(classId: String, slot: Slot?): Component {
-        val className = texts.classArgument(classId)
-        val character = slot?.character ?: return texts.get("selection.free", className)
+    private fun textOf(number: Int, slot: Slot?): Component {
+        val character = slot?.character ?: return texts.get("selection.free", arg("slot", number))
         val level = arg("level", slot.stash?.experienceLevel ?: PlayerStates.START_LEVEL)
-        return texts.get("selection.character", className, level, *texts.playTime(character.playTime))
+        return texts.get("selection.character", *texts.slotArguments(number, character.classId), level, *texts.playTime(character.playTime))
     }
 
     private fun spawn(player: Player, visible: VisibleSlot): ShownSlot {
-        val (classId, place, slot, skin) = visible
+        val (number, place, slot, skin) = visible
         val mannequin = place.world.spawn(place, Mannequin::class.java) {
             it.isVisibleByDefault = false
             it.isPersistent = false
@@ -197,10 +203,10 @@ internal class SelectionScreen(
             it.billboard = Display.Billboard.CENTER
             it.text(visible.text)
         }
-        mannequins[mannequin.uniqueId] = player.uniqueId to classId
+        mannequins[mannequin.uniqueId] = player.uniqueId to number
         player.showEntity(plugin, mannequin)
         player.showEntity(plugin, text)
-        return ShownSlot(classId, mannequin, text, skin)
+        return ShownSlot(number, mannequin, text, skin)
     }
 
     /** A profile wearing [skin], the default skin for null. */
@@ -215,10 +221,10 @@ internal class SelectionScreen(
     }
 
     /** A slot a player may see: the place of its mannequin, the slot itself (null when free), its skin and its text. */
-    private data class VisibleSlot(val classId: String, val place: Location, val slot: Slot?, val skin: Skin?, val text: Component)
+    private data class VisibleSlot(val slotNumber: Int, val place: Location, val slot: Slot?, val skin: Skin?, val text: Component)
 
     /** A slot a player sees: its mannequin, the text above it and the skin the mannequin wears. */
-    private class ShownSlot(val classId: String, val mannequin: Mannequin, val text: TextDisplay, var skin: Skin?)
+    private class ShownSlot(val slotNumber: Int, val mannequin: Mannequin, val text: TextDisplay, var skin: Skin?)
 
     private data class HeldChunk(val world: World, val x: Int, val z: Int) {
         companion object {

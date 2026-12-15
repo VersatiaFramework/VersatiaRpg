@@ -43,7 +43,8 @@ internal object RosterSchema : StoreSchema<UUID, Roster> {
         val character = Character(
             id = row.uuid("id"),
             account = row.uuid("account"),
-            classId = row.string("class_id"),
+            slot = row.int("slot"),
+            classId = row.stringOrNull("class_id"),
             createdAt = row.instant("created_at"),
             lastPlayed = row.instantOrNull("last_played"),
             playTime = row.long("play_time").milliseconds,
@@ -71,6 +72,7 @@ internal object RosterSchema : StoreSchema<UUID, Roster> {
         return mapOf(
             "id" to character.id,
             "account" to character.account,
+            "slot" to character.slot,
             "class_id" to character.classId,
             "created_at" to character.createdAt,
             "last_played" to character.lastPlayed,
