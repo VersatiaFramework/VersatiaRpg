@@ -133,6 +133,20 @@ class SkillBarTest {
     }
 
     @Test
+    fun `a listener may show another name, made of the skill's own`() {
+        val strike = registry.require("strike")
+        val own = icons.icon(player, strike, null).getData(DataComponentTypes.ITEM_NAME)
+        assertEquals(strike.name(), own)
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onShow(event: SkillIconShowEvent) {
+                event.name = event.name.color(NamedTextColor.GOLD)
+            }
+        }, plugin)
+        assertEquals(strike.name().color(NamedTextColor.GOLD), icons.icon(player, strike, null).getData(DataComponentTypes.ITEM_NAME))
+    }
+
+    @Test
     fun `lines a listener adds show above and below the skill's lore, in the lore's look wherever they set none`() {
         val strike = registry.require("strike")
         assertFalse(icons.icon(player, strike, null).hasData(DataComponentTypes.LORE), "a skill without lore and lines has none")

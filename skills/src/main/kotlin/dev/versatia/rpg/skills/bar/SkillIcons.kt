@@ -22,7 +22,7 @@ import org.bukkit.plugin.Plugin
 
 /**
  * The icons of skills on the bar: an item of the skill's look, named and described by its plugin's messages, with the
- * lines listeners of [SkillIconShowEvent] add for its player and the model they set, and marked in its persistent data with the skill's id.
+ * lines listeners of [SkillIconShowEvent] add for its player and the name and the model they set, and marked in its persistent data with the skill's id.
  * While the skill cools down the icon takes its cooldown look, and its count is the seconds left; a ready skill whose
  * player does not hold what it needs takes its unusable look, and one switched on takes its active look. An icon gives no
  * attributes.
@@ -54,8 +54,8 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         if (item.hasData(DataComponentTypes.MAX_DAMAGE)) item.unsetData(DataComponentTypes.MAX_DAMAGE)
         if (item.hasData(DataComponentTypes.DAMAGE)) item.unsetData(DataComponentTypes.DAMAGE)
         item.setData(DataComponentTypes.MAX_STACK_SIZE, MOST)
-        item.setData(DataComponentTypes.ITEM_NAME, skill.name())
-        val shown = SkillIconShowEvent(player, skill.id, shape.model).also { it.callEvent() }
+        val shown = SkillIconShowEvent(player, skill.id, shape.model, skill.name()).also { it.callEvent() }
+        item.setData(DataComponentTypes.ITEM_NAME, shown.name)
         val loreLook = if (shown.linesAbove.isEmpty() && shown.lines.isEmpty()) Style.empty() else lookOf(text.parse("<$LORE_STYLE>$PROBE</$LORE_STYLE>"))
         fun List<Component>.inLoreLook() = map { Component.text().style(loreLook).append(it).build() }
         val lore = shown.linesAbove.inLoreLook() + skill.lore() + shown.lines.inLoreLook()
