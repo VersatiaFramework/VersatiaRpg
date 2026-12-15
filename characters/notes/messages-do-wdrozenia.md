@@ -75,7 +75,19 @@ admin:
 
 Te klucze są już na serwerze, więc wklejenie ich nic nie zmieni. Trzeba je podmienić ręcznie, jeśli mają być po polsku.
 
-## 4. Po wklejeniu
+## 4. Dodatek: `/character play` bez klasy dla gracza (gałąź `feature-jerne/characters-review-fixes`)
+
+Nowy klucz, wkleić pod `play:` (poziom wcięcia jak `already`):
+
+```yaml
+play:
+  class-denied: "<negative>Nie możesz tworzyć postaci z klasą. <hint>Wybierz numer slotu, np.</hint> <accent>/character play 1</accent>"
+```
+
+Gracz bez uprawnienia `versatia.characters.command.character.class` (domyślnie op) dostaje ten komunikat, gdy po numerze slotu
+poda klasę. Uprawnienie trzeba mieć też w `plugin.yml` (już jest w JAR-ze).
+
+## 5. Po wklejeniu
 
 - Sprawdzić w `logs/latest.log`, że plugin startuje bez błędów (`MessageRenderException` nie powinno być).
 - Przeładować `VersatiaRpg-Characters` albo zrestartować serwer. Nazwę do `/versatia reload` podać małymi literami

@@ -3,6 +3,7 @@ package dev.versatia.rpg.items.characters
 import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
 import dev.versatia.rpg.characters.Characters
+import dev.versatia.rpg.characters.event.CharacterClassAssignedEvent
 import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.items.use.ItemUse
@@ -57,4 +58,10 @@ internal class ClassWatch(private val use: ItemUse) : Listener {
 
     @EventHandler
     fun onDeselected(event: CharacterDeselectedEvent) = use.schedule(event.player, requirements = true)
+
+    /** A class given to a character changes what its player may use, when they play it; [CharacterClassAssignedEvent] has no player offline. */
+    @EventHandler
+    fun onClassAssigned(event: CharacterClassAssignedEvent) {
+        event.player?.let { use.schedule(it, requirements = true) }
+    }
 }

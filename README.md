@@ -136,6 +136,7 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 |---|---|---|---|
 | `/character` | `versatia.characters.command.character` | everyone | lists your slots, with buttons to play or create |
 | `/character play <slot>` | the same | everyone | plays your character in the slot, creating it, without a class, in a free one |
+| `/character play <slot> <class>` | `versatia.characters.command.character.class` | operators | the same, a character created in a free slot gets the class |
 | `/characters <player>` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
 | `/characters delete <player> <slot>` | the same | operators | deletes a character |
 | `/characters class <player> <slot> <class>` | the same | operators | gives a character a class, or changes it |

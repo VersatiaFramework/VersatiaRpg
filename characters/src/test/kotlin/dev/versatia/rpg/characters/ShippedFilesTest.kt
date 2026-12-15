@@ -50,6 +50,7 @@ class ShippedFilesTest {
         "play.unknown-slot" to setOf("slot", "slots"),
         "play.no-free-slot" to setOf("slots"),
         "play.unavailable" to setOf("class", "slot"),
+        "play.class-denied" to emptySet(),
         "lobby.mannequin-slot" to setOf("slot", "place"),
         "lobby.set.mannequin-slot" to setOf("slot"),
         "lobby.cleared.mannequin-slot" to setOf("slot"),
