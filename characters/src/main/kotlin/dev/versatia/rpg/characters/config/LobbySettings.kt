@@ -19,7 +19,8 @@ internal enum class LobbyPlace(val id: String) {
 
 /**
  * lobby.yml of the data folder, read at start and at every reload: where a player who plays no character is sent, when
- * they join and when they lose their character, and where the mannequins of the selection screen stand, one per class.
+ * they join and when they lose their character, and where the mannequins of the selection screen stand, one per slot, keyed by the slot number (the class ids of
+ * older files still name the slot of their place in `classes`).
  * `/characters lobby` changes it here and writes the file back.
  */
 @LocalBean
@@ -53,10 +54,19 @@ internal class LobbySettings(plugin: CharactersPlugin, private val settings: Cha
         }
     }
 
-    /** Sets where the mannequin of [classId] stands and faces, null removing it; nothing changes when lobby.yml cannot be written. */
-    fun updateMannequin(classId: String, location: Location?) {
-        write("$MANNEQUINS.$classId", location)
-        mannequins = mannequins.orEmpty().filterKeys { it != classId } + listOfNotNull(location?.let { classId to it })
+    /** Where the mannequin of [slot] stands: its own key, else the one of the class that held its place before slots were numbered. */
+    fun mannequin(slot: Int): Location? {
+        val places = mannequins.orEmpty()
+        return places[slot.toString()] ?: settings.classes.getOrNull(slot - 1)?.let(places::get)
+    }
+
+    /** Sets where the mannequin of [slot] stands and faces, null removing it; nothing changes when lobby.yml cannot be written. */
+    fun updateMannequin(slot: Int, location: Location?) {
+        val key = slot.toString()
+        val legacy = settings.classes.getOrNull(slot - 1)?.takeIf { it in mannequins.orEmpty() }
+        if (legacy != null) write("$MANNEQUINS.$legacy", null)
+        write("$MANNEQUINS.$key", location)
+        mannequins = mannequins.orEmpty().filterKeys { it != key && it != legacy } + listOfNotNull(location?.let { key to it })
     }
 
     private fun write(path: String, value: Location?) {
@@ -65,12 +75,12 @@ internal class LobbySettings(plugin: CharactersPlugin, private val settings: Cha
         yaml.save(file)
     }
 
-    /** A mannequin for a class config.yml does not list is a mistake, most likely a typo: it fails the start or the reload. */
+    /** A mannequin for a slot config.yml does not have is a mistake, most likely a typo: it fails the start or the reload. */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
-    fun checkClasses() {
-        val unknown = mannequins.orEmpty().keys - settings.classes.toSet()
+    fun checkSlots() {
+        val unknown = mannequins.orEmpty().keys.filter { key -> key.toIntOrNull()?.let { it in 1..settings.slots } != true && key !in settings.classes }
         check(unknown.isEmpty()) {
-            "$FILE has mannequins for the classes $unknown, which config.yml does not list (classes: ${settings.classes.joinToString()}); remove them or add the classes"
+            "$FILE has mannequins for $unknown, which are no slot of config.yml (slots: 1 to ${settings.slots}) and no class of it; remove them or add the slots"
         }
     }
 
@@ -80,7 +90,7 @@ internal class LobbySettings(plugin: CharactersPlugin, private val settings: Cha
     }
 }
 
-/** `mannequins` of lobby.yml: where the mannequin of each class stands, facing as the location does. */
+/** `mannequins` of lobby.yml: where the mannequin of each slot stands, facing as the location does. */
 internal object MannequinPlaces : SectionMapper<Map<String, Location>>() {
     override fun map(section: ConfigurationSection) = section.getKeys(false).associateWith { section.getLocationOrThrow(it) }
 }

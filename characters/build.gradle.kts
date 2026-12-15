@@ -24,4 +24,6 @@ dependencies {
     testImplementation(libs.paper.api)
     testImplementation(libs.mockbukkit)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // The migrations run against a real SQLite file in the tests
+    testRuntimeOnly(libs.sqlite.jdbc)
 }

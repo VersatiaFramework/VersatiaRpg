@@ -15,7 +15,7 @@ import org.bukkit.entity.Player
 
 /**
  * `/characters lobby`: shows where players who play no character are sent and where the mannequins of the selection
- * screen stand, each with a click teleporting there, sets a place where the admin stands, facing as they do, or clears
+ * screen stand (one per slot), each with a click teleporting there, sets a place where the admin stands, facing as they do, or clears
  * it.
  */
 @LocalBean
@@ -29,10 +29,9 @@ internal class LobbyEditor(
     fun show(sender: CommandSender) {
         texts.send(sender, "lobby.heading")
         for (place in LobbyPlace.entries) texts.send(sender, "lobby.${place.id}", where(place))
-        val mannequins = lobby.mannequins.orEmpty()
-        for (classId in settings.classes) {
-            val place = mannequins[classId]?.let { at(it, "lobby mannequin tp $classId") } ?: texts.get("lobby.mannequin-unset")
-            texts.send(sender, "lobby.mannequin", texts.classArgument(classId), arg("place", place))
+        for (slot in 1..settings.slots) {
+            val place = lobby.mannequin(slot)?.let { at(it, "lobby mannequin tp $slot") } ?: texts.get("lobby.mannequin-unset")
+            texts.send(sender, "lobby.mannequin", arg("slot", slot), arg("place", place))
         }
     }
 
@@ -42,20 +41,20 @@ internal class LobbyEditor(
 
     fun teleport(player: Player, place: LobbyPlace) = teleport(player, lobby[place])
 
-    fun teleportToMannequin(player: Player, classId: String) {
-        if (knows(player, classId)) teleport(player, lobby.mannequins?.get(classId))
+    fun teleportToMannequin(player: Player, slot: Int) {
+        if (knows(player, slot)) teleport(player, lobby.mannequin(slot))
     }
 
-    fun setMannequin(player: Player, classId: String) {
-        if (knows(player, classId)) change(player, "lobby.set.mannequin", classId) { lobby.updateMannequin(classId, player.location.clone()) }
+    fun setMannequin(player: Player, slot: Int) {
+        if (knows(player, slot)) change(player, "lobby.set.mannequin", slot) { lobby.updateMannequin(slot, player.location.clone()) }
     }
 
-    fun clearMannequin(sender: CommandSender, classId: String) {
-        if (knows(sender, classId)) change(sender, "lobby.cleared.mannequin", classId) { lobby.updateMannequin(classId, null) }
+    fun clearMannequin(sender: CommandSender, slot: Int) {
+        if (knows(sender, slot)) change(sender, "lobby.cleared.mannequin", slot) { lobby.updateMannequin(slot, null) }
     }
 
     /** Applies [write], then tells [sender] by [key]; the players in the lobby see the screen as it is now. */
-    private fun change(sender: CommandSender, key: String, classId: String? = null, write: () -> Unit) {
+    private fun change(sender: CommandSender, key: String, slot: Int? = null, write: () -> Unit) {
         try {
             write()
         } catch (error: IOException) {
@@ -63,16 +62,16 @@ internal class LobbyEditor(
             return texts.send(sender, "lobby.failed", arg("error", error.message ?: error.javaClass.simpleName))
         }
         screen.refresh()
-        if (classId == null) texts.send(sender, key) else texts.send(sender, key, texts.classArgument(classId))
+        if (slot == null) texts.send(sender, key) else texts.send(sender, key, arg("slot", slot))
     }
 
     private fun teleport(player: Player, location: Location?) {
         if (location == null) texts.send(player, "lobby.not-set") else player.teleportAsync(location.clone())
     }
 
-    private fun knows(sender: CommandSender, classId: String): Boolean {
-        if (classId in settings.classes) return true
-        texts.send(sender, "play.unknown-class", arg("id", classId), arg("classes", settings.classes.joinToString()))
+    private fun knows(sender: CommandSender, slot: Int): Boolean {
+        if (slot in 1..settings.slots) return true
+        texts.send(sender, "play.unknown-slot", arg("slot", slot), arg("slots", settings.slots))
         return false
     }
 

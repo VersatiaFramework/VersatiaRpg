@@ -1,6 +1,7 @@
 package dev.versatia.rpg.characters
 
 import dev.versatia.rpg.characters.skin.Skin
+import java.util.concurrent.CompletableFuture
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 
@@ -9,7 +10,10 @@ import org.bukkit.entity.Player
  * only. The events of docs/events.md tell when a character is created, played, left or deleted.
  */
 interface Characters {
-    /** The class ids of `classes` in config.yml, in order: one character slot each. */
+    /** How many character slots each player has (`slots` in config.yml): the slots 1 to this number. */
+    val slots: Int
+
+    /** The class ids of `classes` in config.yml, in order: the classes a character may be given, none of them chosen at its creation. */
     val classes: List<String>
 
     /** The name of the class [classId] as players read it, from messages/characters.yml; the bare id for a class config.yml does not list. */
@@ -18,14 +22,36 @@ interface Characters {
     /** The character [player] plays, null while they play none. */
     operator fun get(player: Player): Character?
 
-    /** The characters of [player], in the order of [classes]; those of a class config.yml no longer lists come last. */
+    /** The name of the class of [character] as players read it; `class.unassigned` of the messages while it has none. */
+    fun className(character: Character): Component
+
+    /** The characters of [player], in the order of their slots. */
     fun all(player: Player): List<Character>
 
     /**
-     * Makes [player] play their character of [classId], creating it first when its slot is free, with the checks,
-     * events and messages of `/character play`; the change is done a moment later, once it is saved.
+     * Makes [player] play their character in [slot] (1 to [slots], or any slot already holding a character), creating
+     * it first, without a class, when the slot is free, with the checks, events and messages of `/character play`; the
+     * change is done a moment later, once it is saved.
+     */
+    fun play(player: Player, slot: Int)
+
+    /**
+     * Makes [player] play their character of [classId]; when they have none of it yet, it is created in their first free
+     * slot with that class from the start, firing [CharacterCreateEvent][dev.versatia.rpg.characters.event.CharacterCreateEvent]
+     * with its `classId`. Kept for plugins written before characters had slots; the rest of what [play] says holds.
      */
     fun play(player: Player, classId: String)
+
+    /**
+     * Gives [character] the class [classId], which `classes` in config.yml lists. A character that has a class keeps it
+     * unless [admin] is true, which changes it, so only an admin command or a plugin acting for one passes it.
+     * [CharacterClassAssignEvent][dev.versatia.rpg.characters.event.CharacterClassAssignEvent] fires first and may
+     * deny it; once it is saved, [CharacterClassAssignedEvent][dev.versatia.rpg.characters.event.CharacterClassAssignedEvent]
+     * follows and the skin of the character, if its player plays it, is put on again. The future completes on the
+     * server thread with what happened; it works for a player offline too. Nothing of the character's state changes:
+     * it keeps the start it had without a class.
+     */
+    fun assignClass(character: Character, classId: String, admin: Boolean = false): CompletableFuture<AssignResult>
 
     /**
      * Puts on [player] the skin of their look again, for their rank now: after their rank changed, or after what a
@@ -57,4 +83,22 @@ interface Characters {
      * unlike [skin], which falls back on the default one. Null when no file gives a skin there. Server thread only.
      */
     fun skinAt(path: String): Skin?
+}
+
+/** What [Characters.assignClass] did. */
+enum class AssignResult {
+    /** The class was given. */
+    ASSIGNED,
+
+    /** `classes` of config.yml does not list it. */
+    UNKNOWN_CLASS,
+
+    /** The character has a class already and `admin` was not set. */
+    HAS_CLASS,
+
+    /** The character is gone: it was deleted. */
+    NO_CHARACTER,
+
+    /** A plugin denied [CharacterClassAssignEvent][dev.versatia.rpg.characters.event.CharacterClassAssignEvent]. */
+    DENIED,
 }

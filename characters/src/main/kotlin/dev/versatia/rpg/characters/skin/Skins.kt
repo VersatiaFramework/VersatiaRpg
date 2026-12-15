@@ -8,6 +8,8 @@ import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
 import dev.versatia.playerOrNull
 import dev.versatia.rpg.characters.CharactersPlugin
+import dev.versatia.rpg.characters.config.CharacterSettings
+import dev.versatia.rpg.characters.event.CharacterClassAssignedEvent
 import dev.versatia.rpg.characters.event.CharacterDeletedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.characters.event.CharacterSkinChangeEvent
@@ -35,7 +37,8 @@ internal sealed interface Dressed {
 }
 
 /**
- * Puts on each player the skin of their look: the class of the character they play, or `none` while they play none,
+ * Puts on each player the skin of their look: the class of the character they play, `unclassed-look` while it has none,
+ * or `none` while they play none,
  * unless a plugin names another look in [CharacterSkinChangeEvent]; their rank picks the look's skin. A player whose
  * look has no skin in the skins folder wears their own. A rank is held only by a player given its permission, so an op holds
  * none by being op. The skin goes on a tick after a player joins, since Paper sends a new skin as a respawn.
@@ -45,6 +48,7 @@ internal class Skins(
     private val plugin: CharactersPlugin,
     private val settings: SkinSettings,
     private val sessions: CharacterSessions,
+    private val characterSettings: CharacterSettings,
     private val logger: Logger,
 ) : Listener {
     /** The textures each player had before their first change, null for none: what they wear when no look applies. */
@@ -55,7 +59,7 @@ internal class Skins(
     /** Puts on [player] the skin of their look; nothing is sent when it is the one they wear. */
     fun refresh(player: Player): Dressed {
         val character = sessions.active(player)
-        val usual = character?.classId ?: SkinSettings.NO_CHARACTER
+        val usual = character?.let { it.classId ?: characterSettings.unclassedLook } ?: SkinSettings.NO_CHARACTER
         val event = CharacterSkinChangeEvent(player, character, usual)
         if (!event.callEvent()) return Dressed.Kept
         val look = event.look
@@ -105,6 +109,13 @@ internal class Skins(
     @EventHandler(priority = EventPriority.MONITOR)
     fun onDeleted(event: CharacterDeletedEvent) {
         VersatiaEngine.playerOrNull(event.character.account)?.let(::refresh)
+    }
+
+    /** A class given to the character a player plays changes their look. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onClassAssigned(event: CharacterClassAssignedEvent) {
+        val player = event.player ?: return
+        if (sessions.active(player)?.id == event.character.id) refresh(player)
     }
 
     @EventHandler

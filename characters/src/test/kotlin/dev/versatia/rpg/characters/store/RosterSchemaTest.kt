@@ -29,8 +29,10 @@ class RosterSchemaTest {
         if (method.name == "update") 1.also { statements += sql } else error("unexpected ${method.name}")
     } as Statement
 
-    private fun slot(classId: String, stash: Stash? = null) =
-        Slot(Character(UUID.randomUUID(), account, classId, Instant.parse("2026-11-24T10:00:00Z"), null, Duration.ZERO), stash)
+    private var next = 0
+
+    private fun slot(classId: String?, stash: Stash? = null) =
+        Slot(Character(UUID.randomUUID(), account, ++next, classId, Instant.parse("2026-11-24T10:00:00Z"), null, Duration.ZERO), stash)
 
     private fun stash() = Stash("0.5;64.0;0.5;0.0;0.0;world", null, ByteArray(1), ByteArray(1), 20.0, 20, 5f, 0f, 3, 0.5f, 30, "")
 

@@ -16,7 +16,7 @@ import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-/** The lines of `/character` and `/characters <player>`: one per class slot, then the characters of removed classes. */
+/** The lines of `/character` and `/characters <player>`: one per slot, the slots config.yml no longer has included while they hold a character. */
 @LocalBean
 internal class CharacterLists(
     private val settings: CharacterSettings,
@@ -27,16 +27,19 @@ internal class CharacterLists(
     fun showOwn(player: Player) {
         val roster = rosters[player]
         texts.send(player, "list.heading")
-        for (classId in settings.classes) {
-            val slot = roster.ofClass(classId)
-            val arguments = arrayOf(texts.classArgument(classId), arg("id", classId))
+        for (number in 1..maxOf(settings.slots, roster.slots.maxOfOrNull { it.character.slot } ?: 0)) {
+            val slot = roster.ofSlot(number)
+            if (slot == null) {
+                if (number <= settings.slots) texts.send(player, "list.free", arg("slot", number))
+                continue
+            }
+            val arguments = texts.slotArguments(number, slot.character.classId)
             when {
-                slot == null -> texts.send(player, "list.free", *arguments)
+                !isAvailable(slot) -> texts.send(player, "list.unavailable", *arguments)
                 isPlayed(player, slot) -> texts.send(player, "list.playing", *arguments, *texts.playTime(timeOf(player, slot)))
                 else -> texts.send(player, "list.stashed", *arguments, *texts.playTime(slot.character.playTime))
             }
         }
-        removedClasses(roster).forEach { texts.send(player, "list.unavailable", texts.classArgument(it.character.classId)) }
     }
 
     /** The characters of the player named [name], read from the database when they are offline. */
@@ -51,15 +54,15 @@ internal class CharacterLists(
         if (roster.slots.isEmpty()) return texts.send(sender, "admin.none", name)
         texts.send(sender, "admin.heading", name)
         val online = target.player
-        val ordered = settings.classes.mapNotNull(roster::ofClass) + removedClasses(roster)
-        for (slot in ordered) {
-            val arguments = arrayOf(texts.classArgument(slot.character.classId), texts.date(slot.character.createdAt))
+        for (slot in roster.slots.sortedBy { it.character.slot }) {
+            val arguments = arrayOf(*texts.slotArguments(slot.character.slot, slot.character.classId), texts.date(slot.character.createdAt))
             if (online != null && isPlayed(online, slot)) texts.send(sender, "admin.playing", *arguments, *texts.playTime(timeOf(online, slot)))
             else texts.send(sender, "admin.stashed", *arguments, *texts.playTime(slot.character.playTime))
         }
     }
 
-    private fun removedClasses(roster: Roster) = roster.slots.filter { it.character.classId !in settings.classes }
+    /** A character is playable while its slot exists and its class, when it has one, is still listed. */
+    private fun isAvailable(slot: Slot) = slot.character.classId.let { it == null || it in settings.classes }
 
     private fun isPlayed(player: Player, slot: Slot) = clock[player]?.characterId == slot.character.id
 

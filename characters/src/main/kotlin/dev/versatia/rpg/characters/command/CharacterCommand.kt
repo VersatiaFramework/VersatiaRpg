@@ -13,7 +13,7 @@ import dev.versatia.rpg.characters.CharactersPlugin
 import dev.versatia.rpg.characters.config.CharacterSettings
 import dev.versatia.rpg.characters.session.CharacterSessions
 
-/** `/character` lists the player's character slots, `/character play <class>` plays one. Registered only while the CommandAPI plugin is on the server. */
+/** `/character` lists the player's character slots, `/character play <slot>` plays one (a class id plays the character that has it). Registered only while the CommandAPI plugin is on the server. */
 @ConditionalOnPlugin("CommandAPI")
 internal object CharacterCommand {
     const val NAME = "character"
@@ -23,10 +23,13 @@ internal object CharacterCommand {
     fun register(plugin: CharactersPlugin, sessions: CharacterSessions, lists: CharacterLists, settings: CharacterSettings) = commandAPICommand(NAME, plugin) {
         withPermission(PERMISSION)
         subcommand("play") {
-            stringArgument("class") {
-                replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes })
+            stringArgument("slot") {
+                replaceSuggestions(ArgumentSuggestions.stringCollection { (1..settings.slots).map { it.toString() } + settings.classes })
             }
-            playerExecutor { player, args -> sessions.play(player, args["class"] as String) }
+            playerExecutor { player, args ->
+                val target = args["slot"] as String
+                target.toIntOrNull()?.let { sessions.play(player, it) } ?: sessions.play(player, target)
+            }
         }
         playerExecutor { player, _ -> lists.showOwn(player) }
     }

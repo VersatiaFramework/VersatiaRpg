@@ -4,6 +4,7 @@ import dev.jorel.commandapi.CommandAPI
 import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.kotlindsl.anyExecutor
 import dev.jorel.commandapi.kotlindsl.commandAPICommand
+import dev.jorel.commandapi.kotlindsl.integerArgument
 import dev.jorel.commandapi.kotlindsl.playerExecutor
 import dev.jorel.commandapi.kotlindsl.stringArgument
 import dev.jorel.commandapi.kotlindsl.subcommand
@@ -17,16 +18,18 @@ import dev.versatia.rpg.characters.CharacterTexts
 import dev.versatia.rpg.characters.CharactersPlugin
 import dev.versatia.rpg.characters.config.CharacterSettings
 import dev.versatia.rpg.characters.config.LobbyPlace
+import dev.versatia.rpg.characters.config.MAX_SLOTS
 import dev.versatia.rpg.characters.config.StartPart
 import dev.versatia.rpg.characters.selection.SelectionScreen
 import dev.versatia.rpg.characters.session.CharacterSessions
 import dev.versatia.rpg.characters.skin.Dressed
 import dev.versatia.rpg.characters.skin.Skins
+import dev.versatia.rpg.characters.store.Rosters
 import dev.versatia.text.arg
 import org.bukkit.Bukkit
 
 /**
- * `/characters <player>` lists anyone's characters, `/characters delete <player> <class>` deletes one, `/characters start`
+ * `/characters <player>` lists anyone's characters, `/characters delete <player> <slot>` deletes one, `/characters class <player> <slot> <class>` gives a character a class (an admin may change one it has), `/characters start`
  * shows and changes what new characters start with, for every class or one class, `/characters lobby` where players who
  * play no character are sent, `/characters skin refresh <player>` puts a player's skin on again, and the skins of their
  * mannequins in the lobby. Registered only while
@@ -48,20 +51,45 @@ internal object CharactersCommand {
         screen: SelectionScreen,
         settings: CharacterSettings,
         texts: CharacterTexts,
+        rosters: Rosters,
     ) =
         commandAPICommand(NAME, plugin) {
             withPermission(PERMISSION)
             subcommand("delete") {
                 stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+                integerArgument("slot", 1, MAX_SLOTS) { replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() }) }
+                anyExecutor { sender, args ->
+                    val name = args["player"] as String
+                    val slot = args["slot"] as Int
+                    val target = Bukkit.getOfflinePlayerIfCached(name) ?: return@anyExecutor texts.send(sender, "admin.unknown-player", arg("name", name))
+                    val player = arg("player", target.name ?: name)
+                    sessions.delete(target, slot)
+                        .thenSync { deleted ->
+                            if (deleted == null) texts.send(sender, "admin.no-character", player, arg("slot", slot))
+                            else texts.send(sender, "admin.deleted", player, *texts.slotArguments(slot, deleted.classId))
+                        }
+                        .onFailureSync { texts.send(sender, "admin.failed", player, arg("error", it.message ?: it.javaClass.simpleName)) }
+                }
+            }
+            subcommand("class") {
+                stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+                integerArgument("slot", 1, MAX_SLOTS) { replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() }) }
                 stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
                 anyExecutor { sender, args ->
                     val name = args["player"] as String
+                    val slot = args["slot"] as Int
                     val classId = args["class"] as String
                     val target = Bukkit.getOfflinePlayerIfCached(name) ?: return@anyExecutor texts.send(sender, "admin.unknown-player", arg("name", name))
                     val player = arg("player", target.name ?: name)
-                    sessions.delete(target, classId)
-                        .thenSync { deleted -> texts.send(sender, if (deleted == null) "admin.no-character" else "admin.deleted", player, texts.classArgument(classId)) }
-                        .onFailureSync { texts.send(sender, "admin.failed", player, arg("error", it.message ?: it.javaClass.simpleName)) }
+                    rosters.load(target.uniqueId).thenSync { roster ->
+                        val character = roster.ofSlot(slot)?.character ?: return@thenSync texts.send(sender, "admin.no-character", player, arg("slot", slot))
+                        // The future completes on the server thread
+                        sessions.assignClass(character, classId, admin = true).whenComplete { result, error ->
+                            val arguments = arrayOf(player, arg("slot", slot), texts.classArgument(classId), arg("id", classId), arg("classes", settings.classes.joinToString()))
+                            if (error != null) texts.send(sender, "admin.failed", player, arg("error", error.message ?: error.javaClass.simpleName))
+                            else texts.send(sender, "admin.class.${result.name.lowercase().replace('_', '-')}", *arguments)
+                        }
+                    }.onFailureSync { texts.send(sender, "admin.failed", player, arg("error", it.message ?: it.javaClass.simpleName)) }
                 }
             }
             subcommand("start") {
@@ -92,16 +120,16 @@ internal object CharactersCommand {
                 }
                 subcommand("mannequin") {
                     subcommand("set") {
-                        stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
-                        playerExecutor { player, args -> lobbyEditor.setMannequin(player, args["class"] as String) }
+                        integerArgument("slot", 1, MAX_SLOTS)
+                        playerExecutor { player, args -> lobbyEditor.setMannequin(player, args["slot"] as Int) }
                     }
                     subcommand("clear") {
-                        stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
-                        anyExecutor { sender, args -> lobbyEditor.clearMannequin(sender, args["class"] as String) }
+                        integerArgument("slot", 1, MAX_SLOTS)
+                        anyExecutor { sender, args -> lobbyEditor.clearMannequin(sender, args["slot"] as Int) }
                     }
                     subcommand("tp") {
-                        stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes }) }
-                        playerExecutor { player, args -> lobbyEditor.teleportToMannequin(player, args["class"] as String) }
+                        integerArgument("slot", 1, MAX_SLOTS)
+                        playerExecutor { player, args -> lobbyEditor.teleportToMannequin(player, args["slot"] as Int) }
                     }
                 }
                 anyExecutor { sender, _ -> lobbyEditor.show(sender) }

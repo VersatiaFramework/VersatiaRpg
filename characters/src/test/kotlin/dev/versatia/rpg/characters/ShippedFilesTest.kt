@@ -26,7 +26,8 @@ class ShippedFilesTest {
             .toSet()
         assertTrue(named.size > 30, "found only $named in the sources")
         val perPart = StartPart.entries.flatMap { listOf("start.set.${it.id}", "start.cleared.${it.id}") } +
-            LobbyPlace.entries.flatMap { listOf("lobby.${it.id}", "lobby.set.${it.id}", "lobby.cleared.${it.id}") }
+            LobbyPlace.entries.flatMap { listOf("lobby.${it.id}", "lobby.set.${it.id}", "lobby.cleared.${it.id}") } +
+            AssignResult.entries.map { "admin.class.${it.name.lowercase().replace('_', '-')}" }
         for (name in named + perPart) assertTrue(messages.isString(name), "messages/characters.yml lacks $name")
     }
 
@@ -43,6 +44,14 @@ class ShippedFilesTest {
         val classes = yaml("/resources/config.yml").getStringList("classes")
         assertTrue(classes.isNotEmpty())
         for (id in classes) assertTrue(messages.isString("class.$id"), "messages/characters.yml lacks class.$id")
+        assertTrue(messages.isString("class.unassigned"), "messages/characters.yml lacks class.unassigned")
+    }
+
+    @Test
+    fun `the shipped config has slots and the look of a character without a class`() {
+        val config = yaml("/resources/config.yml")
+        assertEquals(4, config.getInt("slots"))
+        assertEquals("novice", config.getString("unclassed-look"))
     }
 
     @Test
