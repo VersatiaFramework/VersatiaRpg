@@ -15,6 +15,13 @@ Dotyczy `plugins/VersatiaRpg-Characters/messages/characters.yml` na serwerze. Ga
 **Versatia nie dopisała tych kluczy sama.** Na kopii serwera po starcie plik był dokładnie taki jak przed startem
 (sprawdzone 2026-12-15, znacznik czasu bez zmian). Dlatego trzeba je wkleić ręcznie.
 
+## 0. `lobby.yml`: klucze manekinów na numery slotów
+
+Manekiny w `plugins/VersatiaRpg-Characters/lobby.yml` (sekcja `mannequins:`) zmienić ze starych nazw klas na numery slotów
+1–4, np. `guard:` → `"1":`, `shadow:` → `"2":` (współrzędne zostają). Klucz, który nie jest numerem slotu ani klasą z
+`classes`, nie blokuje już startu ani `/versatia reload`: w logu jest ostrzeżenie z podpowiedzią, który slot dostałby manekin.
+Plik nie zmienia się sam, więc klucze trzeba poprawić ręcznie. (Lokalny serwer testowy: klucze już zmienione na "1".."4".)
+
 ## 1. Klucz klasy bez klasy
 
 `class.unassigned` jest w bloku z punktu 3 (wartość "Bez klasy"). Gdyby stara wartość `Novice` gdzieś została, zmienić ją na

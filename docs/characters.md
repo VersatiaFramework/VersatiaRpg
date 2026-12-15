@@ -176,7 +176,10 @@ writes a place from where the admin stands, `/characters lobby clear [new-accoun
 
 The selection screen: where `lobby.yml` places a mannequin per slot (`mannequins`, keyed by the slot's number, written by
 `/characters lobby mannequin set|clear <slot>`, `tp <slot>` teleporting there; a key that is a class id, as older files have,
-means the slot of that class's place in `classes`), each player in the lobby sees a mannequin of each of
+means the slot of that class's place in `classes`). A key that is neither a slot of `config.yml` nor one of its classes
+(a class removed from `classes`, say) is not shown and does not stop the start or a reload: the log warns about it and
+names the slot it would take, in order, free slots first; the file is not changed, so change the key to that number
+(`/characters lobby mannequin set <slot>` writes it for you). Each player in the lobby sees a mannequin of each of
 their slots, theirs alone (entities visible to them only, never saved with the world). A character's
 mannequin wears its look and its armour and off hand, with `selection.character` above it (class,
 level, play time); a free slot's wears the skin of `free-slots` in `skins/`, with `selection.free`.
