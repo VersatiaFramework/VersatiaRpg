@@ -19,7 +19,7 @@ class ShippedFilesTest {
     @Test
     fun `the messages hold every key the code names`() {
         val messages = yaml("/resources/messages/characters.yml")
-        val key = Regex("\"((?:list|play|admin|start|skin|lobby|selection)(?:\\.[a-z-]+)+|deleted)\"")
+        val key = Regex("\"((?:list|play|admin|start|skin|lobby|selection)(?:\\.[a-z-]+)+|deleted(?:-[a-z]+)?)\"")
         val named = File("src/main/kotlin").walk().filter { it.extension == "kt" }
             .flatMap { file -> key.findAll(file.readText()).map { it.groupValues[1] } }
             .filterNot { it.endsWith(".yml") }
@@ -29,6 +29,43 @@ class ShippedFilesTest {
             LobbyPlace.entries.flatMap { listOf("lobby.${it.id}", "lobby.set.${it.id}", "lobby.cleared.${it.id}") } +
             AssignResult.entries.map { "admin.class.${it.name.lowercase().replace('_', '-')}" }
         for (name in named + perPart) assertTrue(messages.isString(name), "messages/characters.yml lacks $name")
+    }
+
+    /** The arguments each key is given by the code: a placeholder the shipped text has beyond them fails the message. */
+    private val passedArguments = mapOf(
+        "list.free-slot" to setOf("slot"),
+        "list.playing-slot" to setOf("class", "slot", "hours", "minutes"),
+        "list.stashed-slot" to setOf("class", "slot", "hours", "minutes"),
+        "list.unavailable-slot" to setOf("class", "slot"),
+        "admin.playing-slot" to setOf("class", "slot", "created", "hours", "minutes"),
+        "admin.stashed-slot" to setOf("class", "slot", "created", "hours", "minutes"),
+        "admin.no-character-slot" to setOf("player", "slot"),
+        "admin.deleted-slot" to setOf("player", "slot", "class"),
+        "deleted-slot" to setOf("class", "slot"),
+        "play.created-slot" to setOf("class", "slot"),
+        "play.switched-slot" to setOf("class", "slot"),
+        "play.already-slot" to setOf("class", "slot"),
+        "play.create-denied-slot" to setOf("slot"),
+        "play.select-denied-slot" to setOf("slot"),
+        "play.unknown-slot" to setOf("slot", "slots"),
+        "play.no-free-slot" to setOf("slots"),
+        "play.unavailable" to setOf("class", "slot"),
+        "lobby.mannequin-slot" to setOf("slot", "place"),
+        "lobby.set.mannequin-slot" to setOf("slot"),
+        "lobby.cleared.mannequin-slot" to setOf("slot"),
+        "selection.character-slot" to setOf("class", "slot", "level", "hours", "minutes"),
+        "selection.free-slot" to setOf("slot"),
+    )
+
+    @Test
+    fun `the shipped texts of the keys the code gives arguments take no other placeholder`() {
+        val messages = yaml("/resources/messages/characters.yml")
+        val placeholder = Regex("\\{([a-z]+)}")
+        for ((key, given) in passedArguments) {
+            assertTrue(messages.isString(key), "messages/characters.yml lacks $key")
+            val needed = placeholder.findAll(messages.getString(key)!!).map { it.groupValues[1] }.toSet()
+            assertTrue(given.containsAll(needed), "$key needs ${needed - given} which the code does not pass")
+        }
     }
 
     @Test

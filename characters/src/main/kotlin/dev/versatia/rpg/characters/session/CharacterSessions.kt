@@ -134,14 +134,14 @@ internal class CharacterSessions(
         val session = clock[player]
         val current = session?.let { roster[it.characterId] }
         val arguments = texts.slotArguments(slot, existing?.character?.classId ?: classId)
-        if (existing != null && existing.character.id == current?.character?.id) return texts.send(player, "play.already", *arguments)
+        if (existing != null && existing.character.id == current?.character?.id) return texts.send(player, "play.already-slot", *arguments)
         val target = existing?.character ?: run {
             val create = CharacterCreateEvent(player, slot, classId)
-            if (!create.callEvent()) return deny(player, create.reason, "play.create-denied", arguments)
+            if (!create.callEvent()) return deny(player, create.reason, "play.create-denied-slot", arguments)
             Character(UUID.randomUUID(), player.uniqueId, slot, classId, Instant.now(), null, Duration.ZERO)
         }
         val select = CharacterSelectEvent(player, current?.character, target)
-        if (!select.callEvent()) return deny(player, select.reason, "play.select-denied", arguments)
+        if (!select.callEvent()) return deny(player, select.reason, "play.select-denied-slot", arguments)
         switchTo(player, Switch(session, current, existing, target), arguments)
     }
 
@@ -170,7 +170,7 @@ internal class CharacterSessions(
             if (existing == null) CharacterCreatedEvent(player, target).callEvent()
             CharacterSelectedEvent(player, target).callEvent()
             PlayerStates.settleHealth(player, targetStash)
-            texts.send(player, if (existing == null) "play.created" else "play.switched", *arguments)
+            texts.send(player, if (existing == null) "play.created-slot" else "play.switched-slot", *arguments)
         }.onFailureSync { error ->
             live.switching -= player.uniqueId
             session?.let { clock.restore(player, it) }
@@ -227,7 +227,7 @@ internal class CharacterSessions(
     private fun leaveDeleted(player: Player, deleted: Character) {
         clock.stop(player)
         leave(player)
-        texts.send(player, "deleted", *texts.slotArguments(deleted.slot, deleted.classId))
+        texts.send(player, "deleted-slot", *texts.slotArguments(deleted.slot, deleted.classId))
     }
 
     private fun deny(player: Player, reason: Component?, fallbackKey: String, arguments: Array<Argument>) =
