@@ -10,6 +10,7 @@ import dev.versatia.util.config.getLocationOrThrow
 import org.bukkit.Location
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
+import java.util.logging.Logger
 
 /** The two places of lobby.yml: the lobby, and the one of players who have no character, new accounts above all. */
 internal enum class LobbyPlace(val id: String) {
@@ -24,7 +25,7 @@ internal enum class LobbyPlace(val id: String) {
  * `/characters lobby` changes it here and writes the file back.
  */
 @LocalBean
-internal class LobbySettings(plugin: CharactersPlugin, private val settings: CharacterSettings) {
+internal class LobbySettings(plugin: CharactersPlugin, private val settings: CharacterSettings, private val logger: Logger) {
     @Value("location", file = FILE)
     var lobby: Location? = null
 
@@ -75,19 +76,35 @@ internal class LobbySettings(plugin: CharactersPlugin, private val settings: Cha
         yaml.save(file)
     }
 
-    /** A mannequin for a slot config.yml does not have is a mistake, most likely a typo: it fails the start or the reload. */
+    /**
+     * Warns about a mannequin key that is neither a slot of config.yml nor one of its classes: such a mannequin is not shown,
+     * and it never stops the start or a reload. The warning says which slot the mannequin would take, by order; nothing changes in the file.
+     */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun checkSlots() {
-        val unknown = mannequins.orEmpty().keys.filter { key -> key.toIntOrNull()?.let { it in 1..settings.slots } != true && key !in settings.classes }
-        check(unknown.isEmpty()) {
-            "$FILE has mannequins for $unknown, which are no slot of config.yml (slots: 1 to ${settings.slots}) and no class of it; remove them or add the slots"
-        }
+        val unknown = unknownMannequins(mannequins.orEmpty().keys, settings.slots, settings.classes)
+        if (unknown.isEmpty()) return
+        val hints = unknown.entries.joinToString { (key, slot) -> if (slot == null) "\"$key\" (no free slot)" else "\"$key\" -> \"$slot\"" }
+        logger.warning(
+            "$FILE: the mannequin keys ${unknown.keys} are no slot of config.yml (1 to ${settings.slots}) and no class of it, so their mannequins are not shown. " +
+                "Change each key to the number of its slot: $hints. Nothing in the file changed."
+        )
     }
 
     companion object {
         const val FILE = "lobby.yml"
         private const val MANNEQUINS = "mannequins"
     }
+}
+
+/**
+ * The mannequin [keys] that name neither a slot 1 to [slots] nor one of [classes], each with the slot it would take: the
+ * free slots (those without a key of their own) in order of the keys; null where no slot is free.
+ */
+internal fun unknownMannequins(keys: Collection<String>, slots: Int, classes: List<String>): Map<String, Int?> {
+    val unknown = keys.filter { key -> key.toIntOrNull()?.let { it in 1..slots } != true && key !in classes }
+    val free = (1..slots).filter { it.toString() !in keys }
+    return unknown.withIndex().associate { (index, key) -> key to free.getOrNull(index) }
 }
 
 /** `mannequins` of lobby.yml: where the mannequin of each slot stands, facing as the location does. */

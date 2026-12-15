@@ -95,7 +95,8 @@ unclassed-look: novice
 effects, for every class and, part by part, for one class; the `/characters start` commands write it from
 where an admin stands, what they carry and the effects they have. Every new character starts at
 experience level 1, with full health and food. `skins/` gives the skin of each class by rank,
-`lobby.yml` where players who play no character are sent, and `resume-last-character: false` in
+`lobby.yml` where players who play no character are sent and where each slot's mannequin stands (keyed by the slot's number;
+a key that is neither a slot nor a class only logs a warning), and `resume-last-character: false` in
 `config.yml` makes every player join in the lobby, their character put away.
 
 The names players read are in `plugins/VersatiaRpg-Characters/messages/characters.yml`, `class.<id>`,
