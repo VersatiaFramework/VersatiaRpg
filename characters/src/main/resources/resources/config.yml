@@ -8,7 +8,9 @@ slots: 4
 classes: [warrior, mage, archer]
 
 # The look of the skins folder (skins/*.yml) that a character without a class wears, and that a free slot's mannequin in the
-# lobby wears from free-slots there; not none, which is the look of no character
+# lobby wears from free-slots there. While the folder has no skin of it, the look none (that of a player who plays no
+# character) stands in, and without that one the player wears their own skin and a free slot the default one: no skin
+# file is needed until the classless get a look of their own. Not none itself.
 unclassed-look: novice
 
 # Whether a player who left playing a character plays it on when they join; false puts the character away as they join

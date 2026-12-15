@@ -56,10 +56,13 @@ internal class Skins(
     private val joining = HashSet<UUID>()
     private val unknownLooks = HashSet<String>()
 
+    /** The look of a character without a class, or of a free slot's mannequin: `unclassed-look`, else `none`, else their own skin. */
+    fun unclassedLook(freeSlot: Boolean = false) = settings.catalog.unclassedLook(characterSettings.unclassedLook, freeSlot)
+
     /** Puts on [player] the skin of their look; nothing is sent when it is the one they wear. */
     fun refresh(player: Player): Dressed {
         val character = sessions.active(player)
-        val usual = character?.let { it.classId ?: characterSettings.unclassedLook } ?: SkinSettings.NO_CHARACTER
+        val usual = character?.let { it.classId ?: unclassedLook() } ?: SkinSettings.NO_CHARACTER
         val event = CharacterSkinChangeEvent(player, character, usual)
         if (!event.callEvent()) return Dressed.Kept
         val look = event.look
