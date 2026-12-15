@@ -89,17 +89,17 @@ lobby:
   # A line per slot: where its mannequin of the selection screen stands
   mannequin: "<neutral><label>Mannequin of slot {slot}:</label> {place}"
   mannequin-unset: "<hint>not set</hint>"
-  mannequin-slot: "<neutral><label>Mannequin of slot {slot}:</label> {place}"
+  mannequin-slot: "<neutral><label>Manekin slotu {slot}:</label> {place}"
   set:
     location: "<positive>The lobby is where you stand now."
     new-accounts: "<positive>The lobby of new accounts is where you stand now."
     mannequin: "<positive>The mannequin of slot {slot} stands where you stand now, facing as you do."
-    mannequin-slot: "<positive>The mannequin of slot {slot} stands where you stand now, facing as you do."
+    mannequin-slot: "<positive>Manekin slotu {slot} stoi teraz tam, gdzie ty, zwrócony tak jak ty."
   cleared:
     location: "<positive>The lobby is removed."
     new-accounts: "<positive>The lobby of new accounts is removed; new accounts go to the lobby."
     mannequin: "<positive>The mannequin of slot {slot} is removed."
-    mannequin-slot: "<positive>The mannequin of slot {slot} is removed."
+    mannequin-slot: "<positive>Manekin slotu {slot} jest usunięty."
   not-set: "<negative>That place is not set. <hint><accent>/characters lobby</accent> shows those that are.</hint>"
   failed: "<negative>lobby.yml could not be saved, so the lobby did not change: {error}"
 
@@ -108,8 +108,8 @@ lobby:
 selection:
   character: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
   free: "<heading>Slot {slot}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
-  character-slot: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Level</label> {level}<newline><label>Played</label> {hours} h {minutes} min<newline><hint>Click to play</hint>"
-  free-slot: "<heading>Slot {slot}</heading><newline><hint>Free slot</hint><newline><hint>Click to create</hint>"
+  character-slot: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Poziom</label> {level}<newline><label>Czas gry</label> {hours} h {minutes} min<newline><hint>Kliknij, aby grać</hint>"
+  free-slot: "<heading>Slot {slot}</heading><newline><hint>Wolny slot</hint><newline><hint>Kliknij, aby utworzyć</hint>"
 
 # /characters skin refresh <player>; {look} is the look of the skins folder they wear, {rank} the rank of its skin
 skin:
