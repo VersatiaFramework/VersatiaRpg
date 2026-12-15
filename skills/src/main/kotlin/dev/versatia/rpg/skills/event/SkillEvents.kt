@@ -77,6 +77,8 @@ class SkillIconShowEvent(
      * set here.
      */
     var model: NamespacedKey? = null,
+    /** The name the icon is about to show, the skill's own until a listener sets another, such as one in a colour of the player's proficiency. */
+    var name: Component = Component.empty(),
 ) : Event() {
     /** The lines above the skill's lore, none until a listener adds them; an empty one sets them apart from it. */
     val linesAbove: MutableList<Component> = ArrayList()

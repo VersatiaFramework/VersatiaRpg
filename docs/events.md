@@ -275,7 +275,7 @@ Package `dev.versatia.rpg.skills.event`.
 | [`SkillUsedEvent`](#skillusedevent) | after a player used a skill | play a sound, count it for a quest |
 | [`SkillGrantedEvent`](#skillgrantedevent) | after a player learned a skill | tell them where it is |
 | [`SkillRevokedEvent`](#skillrevokedevent) | after a player forgot a skill | follow it |
-| [`SkillIconShowEvent`](#skilliconshowevent) | before a skill's icon shows on a player's bar | add lines above or below its lore, such as a proficiency of the server's own, or show another model |
+| [`SkillIconShowEvent`](#skilliconshowevent) | before a skill's icon shows on a player's bar | add lines above or below its lore, such as a proficiency of the server's own, or show another name or model |
 
 A deniable event takes a whole sentence from the denying plugin's messages; one cancelled without a
 reason shows VersatiaRpg-Skills' own sentence, `use-denied` of `messages/skills.yml`. With
@@ -333,7 +333,8 @@ when it first shows, when its cooldown starts or ends, at a reload of VersatiaRp
 `Skills.refresh(player)`, which a plugin calls once what it adds has changed. The count of a cooling
 icon going down fires none. A line takes the look of the style `skillLore` wherever it sets none. A
 listener may also set another `model`, such as one of the player's proficiency in the skill; the
-resource pack must hold it.
+resource pack must hold it. It may set another `name` too, such as the skill's own in a colour of that
+proficiency.
 
 | Property | |
 |---|---|
@@ -342,6 +343,7 @@ resource pack must hold it.
 | `linesAbove` | the lines above the skill's lore, none until a listener adds them; an empty one sets them apart from it |
 | `lines` | the lines below the skill's lore, none until a listener adds them |
 | `model` | settable: the model the icon is about to show, for the state it is in; null for the material's own |
+| `name` | settable: the name the icon is about to show, the skill's own unless set |
 
 ## VersatiaRpg-Stealth
 
