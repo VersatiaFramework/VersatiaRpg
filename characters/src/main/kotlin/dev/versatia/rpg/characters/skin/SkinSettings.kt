@@ -46,6 +46,16 @@ internal data class SkinCatalog(
         return skins[rank]?.let { Pick(rank, it) } ?: Pick(SkinSettings.DEFAULT_RANK, skins[SkinSettings.DEFAULT_RANK])
     }
 
+    /**
+     * The look a character without a class wears, or a free slot ([freeSlot]) shows: [preferred] while the folder has a skin
+     * of it, else the look `none` of a player who plays no character while it has one, else [preferred], which leaves the
+     * player their own skin (a free slot the default one). So a server needs no skin of its own for the classless.
+     */
+    fun unclassedLook(preferred: String, freeSlot: Boolean = false): String {
+        val skins = if (freeSlot) freeSlots else looks
+        return if (preferred in skins || SkinSettings.NO_CHARACTER !in skins) preferred else SkinSettings.NO_CHARACTER
+    }
+
     /** The skin of [look] for [rank]; the look's default one when it has none for [rank]; null when it has no skin at all. */
     fun skin(look: String, rank: String): Skin? = looks[look]?.let { it[rank] ?: it[SkinSettings.DEFAULT_RANK] }
 

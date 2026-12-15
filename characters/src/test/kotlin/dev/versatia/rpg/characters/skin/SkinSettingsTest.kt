@@ -145,3 +145,26 @@ class SkinSettingsTest {
     }
 }
 
+
+class UnclassedLookTest {
+    private val skin = Skin("value", "signature")
+    private val withLooks = { looks: Set<String>, free: Set<String> ->
+        SkinCatalog(emptyList(), looks.associateWith { mapOf("default" to skin) }, free.associateWith { mapOf("default" to skin) })
+    }
+
+    @Test
+    fun `the preferred look wins while the folder has it`() =
+        kotlin.test.assertEquals("novice", withLooks(setOf("novice", "none"), emptySet()).unclassedLook("novice"))
+
+    @Test
+    fun `without it the look of no character stands in`() {
+        kotlin.test.assertEquals("none", withLooks(setOf("none", "mage"), emptySet()).unclassedLook("novice"))
+        kotlin.test.assertEquals("none", withLooks(emptySet(), setOf("none")).unclassedLook("novice", freeSlot = true))
+    }
+
+    @Test
+    fun `with neither the preferred look stays, which leaves the player their own skin`() {
+        kotlin.test.assertEquals("novice", withLooks(setOf("mage"), emptySet()).unclassedLook("novice"))
+        kotlin.test.assertEquals("novice", withLooks(setOf("none"), emptySet()).unclassedLook("novice", freeSlot = true))
+    }
+}

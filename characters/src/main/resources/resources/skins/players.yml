@@ -1,5 +1,5 @@
 # The skins players wear. A character wears the look named after its class, or unclassed-look of config.yml (novice) while
-# it has none, a player who plays no character the look none, unless another plugin names another look. A look has a skin per rank: the texture value and signature
+# it has none (the look none while this file lacks that one, else the player's own skin), a player who plays no character the look none, unless another plugin names another look. A look has a skin per rank: the texture value and signature
 # mineskin.org gives for a skin's PNG file. A player whose look has no skin here wears their own.
 #
 # This is one file of the skins folder: every .yml file in plugins/VersatiaRpg-Characters/skins/ is read, and their

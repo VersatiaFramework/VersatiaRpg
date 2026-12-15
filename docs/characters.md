@@ -82,7 +82,9 @@ have), for every class without a class, and `/characters start <part> clear [cla
 ## Skins
 
 A player wears the skin of their look: the look named after the class of the character they play,
-`unclassed-look` of `config.yml` (`novice` by default) while it has none, or `none` while they play none, unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
+`unclassed-look` of `config.yml` (`novice` by default) while it has none, or `none` while they play none (a character
+without a class wears `none` when the folder has no skin of `unclassed-look`, and their own skin when it has neither, so no
+skin file is needed for the classless), unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
 look, a server's own variant of a class). The skins live in the `skins/` folder of the data folder: every
 `.yml` file of it is read, and their `ranks`, `looks` and `free-slots` add up, so the definitions may be
 spread over several files. `skins/players.yml` holds the players' skins, shipped with the plugin. Each look has a skin per rank: the

@@ -143,7 +143,7 @@ internal class SelectionScreen(
         return (1..settings.slots).mapNotNull { number ->
             val place = lobby.mannequin(number) ?: return@mapNotNull null
             val slot = roster.ofSlot(number)
-            val look = slot?.character?.classId ?: settings.unclassedLook
+            val look = slot?.character?.classId ?: skins.unclassedLook(freeSlot = slot == null)
             val event = CharacterSlotShowEvent(player, number, slot?.character, look, textOf(number, slot))
             if (!event.callEvent()) return@mapNotNull null
             VisibleSlot(number, place, slot, skins.skinFor(player, event.look, freeSlot = slot == null), event.text)
