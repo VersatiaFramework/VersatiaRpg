@@ -6,7 +6,7 @@ API, and none imposing a server's own formulas. A server's own rules wrap them i
 
 | Plugin | What it gives a server |
 |---|---|
-| [VersatiaRpg-Characters](docs/characters.md) | a character slot per class for every player; each character has its own place, inventories, health, food, effects and experience bar |
+| [VersatiaRpg-Characters](docs/characters.md) | numbered character slots for every player (the class is given later); each character has its own place, inventories, health, food, effects and experience bar |
 | [VersatiaRpg-Combat](docs/combat.md) | combat mode: started by a hit, its timer reset by every further one, with its own pace of health and food regeneration, and the damage players deal floating up from what they hit |
 | [VersatiaRpg-Stats](docs/stats.md) | the stats of players and mobs, added up from the parts other plugins give, vanilla attributes included |
 | [VersatiaRpg-Items](docs/items.md) | types of items in a file, with the stats they give, what a player needs to wear or hold them, and their lore |
@@ -82,10 +82,13 @@ and start the server. It needs:
 
 ## Configuring
 
-`plugins/VersatiaRpg-Characters/config.yml` lists the classes, one character slot each:
+`plugins/VersatiaRpg-Characters/config.yml` gives the number of character slots of each player and lists the classes a
+character may be given; a character has no class when it is created, and a plugin gives it one later:
 
 ```yaml
+slots: 4
 classes: [warrior, mage, archer]
+unclassed-look: novice
 ```
 
 `plugins/VersatiaRpg-Characters/starts.yml` says where a new character starts, what it carries and its
@@ -132,9 +135,10 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 | Command | Permission | Default | Does |
 |---|---|---|---|
 | `/character` | `versatia.characters.command.character` | everyone | lists your slots, with buttons to play or create |
-| `/character play <class>` | the same | everyone | plays your character of the class, creating it in its free slot |
+| `/character play <slot>` | the same | everyone | plays your character in the slot, creating it, without a class, in a free one |
 | `/characters <player>` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
-| `/characters delete <player> <class>` | the same | operators | deletes a character |
+| `/characters delete <player> <slot>` | the same | operators | deletes a character |
+| `/characters class <player> <slot> <class>` | the same | operators | gives a character a class, or changes it |
 | `/characters start` | the same | operators | shows what new characters start with |
 | `/characters start <location\|inventory\|effects> set [class]` | the same | operators | sets that part from you, for every class or one class |
 | `/characters start <location\|inventory\|effects> clear [class]` | the same | operators | removes that part, so that every class's (or vanilla's) applies |

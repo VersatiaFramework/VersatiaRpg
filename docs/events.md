@@ -48,13 +48,15 @@ class CharacterRules(private val combat: CombatTags, private val messages: Messa
 
 ### CharacterCreateEvent
 
-Before `player` gets a character of the class `classId` in its free slot, as the first step of
-playing it. Denied, nothing is created and the player reads the reason.
+Before `player` gets a character in its free `slot`, as the first step of playing it. The character has no class
+(a teacher gives it one later, see `CharacterClassAssignEvent`), unless a plugin created it by class with
+`Characters.play(player, classId)`. Denied, nothing is created and the player reads the reason.
 
 | Property | |
 |---|---|
 | `player` | who would play it |
-| `classId` | the class, as `classes` of config.yml names it |
+| `slot` | the slot it is created in, from 1 |
+| `classId` | the class it is created with, null for a character without one |
 
 ### CharacterSelectEvent
 
@@ -70,8 +72,8 @@ reads the reason. A `target` that `CharacterCreateEvent` has just allowed is not
 ### CharacterCreatedEvent
 
 After `character` was created for `player`, who plays it by then; `CharacterSelectedEvent` follows.
-A plugin gives a starter kit of its own here: by then the character has the start of its class from
-`starts.yml` ([characters.md](characters.md#the-start)), at experience level 1.
+A plugin gives a starter kit of its own here: by then the character has the start of its class (of every class
+while it has none) from `starts.yml` ([characters.md](characters.md#the-start)), at experience level 1.
 
 | Property | |
 |---|---|
@@ -108,10 +110,34 @@ per character deletes it here, by `character.id`.
 |---|---|
 | `character` | the deleted character; `character.account` is its player's UUID |
 
+### CharacterClassAssignEvent
+
+Before `character` is given the class `classId`, by `Characters.assignClass` or `/characters class`. Denied, nothing
+changes: a teacher's plugin refuses a class whose quest is not done. Fires for a player offline too.
+
+| Property | |
+|---|---|
+| `player` | its player, null while they are offline |
+| `character` | the character, as it is before |
+| `classId` | the class it would get |
+| `admin` | true when an admin changes a class the character has already |
+
+### CharacterClassAssignedEvent
+
+After `character` was given its class and it is saved. The skin of a character its player plays is put on again
+(the look is its class now), and a mannequin in the lobby follows, after this event. A plugin that grants the
+skills of a class does it here.
+
+| Property | |
+|---|---|
+| `player` | its player, null while they are offline |
+| `character` | the character with its class |
+| `previous` | the class it had, null for a character that had none |
+
 ### CharacterSkinChangeEvent
 
-Before `player` takes the skin of `look`, a look of `skins/`: the class of `character`, or `none`
-while they play no character. It fires when a character becomes the one a player plays, a tick after a
+Before `player` takes the skin of `look`, a look of `skins/`: the class of `character`, `unclassed-look`
+of config.yml (`novice`) while it has none, or `none` while they play no character. It fires when a character becomes the one a player plays, a tick after a
 player joins, at every start and reload of the plugin, and on `Characters.refreshSkin` and
 `/characters skin refresh`. A listener may set `look` to another look, one per season for example; a
 look `skins/` lacks leaves the player their own skin, and the console names it once. Cancelled, the
@@ -136,18 +162,19 @@ leave it. A plugin gives here what a player in the lobby has: music, an item, a 
 
 ### CharacterSlotShowEvent
 
-Before `player`, in the lobby, is shown the mannequin of their slot of `classId`: when they come to the
+Before `player`, in the lobby, is shown the mannequin of their `slot`: when they come to the
 lobby, at every reload of the plugin, and again on `Characters.refreshSkin` and `/characters skin
 refresh`, after which the mannequin takes the look and text the event gives then. A listener may set
 `look` to another look (one per gender of the server's own, say), change `text`, or cancel the event,
-which shows no mannequin for that slot (a class not open to this player).
+which shows no mannequin for that slot.
 
 | Property | |
 |---|---|
 | `player` | who sees the mannequin, they alone |
-| `classId` | the slot's class |
+| `slot` | the slot, from 1 |
+| `classId` | the class of the character in the slot, null for a free slot or a character without one |
 | `character` | the character in the slot, null for a free slot |
-| `look` | the look whose skin the mannequin wears, of `looks` or, for a free slot, of `free-slots` |
+| `look` | the look whose skin the mannequin wears, of `looks` (its class, else `unclassed-look`) or, for a free slot, of `free-slots` (`unclassed-look`) |
 | `text` | the text above the mannequin, `selection.character` or `selection.free` of the messages |
 
 ## VersatiaRpg-Stats

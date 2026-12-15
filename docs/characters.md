@@ -1,7 +1,9 @@
 # VersatiaRpg-Characters
 
-Every player has a character slot per class of `config.yml`. A slot is free until the player first plays
-that class; from then on it holds the character, until an admin deletes it. Each character has its own
+Every player has `slots` character slots (4 by default), numbered from 1. A slot is free until the player first
+plays it; from then on it holds the character, until an admin deletes it. A character has **no class** when it is
+created: the player chooses a slot, not a class, and a plugin gives the character one later with `Characters.assignClass`
+(a teacher who talks to the player, say). The classes are those of `classes` in `config.yml`. Each character has its own
 vanilla state, and the player plays one at a time.
 
 ## What a character keeps
@@ -19,7 +21,9 @@ already belongs to the character.
 
 ## Playing a character
 
-`/character play <class>`, or `Characters.play(player, classId)` from code:
+`/character play <slot>`, or `Characters.play(player, slot)` from code (a class id instead of the slot plays the character
+that has this class; when the player has none yet, it is created with that class in their first free slot, which
+`Characters.play(player, classId)` does too, kept for plugins older than slots):
 
 1. A free slot first fires `CharacterCreateEvent`, which another plugin may deny.
 2. `CharacterSelectEvent`, which another plugin may deny too.
@@ -36,7 +40,8 @@ captured stays theirs.
 ## The start
 
 A new character starts with full health and food, an empty ender chest, at experience level 1, and
-with what `starts.yml` gives its class:
+with what `starts.yml` gives every class (a character has no class of its own yet, so its start is that of
+`every-class`; a class given later changes nothing of the state, which stays as it is):
 
 ```yaml title="plugins/VersatiaRpg-Characters/starts.yml"
 every-class:
@@ -76,8 +81,8 @@ have), for every class without a class, and `/characters start <part> clear [cla
 
 ## Skins
 
-A player wears the skin of their look: the look named after the class of the character they play, or
-`none` while they play none, unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
+A player wears the skin of their look: the look named after the class of the character they play,
+`unclassed-look` of `config.yml` (`novice` by default) while it has none, or `none` while they play none, unless a plugin names another in `CharacterSkinChangeEvent` (a holiday's
 look, a server's own variant of a class). The skins live in the `skins/` folder of the data folder: every
 `.yml` file of it is read, and their `ranks`, `looks` and `free-slots` add up, so the definitions may be
 spread over several files. `skins/players.yml` holds the players' skins, shipped with the plugin. Each look has a skin per rank: the
@@ -117,7 +122,21 @@ belong to the character the player plays, a player in the lobby talks to no NPC,
 progress.
 
 The server tag `<class>` (`ClassTag`) gives every plugin's texts, dialogues included, the class of the character
-the argument `player` plays, as `class.<id>` of the messages names it, and nothing in the lobby.
+the argument `player` plays, as `class.<id>` of the messages names it (`class.unassigned` while it has none), and nothing in the lobby.
+
+### Giving a character its class
+
+```kotlin
+characters.assignClass(character, "mage").thenAccept { result -> /* AssignResult */ }
+```
+
+`Characters.assignClass(character, classId, admin = false)` gives a character without a class one of `classes`, for a player
+online or not; the future completes on the server thread with an `AssignResult`: `ASSIGNED`, `UNKNOWN_CLASS`, `HAS_CLASS`
+(a class is only given while there is none, unless `admin` is true, which changes it), `NO_CHARACTER` or `DENIED`.
+`CharacterClassAssignEvent` fires first and a plugin may deny it; `CharacterClassAssignedEvent` follows once it is saved.
+The skin of the character, if its player plays it, is put on again with the look of the class, and the mannequin in the lobby
+follows. `/characters class <player> <slot> <class>` does it for an admin, changing a class too. Skills, quests and the like
+that a class brings are the business of the plugin that listens to the event: Characters keeps the class and nothing else.
 
 ### The skin API
 
@@ -150,8 +169,9 @@ is not set. Without a place, they join where vanilla puts them. `/characters lob
 writes a place from where the admin stands, `/characters lobby clear [new-accounts]` removes it, `/characters lobby tp [new-accounts]` (a click of
 `/characters lobby`) teleports there, and `/versatia reload characters` reads a hand edit.
 
-The selection screen: where `lobby.yml` places a mannequin per class (`mannequins`, written by
-`/characters lobby mannequin set|clear <class>`, `tp <class>` teleporting there), each player in the lobby sees a mannequin of each of
+The selection screen: where `lobby.yml` places a mannequin per slot (`mannequins`, keyed by the slot's number, written by
+`/characters lobby mannequin set|clear <slot>`, `tp <slot>` teleporting there; a key that is a class id, as older files have,
+means the slot of that class's place in `classes`), each player in the lobby sees a mannequin of each of
 their slots, theirs alone (entities visible to them only, never saved with the world). A character's
 mannequin wears its look and its armour and off hand, with `selection.character` above it (class,
 level, play time); a free slot's wears the skin of `free-slots` in `skins/`, with `selection.free`.
@@ -177,8 +197,9 @@ drops twice.
 ## Data
 
 One table, `characters` under the plugin's prefix (`characters_` by default), one row per character:
-the id, the player's UUID, the class, the times, the play time, its state and whether its player
-plays it. Items are stored
+the id, the player's UUID, the slot (unique per player), the class (empty until given), the times, the play time, its
+state and whether its player plays it. The third migration rebuilt the table of the first versions, where the class was the
+key: existing characters kept their class and got the slots of the order of their creation. Items are stored
 as `ItemStack.serializeItemsAsBytes` writes them, which Paper upgrades when the game version changes.
 A player's characters are loaded before they join; when the database cannot be read, the login is
 refused, so nobody plays on missing data. Another plugin keeping data per character keys it by
@@ -187,7 +208,10 @@ refused, so nobody plays on missing data. Another plugin keeping data per charac
 ## Corner cases
 
 - **A class removed from `classes`** keeps its characters; `/character` lists them as unavailable and
-  nobody can play them until the class is back. A class without a name in the messages (`class.<id>`)
+  nobody can play them until the class is back. A **slot above `slots`** (after the number was lowered)
+  keeps its character too, which `/character` lists and the player plays with `/character play <slot>`, but the
+  lobby has no mannequin for it and no new character is created there.
+- **A class without a name in the messages (`class.<id>`)
   fails the start or the reload, naming it.
 - **A character deleted while its player plays it** ends at once: the player goes, with nothing, to the
   lobby, else to the location of every class, and plays no character. Deleted while they are offline,
