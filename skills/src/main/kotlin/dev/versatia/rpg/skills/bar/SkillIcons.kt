@@ -54,6 +54,8 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         if (item.hasData(DataComponentTypes.MAX_DAMAGE)) item.unsetData(DataComponentTypes.MAX_DAMAGE)
         if (item.hasData(DataComponentTypes.DAMAGE)) item.unsetData(DataComponentTypes.DAMAGE)
         item.setData(DataComponentTypes.MAX_STACK_SIZE, MOST)
+        // A goat horn would name its instrument in the tooltip
+        if (item.hasData(DataComponentTypes.INSTRUMENT)) item.unsetData(DataComponentTypes.INSTRUMENT)
         val shown = SkillIconShowEvent(player, skill.id, shape.model, skill.name()).also { it.callEvent() }
         item.setData(DataComponentTypes.ITEM_NAME, shown.name)
         val loreLook = if (shown.linesAbove.isEmpty() && shown.lines.isEmpty()) Style.empty() else lookOf(text.parse("<$LORE_STYLE>$PROBE</$LORE_STYLE>"))
