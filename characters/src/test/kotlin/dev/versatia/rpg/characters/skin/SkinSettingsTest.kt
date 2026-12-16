@@ -117,11 +117,22 @@ class SkinSettingsTest {
     private fun failure(vararg files: String) = assertFailsWith<IllegalStateException> { catalog(*files) }.message.orEmpty()
 
     @Test
-    fun `a top-level key other than ranks, looks and free-slots fails, pointing to VersatiaNpcs`() {
-        val message = failure("village:\n  smith: ${entry()}\n")
-        assertContains(message, "village")
-        assertContains(message, "skins/a.yml")
-        assertContains(message, "plugins/VersatiaNpcs/skins.yml")
+    fun `a top-level key other than ranks, looks and free-slots is skipped with a warning, the rest is read`() {
+        val warnings = mutableListOf<String>()
+        val read = SkinCatalog.read(
+            listOf(
+                "players.yml" to YamlConfiguration().apply { loadFromString("looks:\n  warrior:\n${skin("default")}village:\n  smith: ${entry()}\n") },
+                "npcs.yml" to YamlConfiguration().apply { loadFromString("guild-seekers:\n  default: ${entry()}\n") },
+            ),
+            warnings::add,
+        )
+        assertEquals(Skin(value, signature), read.skin("warrior", "default"))
+        assertEquals(2, warnings.size)
+        assertContains(warnings[0], "skins/players.yml")
+        assertContains(warnings[0], "village")
+        assertContains(warnings[1], "skins/npcs.yml")
+        assertContains(warnings[1], "guild-seekers")
+        assertContains(warnings[1], "plugins/MaRPG-NPC/skins/npcs.yml")
     }
 
     @Test

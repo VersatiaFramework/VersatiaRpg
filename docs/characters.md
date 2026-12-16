@@ -116,15 +116,10 @@ API below.
 
 A plugin letting a person choose a skin reads `Characters.skinFiles()`, each file with the paths of its skins
 (`looks/<look>/<rank>` and `free-slots/<look>/<rank>`), and the chosen one with `Characters.skinAt(path)`. The skins of
-NPCs are no part of this folder: they live in `plugins/VersatiaNpcs/skins.yml`, and a top-level key other than `ranks`,
-`looks` and `free-slots` fails the start, saying so. With VersatiaNpcs on the server, NPCs may also wear the looks of
-this folder: `/npcs skin set characters <look> <rank>`.
-
-### Dialogues
-
-With VersatiaNpcs on the server, its dialogues remember per character: where a conversation goes on and its flags
-belong to the character the player plays, a player in the lobby talks to no NPC, and deleting a character deletes its
-progress.
+NPCs are no part of this folder: their own skins live in `plugins/MaRPG-NPC/skins/npcs.yml`, and MaRPG-NPC offers the
+skins of this folder to them through `Characters.skinFiles()` and `Characters.skinAt(path)`. A top-level key other than
+`ranks`, `looks` and `free-slots`, in a file of this folder, is skipped with a warning in the log; the rest of the file and
+the other files are read as usual.
 
 The server tag `<class>` (`ClassTag`) gives every plugin's texts, dialogues included, the class of the character
 the argument `player` plays, as `class.<id>` of the messages names it (`class.unassigned` while it has none), and nothing in the lobby.

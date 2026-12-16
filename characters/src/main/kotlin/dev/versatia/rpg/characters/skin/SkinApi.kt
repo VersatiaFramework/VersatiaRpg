@@ -87,8 +87,10 @@ internal class SkinApi(private val settings: SkinSettings, private val logger: L
                     val look = segments[2]
                     val rank = segments.getOrNull(3) ?: SkinSettings.DEFAULT_RANK
                     val skin = catalog.skin(look, rank)
+                    // The rank the skin is of: the requested one has a skin of its own, else the default one is served
+                    val served = if (catalog.looks[look]?.containsKey(rank) == true) rank else SkinSettings.DEFAULT_RANK
                     if (skin == null) respond(exchange, 404, """{"error":"no skin of the look $look"}""")
-                    else respond(exchange, 200, skinJson(look, rank, skin))
+                    else respond(exchange, 200, skinJson(look, served, skin))
                 }
                 else -> respond(exchange, 404, """{"error":"not found"}""")
             }

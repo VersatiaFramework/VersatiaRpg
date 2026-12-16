@@ -85,6 +85,8 @@ Stare klucze bez `-slot` zostają w pliku nieużywane i można je zostawić.
 - `skins/npcs.yml` w folderze `plugins/VersatiaRpg-Characters/skins/` na kopii serwera wywala start pluginu:
   `Value at "guild-seekers" is none of ranks, looks, free-slots; the skins of NPCs go to plugins/VersatiaNpcs/skins.yml`.
   Na kopii przeniesiony poza plugin. Na serwerze tego pliku w ogóle nie powinno być w folderze Characters.
+  Od gałęzi `feature-jerne/characters-bez-versatianpcs` taki klucz tylko ostrzega w logu i jest pomijany (reszta plików się ładuje);
+  skiny NPC należą do `plugins/MaRPG-NPC/skins/npcs.yml`.
 - Klasa `ClassTag` (`@ServerTag("class")`) wymaga procesora `ServerTagEnhancementProcessor`, którego nie ma w
   VersatiaCore z repo `Versatia rework` (commit `dd548b5` „drop the server tag”) ani w JAR-ze VersatiaCore na serwerze. Na kopii
   bez tej adnotacji plugin się włącza; z nią Characters nie wstaje. Wymaga decyzji kierownika (usunąć tag albo przywrócić procesor).

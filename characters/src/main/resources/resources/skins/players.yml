@@ -3,8 +3,8 @@
 # mineskin.org gives for a skin's PNG file. A player whose look has no skin here wears their own.
 #
 # This is one file of the skins folder: every .yml file in plugins/VersatiaRpg-Characters/skins/ is read, and their
-# ranks, looks and free-slots add up. A rank, a look or a free slot given in two files fails the start, and so does any
-# other top-level key: the skins of NPCs go to plugins/VersatiaNpcs/skins.yml.
+# ranks, looks and free-slots add up. A rank, a look or a free slot given in two files fails the start. Any other
+# top-level key is skipped with a warning in the log: the skins of NPCs belong to plugins/MaRPG-NPC/skins/npcs.yml.
 
 # The ranks a skin may depend on, each with its permission, tried from the top: a player holds the first rank whose
 # permission they are given (being op is not enough), or the rank default. Changes show when a player joins or changes
