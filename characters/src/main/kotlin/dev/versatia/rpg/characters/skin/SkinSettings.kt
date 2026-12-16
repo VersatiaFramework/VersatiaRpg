@@ -84,7 +84,7 @@ internal data class SkinCatalog(
          * files fails, naming both, and so does a top-level key other than [SkinSettings.SECTIONS]. Every file is read
          * whole before any of them is used, so a failure keeps the old skins.
          */
-        fun read(files: List<Pair<String, YamlConfiguration>>): SkinCatalog {
+        fun read(files: List<Pair<String, YamlConfiguration>>, warn: (String) -> Unit = {}): SkinCatalog {
             val ranks = LinkedHashMap<String, Pair<String, Rank>>()
             val looks = HashMap<String, Pair<String, Map<String, Skin>>>()
             val freeSlots = HashMap<String, Pair<String, Map<String, Skin>>>()
@@ -99,8 +99,9 @@ internal data class SkinCatalog(
                     val fileLooks = yaml.getConfigurationSection("looks")?.let(LooksMapper::map).orEmpty()
                     val fileFreeSlots = yaml.getConfigurationSection("free-slots")?.let(LooksMapper::map).orEmpty()
                     for (key in yaml.getKeys(false) - SkinSettings.SECTIONS) {
-                        throw ConfigurationValueException(
-                            "Value at \"$key\" is none of ${SkinSettings.SECTIONS.joinToString()}; the skins of NPCs go to plugins/VersatiaNpcs/skins.yml",
+                        warn(
+                            "skins/$name: the key \"$key\" is none of ${SkinSettings.SECTIONS.joinToString()} and is skipped; the skins of NPCs " +
+                                "belong to plugins/MaRPG-NPC/skins/npcs.yml, not to this folder",
                         )
                     }
                     giveOnce(looks, fileLooks, name, "look")
@@ -173,7 +174,7 @@ internal class SkinSettings(private val plugin: CharactersPlugin) {
         val files = File(plugin.dataFolder, FOLDER).listFiles { file -> file.isFile && file.extension == "yml" }.orEmpty()
             .sortedBy { it.name }
             .map { it.name to YamlConfiguration.loadConfiguration(it) }
-        catalog = SkinCatalog.read(files)
+        catalog = SkinCatalog.read(files) { plugin.logger.warning(it) }
     }
 
     companion object {
@@ -192,7 +193,7 @@ internal class SkinSettings(private val plugin: CharactersPlugin) {
         /** The rank of a player given none of `ranks`. */
         const val DEFAULT_RANK = "default"
 
-        /** The top-level keys of a skin file; any other one fails the start or the reload. */
+        /** The top-level keys of a skin file; any other one is skipped with a warning in the log. */
         val SECTIONS = setOf("ranks", "looks", "free-slots")
     }
 }
