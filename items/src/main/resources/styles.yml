@@ -11,7 +11,7 @@ unusableItem:
   heading: "<red>"
   label: "<red>"
   accent: "<red>"
-# a requirement they miss, with lore.unusable: requirements
+# a requirement they miss, with lore.unusable: requirements or frame
 unmetRequirement:
   style: "<red>"
   label: "<red>"

@@ -80,7 +80,7 @@ class RequirementsTest {
     fun `a player who misses everything misses each requirement apart`() {
         val (requirements, axe) = axeFor(playedClass = "warrior", strengthWithoutItems = 20.0)
         val player = server.addPlayer().apply { level = 5 }
-        assertEquals(Unmet(level = true, classes = true, stats = setOf(strength), kinds = setOf("rank")), requirements.unmet(player, axe))
+        assertEquals(Unmet(levels = 5, classes = true, stats = mapOf(strength to 10.0), kinds = setOf("rank")), requirements.unmet(player, axe))
         assertFalse(requirements.meets(player, axe))
     }
 

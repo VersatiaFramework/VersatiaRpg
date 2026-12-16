@@ -12,11 +12,11 @@ item: {}
 
 # The lore of items; every line takes the style itemLore
 lore:
-  # Lines over a part, shown only while the part has lines: header.<part>, for the parts of other plugins too
+  # Lines over a part, shown only while the part has lines: header.<part>, for the parts of other plugins too; "" for none
   header:
     stats: "<heading>Stats</heading>"
     requirements: "<heading>Requirements</heading>"
-  # The first line of the part stats: what an item is, by the slot it gives its stats in; leave a slot out for none
+  # The first line of the part stats: what an item is, by the slot it gives its stats in; "" for none
   kind:
     hand: "Weapon"
     off_hand: "Off hand"
@@ -34,11 +34,27 @@ lore:
   multiplier-line: "<label>{stat}:</label> {percent}%"
   multiplier: {}
   # The lines of the part requirements: {classes} are the names of the classes, {stat} and {amount} a stat and its least
-  # value, {percent} that value times 100
+  # value, {percent} that value times 100. Each reads as met or unmet to the player looking at the item, with
+  # VersatiaModule-ItemViews, and as neutral in the lore every player reads, without it; one text in place of the three
+  # (level: "...") serves them all. {missing} is what the player misses (7 levels, 5 of a stat, {missing-percent} that times
+  # 100), empty for a class and for what they do not miss
   requirement:
-    level: "<label>Level:</label> {level}"
-    classes: "<label>Class:</label> {classes}"
-    stat: "<label>{stat}:</label> {amount}"
+    level:
+      neutral: "<label>Level:</label> {level}"
+      met: "<label>Level:</label> {level}"
+      unmet: "<label>Level:</label> {level} ({missing} more)"
+    classes:
+      neutral: "<label>Class:</label> {classes}"
+      met: "<label>Class:</label> {classes}"
+      unmet: "<label>Class:</label> {classes}"
+    stat:
+      neutral: "<label>{stat}:</label> {amount}"
+      met: "<label>{stat}:</label> {amount}"
+      unmet: "<label>{stat}:</label> {amount} ({missing} more)"
+  # After the name of an item, for a player who misses a requirement, with unusable: frame in config.yml; "" for nothing
+  unusable-name-suffix: " <unmetRequirement>⚠</unmetRequirement>"
+  # The line of the part unusable, for a player who misses a requirement
+  unusable-notice: "<unmetRequirement>You cannot use this item</unmetRequirement>"
 
 # /items give <player> <type or set> [amount] [name:value...]
 give:
@@ -55,6 +71,8 @@ give:
   unknown-parameter: '<negative>{type} has no parameter {name}. <hint>Parameters: {parameters}</hint>'
   # {type}, a type or a set, requires the parameter {name}, which was left out
   missing-parameter: "<negative>{type} needs {name}: write {name}:value."
+  # {value} is none of the {values} the parameter {name}, added by another plugin, takes
+  unknown-value: '<negative>{name} has no value {value}. <hint>Values: {values}</hint>'
   # {value} given for {name} is not 1 to 64 lower-case letters, digits, _, - or .
   bad-value: '<negative>"{value}" is no value of {name}. <hint>A value is lower-case letters, digits, _, - or .</hint>'
 # With VersatiaNpcs: why a choice of a dialogue that gives or takes items cannot be made now, a sentence shown under it;

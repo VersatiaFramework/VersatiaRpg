@@ -66,14 +66,14 @@ internal class ViewsBridge(private val views: ItemViews, private val types: Item
     }
 }
 
-/** The items of items.yml as each player sees them, with VersatiaModule-ItemViews: their name and lore rendered for that player. */
+/** The items of items.yml as each player sees them, with VersatiaModule-ItemViews: their name, lore and tooltip style rendered for that player. */
 @ConditionalOnPlugin("VersatiaModule-ItemViews")
 @LocalBean
 internal class ItemsView(private val views: ItemViews, private val bridge: ViewsBridge, private val types: ItemTypes, private val looks: ItemLooks) : ItemView {
     override fun look(item: ItemStack, viewer: Player, context: Any?): ItemLook? {
         val type = types.typeOf(item) ?: return null
         val reader = Reader(viewer, context, bridge.unmetOf(viewer, type))
-        return ItemLook(looks.nameFor(item, type, reader), looks.loreFor(item, type, reader))
+        return ItemLook(looks.nameFor(item, type, reader), looks.loreFor(item, type, reader), looks.tooltipStyleFor(item, reader))
     }
 
     @AutoInvoke(Phase.PLUGIN_START_ONLY)

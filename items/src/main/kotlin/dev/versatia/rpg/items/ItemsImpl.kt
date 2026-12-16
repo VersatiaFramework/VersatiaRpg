@@ -39,14 +39,29 @@ internal class ItemsImpl(
         return (0 until amount step most).map { create(type.id, minOf(most, amount - it), parameters) }
     }
 
+    /** The names of all values an item of [type] may be made with, those other plugins added last. */
+    fun parameterNamesOf(type: ItemType) = type.parameters + itemTypes.addedTo(type).keys
+
+    /** The names of all values the items of [set] may be made with, those other plugins added last. */
+    fun parameterNamesOf(set: ItemSet) = set.parameters + addedTo(set).keys
+
+    /** The values the parameter [name] a plugin added takes, none for a type's own, which takes any. */
+    fun valuesOf(name: String) = extensions.parameters[name]?.values.orEmpty()
+
+    private fun addedTo(set: ItemSet) = set.types.flatMap { itemTypes.addedTo(it).entries }.associate { it.key to it.value }.filterKeys { it !in set.parameters }
+
     /** Stacks of every type of [set] holding [amount] of its items each, the values of [parameters] going to each type that takes them. */
     fun createStacks(set: ItemSet, amount: Int, parameters: Map<String, String>): List<ItemStack> {
-        set.problemOf(parameters)?.let { throw IllegalArgumentException(it.describe(set.id, set.parameters)) }
-        return set.types.flatMap { createStacks(it, amount, set.parametersFor(it, parameters)) }
+        problemOf(set, parameters)?.let { throw IllegalArgumentException(it.describe(set.id, parameterNamesOf(set))) }
+        return set.types.flatMap { createStacks(it, amount, set.parametersFor(it, parameters, itemTypes.addedTo(it).keys)) }
     }
 
     /** What is wrong with [parameters] for an item of [type], null when nothing. */
     fun problemOf(type: ItemType, parameters: Map<String, String>) = itemTypes.problemOf(type, parameters)
+
+    /** What is wrong with [parameters] for the items of [set], null when nothing. */
+    fun problemOf(set: ItemSet, parameters: Map<String, String>) =
+        set.problemOf(itemTypes.withDefaults(set.requiredParameters, parameters), addedTo(set).mapValues { it.value.values })
 
     override fun typeOf(item: ItemStack?) = itemTypes.typeOf(item)
 
@@ -78,6 +93,23 @@ internal class ItemsImpl(
         extensions.addScopeHook(plugin, hook)
         refresh.refreshOnline()
     }
+
+    override fun addTooltipStyleHook(plugin: Plugin, hook: ItemTooltipStyleHook) {
+        extensions.addTooltipStyleHook(plugin, hook)
+        refresh.refreshOnline()
+    }
+
+    override fun addModelHook(plugin: Plugin, hook: ItemModelHook) {
+        extensions.addModelHook(plugin, hook)
+        refresh.refreshOnline()
+    }
+
+    override fun addEquipmentHook(plugin: Plugin, hook: ItemEquipmentHook) {
+        extensions.addEquipmentHook(plugin, hook)
+        refresh.refreshOnline()
+    }
+
+    override fun addParameter(plugin: Plugin, name: String, parameter: ItemParameter) = extensions.addParameter(plugin, name, parameter)
 
     override fun <T : Any> addRequirement(plugin: Plugin, kind: String, requirement: Requirement<T>) {
         requirements.add(plugin, kind, requirement)

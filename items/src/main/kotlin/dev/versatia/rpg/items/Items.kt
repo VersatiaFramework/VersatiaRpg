@@ -18,8 +18,9 @@ interface Items {
     /**
      * New items of the type [typeId], [amount] of them in one stack, made with the values of the type's `parameters`, such
      * as `mapOf("upgradeLevel" to "8")`, as the listeners of ItemCreateEvent finish them. Throws for a type items.yml does
-     * not have, for more than one stack holds, and for a parameter the type lacks, a required one left out or a value that
-     * is not 1 to 64 lower-case letters, digits, `_`, `-` or `.`.
+     * not have, for more than one stack holds, and for a parameter the type lacks, a required one left out that has no default
+     * in `parameter-defaults` of config.yml, or a value that is not 1 to 64 lower-case letters, digits, `_`, `-` or `.`. A
+     * parameter of [addParameter] is given the same way.
      */
     fun create(typeId: String, amount: Int = 1, parameters: Map<String, String> = emptyMap()): ItemStack
 
@@ -55,6 +56,18 @@ interface Items {
 
     /** Adds [hook], a style around the lore of every item, until [plugin] stops; the scopes of later hooks lie inside earlier ones'. */
     fun addScopeHook(plugin: Plugin, hook: ItemScopeHook)
+
+    /** Adds [hook] to the tooltip style of every item until [plugin] stops; of several hooks giving a style, the one added last wins. */
+    fun addTooltipStyleHook(plugin: Plugin, hook: ItemTooltipStyleHook)
+
+    /** Adds [hook] to the model items of a type with a `model` show, until [plugin] stops; hooks apply in the order they were added. */
+    fun addModelHook(plugin: Plugin, hook: ItemModelHook)
+
+    /** Adds [hook] to the equipment worn items of a type with an `equipment` show, until [plugin] stops; hooks apply in the order they were added. */
+    fun addEquipmentHook(plugin: Plugin, hook: ItemEquipmentHook)
+
+    /** Adds [parameter], which items may be made with under [name] where their type has none of that name, until [plugin] stops. */
+    fun addParameter(plugin: Plugin, name: String, parameter: ItemParameter)
 
     /** Adds [requirement], written under [kind] in the `requires` of items.yml, until [plugin] stops. */
     fun <T : Any> addRequirement(plugin: Plugin, kind: String, requirement: Requirement<T>)

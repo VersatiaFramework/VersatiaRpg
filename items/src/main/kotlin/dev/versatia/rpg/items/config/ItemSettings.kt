@@ -19,7 +19,7 @@ import org.bukkit.NamespacedKey
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.inventory.EquipmentSlot
 
-/** items.yml of the data folder, read at start and at every reload: the types of items. See docs/items.md. */
+/** items.yml of the data folder, the types of items, and the defaults of their parameters in config.yml, read at start and at every reload. See docs/items.md. */
 @LocalBean
 internal class ItemSettings {
     @Value("items", file = FILE, mapper = CatalogMapper::class)
@@ -27,6 +27,10 @@ internal class ItemSettings {
 
     @Value("sets", file = FILE, mapper = SetsMapper::class)
     var sets: Map<String, List<String>> = emptyMap()
+
+    /** The values of required parameters an item is made without, by parameter name. */
+    @Value("parameter-defaults", mapper = ParameterDefaultsMapper::class)
+    var parameterDefaults: Map<String, String> = emptyMap()
 
     companion object {
         const val FILE = "items.yml"
@@ -43,6 +47,17 @@ internal class Catalog(val types: Map<String, ItemType>, val requires: Map<Strin
 
         /** The kinds of requirement Items reads itself. */
         val BUILT_IN_KINDS = setOf("level", "classes", "stats")
+    }
+}
+
+/** `parameter-defaults`: per parameter name, the value of a required parameter left out, such as `upgradeLevel: 0`. */
+internal object ParameterDefaultsMapper : SectionMapper<Map<String, String>>() {
+    override fun map(section: ConfigurationSection) = section.getKeys(false).associateWith { name ->
+        val value = section.get(name).toString()
+        if (!CatalogMapper.PARAMETER_VALUE.matches(value)) {
+            throw ConfigurationValueException("Value at \"${section.pathOf(name)}\" is \"$value\", which is no value of a parameter; write 1 to 64 lower-case letters, digits, _, - or ., such as 0")
+        }
+        value
     }
 }
 

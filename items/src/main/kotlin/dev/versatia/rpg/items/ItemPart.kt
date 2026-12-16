@@ -1,5 +1,6 @@
 package dev.versatia.rpg.items
 
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.entity.Player
@@ -46,6 +47,59 @@ fun interface ItemScopeHook {
      * thread, cheap, thread-safe.
      */
     fun scope(item: ItemStack, view: LoreView): String?
+}
+
+/**
+ * The tooltip style of items, added with [Items.addTooltipStyleHook], such as their tier's: a frame and a background of the
+ * server's resource pack.
+ */
+fun interface ItemTooltipStyleHook {
+    /**
+     * The id of the tooltip style of [item], such as `rpg:tier_rare` for the sprites `tooltip/tier_rare_frame` and
+     * `tooltip/tier_rare_background` of `rpg`, null for none. Called like [ItemPart.lines]: on any thread, cheap,
+     * thread-safe; with no viewer for the style written on the item.
+     */
+    fun style(item: ItemStack, view: LoreView): Key?
+}
+
+/**
+ * The model of items, added with [Items.addModelHook], such as a copy of their type's that moves for their tier. Server thread
+ * only, for every look at an item: cheap.
+ */
+fun interface ItemModelHook {
+    /**
+     * The model of the server's resource pack [item] shows in place of [model], its type's as the hooks before changed it, such
+     * as `rpg:sword_rare` for `rpg:sword`; null to leave it.
+     */
+    fun model(item: ItemStack, model: Key): Key?
+}
+
+/**
+ * The equipment items show on the body, added with [Items.addEquipmentHook], such as a copy of their type's decorated for
+ * their tier. Server thread only, for every look at an item: cheap.
+ */
+fun interface ItemEquipmentHook {
+    /**
+     * The equipment of the server's resource pack [item] shows worn in place of [equipment], its type's as the hooks before
+     * changed it, such as `rpg:plate_rare` for `rpg:plate`; null to leave it.
+     */
+    fun equipment(item: ItemStack, equipment: Key): Key?
+}
+
+/**
+ * A value items may be made with beside the parameters of their type, such as `quality:3` in `/items give`, added with
+ * [Items.addParameter]. The plugin keeps it in the item's data itself, so [Items.parametersOf] lacks it. Server thread only.
+ * Implementations end in `Parameter`.
+ */
+interface ItemParameter {
+    /** The values it takes, in the order a command suggests them. */
+    val values: List<String>
+
+    /** Whether items of [type] may be made with it. */
+    fun appliesTo(type: ItemType): Boolean
+
+    /** Gives [item], being made, [value], one of [values]; called before ItemCreateEvent. An item made without it stays untouched. */
+    fun apply(item: ItemStack, value: String)
 }
 
 /**

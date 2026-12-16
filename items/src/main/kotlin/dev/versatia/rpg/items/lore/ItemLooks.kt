@@ -29,26 +29,26 @@ import io.papermc.paper.datacomponent.item.AttackRange
 import io.papermc.paper.datacomponent.item.Equippable
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers
 import io.papermc.paper.datacomponent.item.ItemLore
-import java.math.BigDecimal
-import java.math.RoundingMode
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
-import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 
 /** Who a lore is rendered for, the window they see it in, and what they miss of the item's requirements (null for nothing). */
-internal class Reader(override val viewer: Player?, override val context: Any?, val unmet: Unmet?) : LoreView
+internal class Reader(override val viewer: Player?, override val context: Any?, val unmet: Unmet?) : LoreView {
+    val missesAny get() = unmet?.isEmpty == false
+}
 
 /**
  * How items of items.yml look: the name of their type and the hooks of other plugins, the model of items.yml, and the
  * lore laid out by config.yml from Items' parts and those of other plugins, every line in the style `itemLore` and in
  * the scopes other plugins' scope hooks give the item; no attribute of their material is left, nor its effect. Without
  * VersatiaModule-ItemViews the lore is written on the item, the same for every player. With it the item carries none:
- * [nameFor] and [loreFor] render both for each player, in the variant `lore.unusable` names for a player who misses a
- * requirement.
+ * [nameFor], [loreFor] and [tooltipStyleFor] give each player theirs, in the variant `lore.unusable` names
+ * for a player who misses a requirement.
  */
 @LocalBean
 internal class ItemLooks(
@@ -75,17 +75,27 @@ internal class ItemLooks(
     /** The name of [item], of [type], as [reader] sees it; on any thread. */
     fun nameFor(item: ItemStack, type: ItemType, reader: Reader): Component {
         val name = extensions.nameHooks.fold(messages["item.${type.id}.name"].get()) { name, hook -> hook.name(item, name, reader) }
-        return wholeScopeOf(reader)?.let { text.parse("<$it>{name}</$it>", arg("name", name)) } ?: name
+        wholeScopeOf(reader)?.let { return text.parse("<$it>{name}</$it>", arg("name", name)) }
+        if (lore.unusable != Unusable.FRAME || !reader.missesAny) return name
+        val suffix = messages["lore.unusable-name-suffix"].takeUnless { it.raw.isEmpty() } ?: return name
+        return Component.text().append(name).append(suffix.get()).build()
+    }
+
+    /** The tooltip style of [item] as [reader] sees it, null for none; on any thread. */
+    fun tooltipStyleFor(item: ItemStack, reader: Reader): Key? {
+        val unusable = lore.unusableTooltip.takeIf { lore.unusable == Unusable.FRAME && reader.missesAny && it.isNotEmpty() }
+        return unusable?.let(Key::key) ?: extensions.tooltipStyleHooks.asReversed().firstNotNullOfOrNull { it.style(item, reader) }
     }
 
     /** The lore of [item], of [type], as [reader] sees it; on any thread. */
     fun loreFor(item: ItemStack, type: ItemType, reader: Reader): List<Component> {
         val frame = Frame(extensions.scopeHooks.mapNotNull { hook -> hook.scope(item, reader)?.also(::checkScope) }, wholeScopeOf(reader))
-        return layOut(lore.order, { id -> messages.getOrNull("lore.header.$id")?.let { frame.lines(it) }.orEmpty() }) { id ->
+        return layOut(lore.order, { id -> messages.written("lore.header.$id")?.let { frame.lines(it) }.orEmpty() }) { id ->
             when (id) {
                 LoreOrder.DESCRIPTION -> messages.getOrNull("item.${type.id}.lore")?.let { frame.lines(it) }.orEmpty() + types.descriptionOf(item).map { frame.line(it) }
                 LoreOrder.STATS -> kindLines(type, frame) + statLines(item, type, frame)
                 LoreOrder.REQUIREMENTS -> requirementLines(type, reader, frame)
+                LoreOrder.UNUSABLE -> if (reader.missesAny) frame.lines(messages["lore.unusable-notice"]) else emptyList()
                 else -> extensions.part(id)?.lines(item, reader)?.map { frame.line(it) }.orEmpty()
             }
         }
@@ -94,13 +104,27 @@ internal class ItemLooks(
     private fun dress(item: ItemStack, type: ItemType) {
         item.setData(DataComponentTypes.ITEM_NAME, nameFor(item, type, WRITTEN))
         if (views.onServer) item.resetData(DataComponentTypes.LORE) else item.setData(DataComponentTypes.LORE, ItemLore.lore(loreFor(item, type, WRITTEN)))
-        val model = types.idOf(type.model, item)
+        val style = tooltipStyleFor(item, WRITTEN)
+        if (style != null) item.setData(DataComponentTypes.TOOLTIP_STYLE, style) else item.resetData(DataComponentTypes.TOOLTIP_STYLE)
+        val model = modelOf(item, type)
         if (model != null) item.setData(DataComponentTypes.ITEM_MODEL, model) else item.resetData(DataComponentTypes.ITEM_MODEL)
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())
-        val equippable = equippableOf(type, types.idOf(type.equipment, item))
+        val equippable = equippableOf(type, equipmentOf(item, type))
         if (equippable != null) item.setData(DataComponentTypes.EQUIPPABLE, equippable) else item.resetData(DataComponentTypes.EQUIPPABLE)
         val range = type.attackRange
         if (range != null) item.setData(DataComponentTypes.ATTACK_RANGE, attackRangeOf(range)) else item.resetData(DataComponentTypes.ATTACK_RANGE)
+    }
+
+    /** The model of [item], of [type]: its type's as the hooks change it, null for its material's own. */
+    private fun modelOf(item: ItemStack, type: ItemType): Key? {
+        val model: Key = types.idOf(type.model, item) ?: return null
+        return extensions.modelHooks.fold(model) { shown, hook -> hook.model(item, shown) ?: shown }
+    }
+
+    /** The equipment [item], of [type], shows on the body: its type's as the hooks change it, null for its material's own. */
+    private fun equipmentOf(item: ItemStack, type: ItemType): Key? {
+        val equipment: Key = types.idOf(type.equipment, item) ?: return null
+        return extensions.equipmentHooks.fold(equipment) { worn, hook -> hook.equipment(item, worn) ?: worn }
     }
 
     /** [range] with the margin and the creative reach of vanilla's spears. */
@@ -117,7 +141,7 @@ internal class ItemLooks(
      * How an item of [type] is worn: in the type's slot when its material is worn elsewhere or not at all, showing
      * [equipment] with its material's equip sound; null for its material's own way.
      */
-    private fun equippableOf(type: ItemType, equipment: NamespacedKey?): Equippable? {
+    private fun equippableOf(type: ItemType, equipment: Key?): Equippable? {
         if (equipment == null && (type.slot !in WORN || type.material.equipmentSlot == type.slot)) return null
         val equippable = Equippable.equippable(type.slot)
         equipment?.let { equippable.assetId(it) }
@@ -126,11 +150,11 @@ internal class ItemLooks(
     }
 
     /** The scope of the whole item's variant, for a reader who misses a requirement while `lore.unusable` is `item`. */
-    private fun wholeScopeOf(reader: Reader) = UNUSABLE_ITEM.takeIf { lore.unusable == Unusable.ITEM && reader.unmet?.isEmpty == false }
+    private fun wholeScopeOf(reader: Reader) = UNUSABLE_ITEM.takeIf { lore.unusable == Unusable.ITEM && reader.missesAny }
 
-    /** What the item is, the first lines of the part stats: the type's own `item.<id>.kind`, else its slot's `lore.kind.<slot>`. */
+    /** What the item is, the first lines of the part stats: the type's own `item.<id>.kind`, else its slot's `lore.kind.<slot>`; none for an empty text. */
     private fun kindLines(type: ItemType, frame: Frame) =
-        (messages.getOrNull("item.${type.id}.kind") ?: messages.getOrNull("lore.kind.${type.slot.name.lowercase()}"))?.let { frame.lines(it) }.orEmpty()
+        messages.written(if ("item.${type.id}.kind" in messages) "item.${type.id}.kind" else "lore.kind.${type.slot.name.lowercase()}")?.let { frame.lines(it) }.orEmpty()
 
     private fun statLines(item: ItemStack, type: ItemType, frame: Frame): List<Component> {
         if (!stats.onServer) return emptyList()
@@ -139,32 +163,49 @@ internal class ItemLooks(
             .filter { (stat, amount) -> amount != 0.0 && stat !in lore.hiddenStats && stats.knows(stat) }
             .flatMap { (stat, amount) ->
                 val message = messages.getOrNull("lore.stat.${stat.namespace}.${stat.key}") ?: messages["lore.stat-line"]
-                frame.lines(message, arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("value", plain(amount)), arg("percent", plain(amount * 100))))
+                frame.lines(message, arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("value", lore.numberOf(stat, amount)), arg("percent", lore.numberOf(stat, amount * 100))))
             }
         val multiplied = given.multipliers
             .filter { (stat, fraction) -> fraction != 0.0 && stat !in lore.hiddenStats && stats.knows(stat) }
             .flatMap { (stat, fraction) ->
                 val message = messages.getOrNull("lore.multiplier.${stat.namespace}.${stat.key}") ?: messages["lore.multiplier-line"]
-                val percent = (if (fraction > 0) "+" else "") + plain(fraction * 100)
+                val percent = (if (fraction > 0) "+" else "") + lore.numberOf(stat, fraction * 100)
                 frame.lines(message, arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("percent", percent)))
             }
         return added + multiplied
     }
 
-    /** The requirements of [type], those [reader] misses in the style `unmetRequirement` while `lore.unusable` is `requirements`. */
+    /**
+     * The requirements of [type], each as met or unmet by [reader], or neutral in the lore written on the item; those they
+     * miss in the style `unmetRequirement`, unless `lore.unusable` puts the whole item in a style.
+     */
     private fun requirementLines(type: ItemType, reader: Reader, frame: Frame): List<Component> {
         val required = type.requirements
         val unmet = reader.unmet ?: Unmet()
-        fun variantOf(missed: Boolean) = UNMET_REQUIREMENT.takeIf { missed && lore.unusable == Unusable.REQUIREMENTS }
+        fun variantOf(missed: Boolean) = UNMET_REQUIREMENT.takeIf { missed && lore.unusable != Unusable.ITEM }
+        fun messageOf(kind: String, missed: Boolean): Message {
+            val state = if (reader.viewer == null) "neutral" else if (missed) "unmet" else "met"
+            return messages.getOrNull("lore.requirement.$kind.$state") ?: messages["lore.requirement.$kind"]
+        }
         return buildList {
-            required.level?.let { addAll(frame.lines(messages["lore.requirement.level"], variantOf(unmet.level), arrayOf(arg("level", it)))) }
+            required.level?.let { level ->
+                val missed = unmet.levels > 0
+                addAll(frame.lines(messageOf("level", missed), variantOf(missed), arrayOf(arg("level", level), arg("missing", if (missed) unmet.levels else ""))))
+            }
             if (required.classes.isNotEmpty()) {
                 val classes = Component.join(JoinConfiguration.commas(true), required.classes.map(characters::className))
-                addAll(frame.lines(messages["lore.requirement.classes"], variantOf(unmet.classes), arrayOf(arg("classes", classes))))
+                addAll(frame.lines(messageOf("classes", unmet.classes), variantOf(unmet.classes), arrayOf(arg("classes", classes), arg("missing", ""))))
             }
             for ((stat, least) in required.stats) {
-                val arguments = arrayOf(arg("stat", stats.nameOf(stat)), arg("amount", plain(least)), arg("percent", plain(least * 100)))
-                addAll(frame.lines(messages["lore.requirement.stat"], variantOf(stat in unmet.stats), arguments))
+                val missing = unmet.stats[stat]
+                val arguments = arrayOf(
+                    arg("stat", stats.nameOf(stat)),
+                    arg("amount", lore.numberOf(stat, least)),
+                    arg("percent", lore.numberOf(stat, least * 100)),
+                    arg("missing", missing?.let { lore.missingOf(stat, it) }.orEmpty()),
+                    arg("missing-percent", missing?.let { lore.missingOf(stat, it * 100) }.orEmpty()),
+                )
+                addAll(frame.lines(messageOf("stat", missing != null), variantOf(missing != null), arguments))
             }
             for ((kind, lines) in requirements.otherLines(type, reader)) addAll(lines.map { frame.line(it, variantOf(kind in unmet.kinds)) })
         }
@@ -208,6 +249,9 @@ internal class ItemLooks(
 
     private fun checkScope(scope: String) = require(SCOPE.matches(scope)) { "A scope hook gave \"$scope\", which is not a name of a style; a style's name is letters, digits, _ or -, such as tier4" }
 
+    /** The message [key] when the messages have it with a text: an empty one switches its line off. */
+    private fun Messages.written(key: String) = getOrNull(key)?.takeUnless { it.raw.isEmpty() }
+
     /** Every type needs its name, so a missing one fails the start or the reload instead of an item. */
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun checkNames() {
@@ -237,7 +281,5 @@ internal class ItemLooks(
 
         /** The lore written on the item: it has no viewer, every player reads it. */
         val WRITTEN = Reader(null, null, null)
-
-        fun plain(number: Double): String = BigDecimal.valueOf(number).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
     }
 }

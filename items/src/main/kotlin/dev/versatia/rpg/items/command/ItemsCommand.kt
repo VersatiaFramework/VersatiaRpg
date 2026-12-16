@@ -54,15 +54,17 @@ internal object ItemsCommand {
     fun unregister() = CommandAPI.unregister(NAME, true)
 
     /**
-     * The parameters of the type [typeId] not given yet in [typed], each as `name:` after the words before it: the
-     * argument takes the rest of the line, so a suggestion replaces all of it.
+     * The parameters of the type or set [typeId] not given yet in [typed], each as `name:` after the words before it, or the
+     * values of the one being typed (`name:value`) when a plugin added it: the argument takes the rest of the line, so a suggestion replaces all of it.
      */
     private fun suggestions(items: ItemsImpl, typeId: String?, typed: String): List<String> {
-        val parameters = typeId?.let { items.types[it]?.parameters ?: items.sets[it]?.parameters } ?: return emptyList()
+        val parameters = typeId?.let { items.types[it]?.let(items::parameterNamesOf) ?: items.sets[it]?.let(items::parameterNamesOf) } ?: return emptyList()
         val before = typed.substringBeforeLast(' ', "")
         val given = before.split(' ').map { it.substringBefore(':') }.toSet()
         val prefix = if (before.isEmpty()) "" else "$before "
-        return parameters.filter { it !in given }.map { "$prefix$it:" }
+        val left = parameters.filter { it !in given }
+        val current = typed.substringAfterLast(' ').substringBefore(':', "")
+        return if (current in left) items.valuesOf(current).map { "$prefix$current:$it" } else left.map { "$prefix$it:" }
     }
 
     private fun give(sender: CommandSender, items: ItemsImpl, messages: Messages, name: String, typeId: String, options: String) {
@@ -83,13 +85,16 @@ internal object ItemsCommand {
             }
         }
         val id = type?.id ?: typeId
-        val known = type?.parameters ?: set!!.parameters
-        when (val problem = if (type != null) items.problemOf(type, parameters) else set!!.problemOf(parameters)) {
+        val known = type?.let(items::parameterNamesOf) ?: items.parameterNamesOf(set!!)
+        when (val problem = if (type != null) items.problemOf(type, parameters) else items.problemOf(set!!, parameters)) {
             null -> Unit
             is ParameterProblem.Unknown -> return messages["give.unknown-parameter"].send(
                 sender, arg("type", id), arg("name", problem.name), arg("parameters", known.joinToString().ifEmpty { "-" }),
             )
             is ParameterProblem.Missing -> return messages["give.missing-parameter"].send(sender, arg("type", id), arg("name", problem.name))
+            is ParameterProblem.UnknownValue -> return messages["give.unknown-value"].send(
+                sender, arg("name", problem.name), arg("value", problem.value), arg("values", problem.values.joinToString()),
+            )
             is ParameterProblem.BadValue -> return messages["give.bad-value"].send(sender, arg("name", problem.name), arg("value", problem.value))
         }
         val stacks = if (type != null) items.createStacks(type, amount, parameters) else items.createStacks(set!!, amount, parameters)

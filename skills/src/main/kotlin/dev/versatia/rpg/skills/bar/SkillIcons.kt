@@ -22,7 +22,7 @@ import org.bukkit.plugin.Plugin
 
 /**
  * The icons of skills on the bar: an item of the skill's look, named and described by its plugin's messages, with the
- * lines listeners of [SkillIconShowEvent] add for its player and the name and the model they set, and marked in its persistent data with the skill's id.
+ * lines listeners of [SkillIconShowEvent] add for its player and the name, the model and the tooltip style they set, and marked in its persistent data with the skill's id.
  * While the skill cools down the icon takes its cooldown look, and its count is the seconds left; a ready skill whose
  * player does not hold what it needs takes its unusable look, and one switched on takes its active look. An icon gives no
  * attributes.
@@ -63,6 +63,7 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         val lore = shown.linesAbove.inLoreLook() + skill.lore() + shown.lines.inLoreLook()
         if (lore.isNotEmpty()) item.setData(DataComponentTypes.LORE, ItemLore.lore(lore))
         shown.model?.let { item.setData(DataComponentTypes.ITEM_MODEL, it) }
+        shown.tooltipStyle?.let { item.setData(DataComponentTypes.TOOLTIP_STYLE, it) }
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().build())
         item.editPersistentDataContainer { data ->
             data.set(skillKey, PersistentDataType.STRING, skill.id)

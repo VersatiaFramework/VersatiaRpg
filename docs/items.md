@@ -63,7 +63,12 @@ items:
 `/items give Steve shadow_helmet_1 upgradeLevel:8` makes one with the model `shadow:light_1_helmet_8`
 and the equipment `shadow:light_1_8`; `items.create("shadow_helmet_1", 1, mapOf("upgradeLevel" to "8"))`
 does the same in code, and `items.parametersOf(item)` reads them (`{upgradeLevel=8}`). A value is 1 to 64 lower-case letters, digits, `_`, `-` or `.`, so that it fits an
-id. A worn type with an equipment keeps its material's equip sound.
+id. `parameter-defaults` of `config.yml` (`upgradeLevel: 0`) gives the value of a required parameter left out, in the command and in
+`items.create` alike; a required one without a default must be given. A worn type with an equipment keeps its material's equip sound.
+
+A plugin adds a parameter of its own with `items.addParameter(plugin, "quality", QualityParameter())`, an `ItemParameter` naming its
+`values` and the types it `appliesTo`. It is given like a type's (`quality:3`), its `apply` writes it to the item's data before
+`ItemCreateEvent`, and `parametersOf` leaves it out, since the plugin may change it later.
 
 ## Reach
 
@@ -131,20 +136,38 @@ an item gives from its data, such as a tier's multiplier or bonuses, in `stats` 
 lore:
   order: [description, space, stats, space, requirements]
   hidden-stats: [minecraft:attack_speed]
+  decimal-separator: ','
+  decimals:
+    rpg:
+      defense: 0
 ```
 
 The parts of Items are `description` (`item.<id>.lore`, then the item's own, `items.describe(item, lines)`,
 kept in its data), `stats` (what the item is, `item.<id>.kind` or
 its slot's `lore.kind.<slot>`, then a line per stat, `lore.stat-line` or a line of its own,
-`lore.stat.<namespace>.<name>`, with `{value}` and `{percent}`, the value times 100) and
-`requirements` (`lore.requirement.*`); the parts of
-other plugins go under their ids (`items.addPart(plugin, "tier", TierPart())`) and stay empty while no
-plugin adds them. A part's header, `lore.header.<part>`, shows only over a part with lines. `space` is an
+`lore.stat.<namespace>.<name>`, with `{value}` and `{percent}`, the value times 100),
+`requirements` (`lore.requirement.*`, below) and `unusable` (`lore.unusable-notice`, only for a player who
+misses a requirement; in no order by default); the parts of other plugins go under their ids (`items.addPart(plugin, "tier", TierPart())`) and stay empty while no
+plugin adds them. A part's header, `lore.header.<part>`, shows only over a part with lines; an empty
+text (`""`) is no header, as it is no line of `kind`. `space` is an
 empty line only between two parts with lines, and never next to `force-space`, which is an empty line
 wherever it stands. Every line takes the style `itemLore`; a line of another plugin keeps its own
 formatting, the style filling what it leaves open. `items.addNameHook` changes the name, such as an
 upgrade's `+3`, and `items.addScopeHook` puts the whole lore of an item in a style scope, such as its
-tier's, whose names (heading, label, accent) apply inside it.
+tier's, whose names (heading, label, accent) apply inside it. `items.addTooltipStyleHook` gives an item
+a tooltip style of the resource pack, such as its tier's frame, `rpg:tier_rare`; of several hooks giving
+one, the hook added last wins. The style is written on the item and, with VersatiaModule-ItemViews, worked out again for
+each player. `items.addEquipmentHook` changes the equipment a worn item of a type with an `equipment` shows, such as a copy
+of it decorated for the item's tier, `rpg:plate_rare`; null leaves it, and each hook gets what the one before gave. `items.addModelHook` does the same to the `model` of an item.
+
+Numbers show up to two decimals after `decimal-separator`; a stat under `decimals` always shows exactly as
+many as it says (`rpg.defense: 0` writes 48.73 as `49`).
+
+A requirement has three texts, `lore.requirement.<level|classes|stat>.<state>`: `met` and `unmet` as the
+player looking at the item meets it, with VersatiaModule-ItemViews, and `neutral` in the lore written on
+the item. `{missing}` is what they miss, 7 levels or 5 of a stat (`{missing-percent}` that times 100),
+rounded up, and empty for a class. One text in place of the three (`lore.requirement.level: "..."`) serves
+every state.
 
 Without VersatiaModule-ItemViews the lore is written on the item, the same for every player. With it
 the item carries none: the module asks Items for the name and lore of every item a player is sent,
@@ -152,14 +175,18 @@ worked out for that player and the window they have open (`LoreView.viewer`, `Lo
 What a player misses of an item's requirements is worked out on the server thread, when what it reads
 may have changed (joining, a level, a character, a required stat, `items.refresh`), and shows by
 `lore.unusable`: `requirements` puts the lines they miss in the style `unmetRequirement`, `item` the
-whole item, name and every line, in `unusableItem`. Parts, name hooks and the lines of kinds of
+whole item, name and every line, in `unusableItem`, and `frame` does what `requirements` does and shows
+the item in the tooltip style `lore.unusable-tooltip` with `lore.unusable-name-suffix` of the messages after its name,
+the rest as it is. Parts, hooks and the lines of kinds of
 requirement then run on the threads of players' connections, and so does `ItemStatsEvent`, as an
 asynchronous event.
 
 ```yaml
 # plugins/VersatiaRpg-Items/config.yml
 lore:
-  unusable: item
+  order: [description, space, stats, space, requirements, space, unusable]
+  unusable: frame
+  unusable-tooltip: rpg:unusable   # assets/rpg/textures/gui/sprites/tooltip/unusable_frame.png and unusable_background.png
 ```
 
 ## Dialogues

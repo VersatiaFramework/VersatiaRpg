@@ -147,6 +147,19 @@ class SkillBarTest {
     }
 
     @Test
+    fun `a listener may show a tooltip style`() {
+        val strike = registry.require("strike")
+        assertFalse(icons.icon(player, strike, null).hasData(DataComponentTypes.TOOLTIP_STYLE))
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onShow(event: SkillIconShowEvent) {
+                event.tooltipStyle = NamespacedKey("test", "master")
+            }
+        }, plugin)
+        assertEquals(NamespacedKey("test", "master"), icons.icon(player, strike, null).getData(DataComponentTypes.TOOLTIP_STYLE))
+    }
+
+    @Test
     fun `lines a listener adds show above and below the skill's lore, in the lore's look wherever they set none`() {
         val strike = registry.require("strike")
         assertFalse(icons.icon(player, strike, null).hasData(DataComponentTypes.LORE), "a skill without lore and lines has none")

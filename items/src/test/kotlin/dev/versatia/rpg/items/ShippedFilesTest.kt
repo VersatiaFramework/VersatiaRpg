@@ -2,7 +2,10 @@ package dev.versatia.rpg.items
 
 import dev.versatia.rpg.items.config.CatalogMapper
 import dev.versatia.rpg.items.config.LoreOrder
+import dev.versatia.rpg.items.config.LoreSettings
 import dev.versatia.rpg.items.config.SetsMapper
+import dev.versatia.rpg.items.config.StatDecimals
+import dev.versatia.rpg.items.config.TooltipStyleId
 import dev.versatia.rpg.items.config.Unusable
 import java.io.File
 import kotlin.test.AfterTest
@@ -33,6 +36,7 @@ class ShippedFilesTest {
         val named = File("src/main/kotlin").walk().filter { it.extension == "kt" && it.parentFile.name != "config" }.flatMap { file -> key.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(named.size >= 10, "found only $named in the sources")
         for (name in named) assertTrue(messages.isString(name), "messages/items.yml lacks $name")
+        for (kind in listOf("level", "classes", "stat")) for (state in listOf("neutral", "met", "unmet")) assertTrue(messages.isString("lore.requirement.$kind.$state"), "messages/items.yml lacks lore.requirement.$kind.$state")
         for (part in listOf("stats", "requirements")) assertTrue(messages.isString("lore.header.$part"), "messages/items.yml lacks lore.header.$part")
         for (slot in CatalogMapper.SLOTS) assertTrue(messages.isString("lore.kind.${slot.name.lowercase()}"), "messages/items.yml lacks lore.kind.${slot.name.lowercase()}")
     }
@@ -49,6 +53,10 @@ class ShippedFilesTest {
         assertEquals(LoreOrder.DEFAULT, LoreOrder.map(config, "lore.order"))
         assertEquals(emptyList(), config.getStringList("lore.hidden-stats"))
         assertEquals(Unusable.REQUIREMENTS.name.lowercase(), config.getString("lore.unusable"))
+        val settings = LoreSettings()
+        assertEquals(settings.unusableTooltip, TooltipStyleId.map(config, "lore.unusable-tooltip"))
+        assertEquals(settings.decimalSeparator, config.getString("lore.decimal-separator"))
+        assertEquals(settings.decimals, StatDecimals.map(config, "lore.decimals"))
     }
 
     @Test

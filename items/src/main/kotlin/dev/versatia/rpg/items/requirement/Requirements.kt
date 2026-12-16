@@ -29,14 +29,14 @@ internal class ReadRequirement(val isMet: (Player) -> Boolean, val lines: (LoreV
 /** A requirement of one type of a kind another plugin adds, [read] by that kind, null while no plugin adds it. */
 internal class OtherRequirement(val kind: String, val read: ReadRequirement?)
 
-/** What a player misses of the requirements of one type: its level, its classes, the stats they lack and the other kinds. */
+/** What a player misses of the requirements of one type: how many [levels], its classes, the [stats] they lack, each with how much, and the other kinds. */
 internal data class Unmet(
-    val level: Boolean = false,
+    val levels: Int = 0,
     val classes: Boolean = false,
-    val stats: Set<NamespacedKey> = emptySet(),
+    val stats: Map<NamespacedKey, Double> = emptyMap(),
     val kinds: Set<String> = emptySet(),
 ) {
-    val isEmpty get() = !level && !classes && stats.isEmpty() && kinds.isEmpty()
+    val isEmpty get() = levels == 0 && !classes && stats.isEmpty() && kinds.isEmpty()
 }
 
 /** A kind of requirement another plugin added, reading the value under a key of a type's `requires`. */
@@ -69,9 +69,9 @@ internal class Requirements(
     fun unmet(player: Player, type: ItemType): Unmet {
         val required = type.requirements
         return Unmet(
-            level = required.level != null && player.level < required.level,
+            levels = ((required.level ?: 0) - player.level).coerceAtLeast(0),
             classes = required.classes.isNotEmpty() && characters.classOf(player) !in required.classes,
-            stats = required.stats.filter { (stat, least) -> stats.withoutItems(player, stat) < least }.keys,
+            stats = required.stats.mapValues { (stat, least) -> least - stats.withoutItems(player, stat) }.filterValues { it > 0 },
             kinds = others[type.id].orEmpty().filter { it.read?.isMet(player) != true }.map { it.kind }.toSet(),
         )
     }

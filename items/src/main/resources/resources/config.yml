@@ -1,11 +1,26 @@
+# The values of required parameters (parameters.required of a type in items.yml) an item is made without, by name, such as
+# upgradeLevel: 0, so that /items give <player> <type> needs no upgradeLevel:0; a parameter without one here must be given
+parameter-defaults: {}
 lore:
   # The lore of every item, top to bottom: the parts of VersatiaRpg-Items (description, stats, requirements), those other
   # plugins add under their names (a part no plugin adds stays empty), space for an empty line that shows only between
   # two parts with lines, and force-space for an empty line that always shows. A part's header from messages/items.yml
-  # shows over it only while it has lines.
+  # shows over it only while it has lines. Items' part unusable, not in this order, is the line lore.unusable-notice of the
+  # messages, for a player who misses a requirement alone (with VersatiaModule-ItemViews).
   order: [description, space, stats, space, requirements]
   # Stats items give that their lore leaves out, such as minecraft:attack_speed
   hidden-stats: []
   # With VersatiaModule-ItemViews, how an item looks to a player who misses one of its requirements: item, the whole
-  # item in the style unusableItem; requirements, only the requirements they miss, in the style unmetRequirement
+  # item in the style unusableItem; requirements, only the requirements they miss, in the style unmetRequirement;
+  # frame, the same, with the tooltip style below around the item and lore.unusable-name-suffix of the messages after its name
   unusable: requirements
+  # The tooltip style of unusable: frame, a frame and background of the server's resource pack: rpg:unusable is
+  # assets/rpg/textures/gui/sprites/tooltip/unusable_frame.png and unusable_background.png; '' for none
+  unusable-tooltip: ''
+  # What stands before the decimals of a number, such as ',' for 1,6
+  decimal-separator: '.'
+  # How many decimals the numbers of a stat show, always, by its namespace and name; a stat left out shows up to two
+  decimals: {}
+  #decimals:
+  #  minecraft:
+  #    attack_speed: 1
