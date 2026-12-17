@@ -35,8 +35,11 @@ class IconsTest {
         assertEquals(NamespacedKey.fromString("rpg:skills/whirlwind_off"), look.cooldownModel)
         val red = Icons.ownLookOf(config("material: iron_axe\nunusable-model: 'rpg:skills/whirlwind_unusable'"), "whirlwind")
         assertEquals(NamespacedKey.fromString("rpg:skills/whirlwind_unusable"), red.unusableModel)
+        val poor = Icons.ownLookOf(config("material: iron_axe\nunaffordable-model: 'rpg:skills/whirlwind_unaffordable'"), "whirlwind")
+        assertEquals(NamespacedKey.fromString("rpg:skills/whirlwind_unaffordable"), poor.unaffordableModel)
         val plain = Icons.lookOf(config("skills: {whirlwind: {material: blaze_powder}}"), "whirlwind")
         assertNull(plain.unusableModel)
+        assertNull(plain.unaffordableModel)
         assertNull(plain.icon.model)
         assertNull(plain.cooldownModel)
     }

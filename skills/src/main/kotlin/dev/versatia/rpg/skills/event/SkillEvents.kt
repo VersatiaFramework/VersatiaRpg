@@ -74,7 +74,7 @@ class SkillIconShowEvent(
     val id: String,
     /**
      * The model of the server's resource pack the icon is about to show: the one the skill's file names for the state
-     * it is in (ready, cooling down, switched on or unusable), null for the material's own. The pack must hold a model
+     * it is in (ready, cooling down, switched on, unusable or unaffordable), null for the material's own. The pack must hold a model
      * set here.
      */
     var model: NamespacedKey? = null,

@@ -39,7 +39,7 @@ internal const val LORE_STYLE = "skillLore"
 /**
  * What the top of a skill's file says of it: its [icon] while it is ready, [cooldownModel] of the resource pack while it
  * cools down, if any, [unusableModel] while the player does not hold what it needs, if any, [activeModel] while it is
- * switched on, if any, and the [places] it may be
+ * switched on, if any, [unaffordableModel] while the player lacks what it costs, if any, and the [places] it may be
  * used in.
  */
 internal class SkillLook(
@@ -48,6 +48,7 @@ internal class SkillLook(
     val places: Places = Places.SERVER,
     val unusableModel: NamespacedKey? = null,
     val activeModel: NamespacedKey? = null,
+    val unaffordableModel: NamespacedKey? = null,
 )
 
 /**

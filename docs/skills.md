@@ -16,7 +16,8 @@ do.
 | picking its slot | cancelled, so the hand keeps what it held, and the skill is used; under `out-of-combat: sneak`, out of combat mode only with Shift held |
 | without Shift, under `sneak` | the action bar says to hold Shift (`sneak-to-use`) |
 | a hit | a skill's damage is a hit of the player's: with VersatiaRpg-Combat it starts combat mode as any hit does, and a skill that hurts nobody starts none |
-| cooldown | the icon takes the cooldown look, its count the seconds left |
+| cooldown | the icon takes the cooldown look, with the bar of a damaged tool under it filling as the cooldown passes |
+| a use that lasts | while `lasting(player)` answers, the icon takes the active look, its count the seconds left |
 | a hand on an icon | moves to the first slot without one |
 | a skill that is not available | its icon leaves the bar and the skills after it move up; it comes back to its place once available |
 
@@ -74,7 +75,7 @@ class WhirlwindSkill : SkillAction {
 The plugin lists VersatiaRpg-Skills under `softdepend`, compiles against it with `compileOnly`, and
 describes the skill in its own files: the name, `skill.<id>.name`, required, and the lore,
 `skill.<id>.lore`, in its messages; the icon, `material`, required, and the models of the server's
-resource pack, `model`, `cooldown-model` and `unusable-model`, at the top of the skill's own file, `skills/<id>.yml` of its
+resource pack, `model`, `cooldown-model`, `unusable-model`, `unaffordable-model` and `active-model`, at the top of the skill's own file, `skills/<id>.yml` of its
 data folder, when the plugin keeps a file per skill, and under `skills.<id>` of its `config.yml`
 otherwise. Next to the icon, `use-underwater` and `use-in-air` may let this skill, or keep it from being, used
 there, whatever the server's `config.yml` says; a key left out follows it. A reload of the plugin reads them again. The skill hurts with `use.hit(target, amount)`, as the player, so PvP, protected
@@ -86,6 +87,10 @@ answers `false`, the icon of the ready skill shows `unusable-model`, if the skil
 within a quarter of a second. It changes the look only: a listener of `SkillUseEvent` keeps the skill from being
 used and says why.
 
+A skill that costs something, such as energy, says whether the player has it now with `affordable(player)`, `true` by
+default: while it answers `false`, the icon of the ready skill shows `unaffordable-model`, if the skill names one,
+unless it shows `unusable-model` already. It follows as `equipped` does and changes the look only.
+
 A skill the player may not have at all for now, such as one of a shield they do not carry, says so with
 `available(player)`, `true` by default. While it answers `false` the icon leaves the bar, the skills after it
 move up, the slots past the last skill stay as they are, and the skill cannot be used. That the player knows it,
@@ -96,6 +101,12 @@ answers `charge(player)` from 0 to 1, `null` by default. Below 1 its icon shows 
 while it is on) with the bar of a damaged tool under it, filling with the charge in steps of 1%; full, the ready
 icon glints. Such an icon is a stack of one item. The icons follow it within a quarter of a second. It changes the look
 only: a listener of `SkillUseEvent` keeps the skill from being used before it is full and says why.
+
+A cooling icon is a stack of one item too: the same bar fills as its cooldown passes, measured against the skill's
+`cooldown` (or the time left, when a listener set a longer one). A skill whose use lasts a while, such as a buff,
+answers `lasting(player)` with the time it still lasts, `null` by default and once it is over. Meanwhile its icon shows
+`active-model` (or the ready look) and counts the seconds left, rounded up and at most 99, without a bar, which a stack of more
+than one item cannot have; then the bar shows the rest of the cooldown.
 
 ## API
 

@@ -60,6 +60,7 @@ internal object Icons {
         Places(flagOf(section, "use-underwater"), flagOf(section, "use-in-air")),
         modelOf(section, "unusable-model"),
         modelOf(section, "active-model"),
+        modelOf(section, "unaffordable-model"),
     )
 
     private fun flagOf(section: ConfigurationSection, key: String) = if (section.contains(key)) section.getBooleanOrThrow(key) else null

@@ -29,6 +29,14 @@ interface SkillAction {
     fun equipped(player: Player) = true
 
     /**
+     * Whether [player] has what using the skill costs now, such as its energy. While they do not, the icon of the ready
+     * skill shows its `unaffordable-model`, if it names one, unless its `unusable-model` shows already. It changes the
+     * look only: keeping the skill from being used, with a reason the player reads, stays with a listener of
+     * `SkillUseEvent`. Asked as [equipped] is, so it only reads.
+     */
+    fun affordable(player: Player) = true
+
+    /**
      * Whether the skill is switched on for [player]: a passive skill, which the player switches on and off by using it,
      * answers so, and has a [cooldown] of zero. While it is on, its icon shows its `active-model`, if it names one. It
      * changes the look only: what being on does, and when it ends, is the skill's own. Asked as [equipped] is, so it only
@@ -52,6 +60,14 @@ interface SkillAction {
      * stays with a listener of `SkillUseEvent`. Asked as [equipped] is, so it only reads.
      */
     fun charge(player: Player): Double? = null
+
+    /**
+     * How long what the last use of the skill started (a buff, a stance, a dance) still lasts for [player]; null, the
+     * default, once it is over and for a skill whose use is over at once. While it lasts the icon shows the skill's active
+     * look, its count the seconds left, rounded up; then the bar under the cooldown look fills as the rest of the
+     * cooldown passes. It changes the look only. Asked as [equipped] is, so it only reads.
+     */
+    fun lasting(player: Player): Duration? = null
 }
 
 /** One use of a skill: [player] uses the skill [id] at [level], 1 unless a listener of `SkillUseEvent` set another. */

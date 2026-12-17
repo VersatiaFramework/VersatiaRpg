@@ -66,21 +66,67 @@ class SkillBarTest {
     private fun learned(vararg ids: String) = ids.fold(SkillSet()) { set, id -> set.learn(id, now, settings.barSize) }
 
     @Test
-    fun `a cooling icon counts the seconds left, rounded up and at most 99, a ready one shows 1`() {
+    fun `a cooling icon fills its bar as the cooldown passes, a stack of one`() {
         val skill = registry.require("strike")
-        assertEquals(3, icons.icon(player, skill, 2300.milliseconds).amount)
-        assertEquals(99, icons.icon(player, skill, 150.seconds).amount)
-        assertEquals(1, icons.icon(player, skill, null).amount)
+        val cooling = icons.icon(player, skill, 4.seconds)
+        assertEquals(1, cooling.amount)
+        assertEquals(100, cooling.getData(DataComponentTypes.MAX_DAMAGE))
+        assertEquals(80, cooling.getData(DataComponentTypes.DAMAGE))
+        assertEquals(1, cooling.getData(DataComponentTypes.MAX_STACK_SIZE))
+        assertEquals(100, icons.icon(player, skill, 150.seconds).getData(DataComponentTypes.DAMAGE), "a cooldown longer than the skill's starts empty")
+        val ready = icons.icon(player, skill, null)
+        assertEquals(1, ready.amount)
+        assertFalse(ready.hasData(DataComponentTypes.DAMAGE))
     }
 
     @Test
     fun `an icon changes only when what it shows does`() {
         val skill = registry.require("strike")
         val cooling = icons.icon(player, skill, 2300.milliseconds)
-        assertNull(icons.update(player, cooling, skill, 2100.milliseconds))
-        assertEquals(2, icons.update(player, cooling, skill, 1500.milliseconds)?.amount)
+        assertNull(icons.update(player, cooling, skill, 2299.milliseconds))
+        assertEquals(30, icons.update(player, cooling, skill, 1500.milliseconds)?.getData(DataComponentTypes.DAMAGE))
         assertEquals(Material.IRON_SWORD, icons.update(player, cooling, skill, null)?.type)
         assertEquals(Material.GRAY_DYE, cooling.type)
+    }
+
+    @Test
+    fun `while its use lasts an icon shows the active look and counts the seconds left, then the bar of its cooldown`() {
+        val active = NamespacedKey.fromString("test:active")!!
+        val skill = registeredSkill("roar", activeModel = active)
+        val action = skill.action as CountingSkill
+        action.lastsFor = 2300.milliseconds
+        val lasting = icons.icon(player, skill, 4.seconds)
+        assertEquals(active, lasting.getData(DataComponentTypes.ITEM_MODEL))
+        assertEquals(3, lasting.amount)
+        assertFalse(lasting.hasData(DataComponentTypes.DAMAGE))
+        assertNull(icons.update(player, lasting, skill, 3900.milliseconds))
+        action.lastsFor = 1500.milliseconds
+        assertEquals(2, icons.update(player, lasting, skill, 3200.milliseconds)?.amount)
+        action.lastsFor = 150.seconds
+        assertEquals(99, icons.icon(player, skill, null).amount)
+        action.lastsFor = null
+        val cooling = icons.update(player, lasting, skill, 2.seconds)!!
+        assertEquals(1, cooling.amount)
+        assertEquals(40, cooling.getData(DataComponentTypes.DAMAGE))
+    }
+
+    @Test
+    fun `a ready icon shows the unaffordable look while the player lacks what the skill costs, the unusable one first`() {
+        val unaffordable = NamespacedKey.fromString("test:unaffordable")!!
+        val unusable = NamespacedKey.fromString("test:unusable")!!
+        val skill = registeredSkill("roar", unusableModel = unusable, unaffordableModel = unaffordable)
+        val action = skill.action as CountingSkill
+        val ready = icons.icon(player, skill, null)
+        action.hasWhatItCosts = false
+        val poor = icons.update(player, ready, skill, null)!!
+        assertEquals(unaffordable, poor.getData(DataComponentTypes.ITEM_MODEL))
+        assertNull(icons.update(player, poor, skill, null))
+        action.holdsWhatItNeeds = false
+        assertEquals(unusable, icons.update(player, poor, skill, null)!!.getData(DataComponentTypes.ITEM_MODEL))
+        assertEquals(Material.GRAY_DYE, icons.icon(player, skill, 2.seconds).type, "a cooling skill shows its cooldown")
+        action.holdsWhatItNeeds = true
+        action.hasWhatItCosts = true
+        assertNull(icons.update(player, ready, skill, null))
     }
 
     @Test

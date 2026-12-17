@@ -54,6 +54,10 @@ internal class CountingSkill(override val cooldown: Duration = 5.seconds) : Skil
 
     override fun equipped(player: Player) = holdsWhatItNeeds
 
+    var hasWhatItCosts = true
+
+    override fun affordable(player: Player) = hasWhatItCosts
+
     var switchedOn = false
 
     override fun active(player: Player) = switchedOn
@@ -61,6 +65,10 @@ internal class CountingSkill(override val cooldown: Duration = 5.seconds) : Skil
     var offered = true
 
     override fun available(player: Player) = offered
+
+    var lastsFor: Duration? = null
+
+    override fun lasting(player: Player) = lastsFor
 
     override fun use(use: SkillUse) {
         uses++
@@ -74,13 +82,14 @@ internal fun registeredSkill(
     cooldownModel: NamespacedKey? = null,
     unusableModel: NamespacedKey? = null,
     activeModel: NamespacedKey? = null,
+    unaffordableModel: NamespacedKey? = null,
 ) = RegisteredSkill(
     id,
     "TestPlugin",
     CountingSkill(),
     FakeMessages(mapOf("skill.$id.name" to id.replaceFirstChar(Char::uppercaseChar))),
     Proxy.newProxyInstance(Text::class.java.classLoader, arrayOf(Text::class.java)) { _, method, _ -> error("unexpected Text.${method.name}") } as Text,
-    SkillLook(Icon(material, null), cooldownModel, unusableModel = unusableModel, activeModel = activeModel),
+    SkillLook(Icon(material, null), cooldownModel, unusableModel = unusableModel, activeModel = activeModel, unaffordableModel = unaffordableModel),
 )
 
 /** A Text that knows the style `skillLore` alone, gray and upright as Skills ships it, and renders it as a tag holding its text. */
