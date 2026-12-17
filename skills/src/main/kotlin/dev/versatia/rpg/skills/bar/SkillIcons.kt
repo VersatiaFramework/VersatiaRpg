@@ -24,8 +24,9 @@ import org.bukkit.plugin.Plugin
  * The icons of skills on the bar: an item of the skill's look, named and described by its plugin's messages, with the
  * lines listeners of [SkillIconShowEvent] add for its player and the name, the model and the tooltip style they set, and marked in its persistent data with the skill's id.
  * While the skill cools down the icon takes its cooldown look, and its count is the seconds left; a ready skill whose
- * player does not hold what it needs takes its unusable look, and one switched on takes its active look. An icon gives no
- * attributes.
+ * player does not hold what it needs takes its unusable look, and one switched on takes its active look. A skill that
+ * charges ([SkillAction.charge][dev.versatia.rpg.skills.SkillAction.charge]) shows its charge as the bar of a damaged
+ * tool under its cooldown look, and glints once full. An icon gives no attributes.
  */
 @LocalBean
 internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, private val text: Text) {
@@ -33,6 +34,7 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
     private val coolingKey = NamespacedKey(plugin, "cooling")
     private val unusableKey = NamespacedKey(plugin, "unusable")
     private val activeKey = NamespacedKey(plugin, "active")
+    private val chargeKey = NamespacedKey(plugin, "charge")
 
     /** The id of the skill [item] is the icon of, null for any other item. */
     fun skillOf(item: ItemStack?): String? =
@@ -43,9 +45,11 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         val look = skill.look
         val active = isActive(player, skill, left)
         val unusable = !active && isUnusable(player, skill, left)
+        val charge = chargeOf(player, skill, left)
+        val cooling = left != null || (charge != null && charge < CHARGE_STEPS)
         val shape = when {
-            left != null -> look.cooldownModel?.let { Icon(look.icon.material, it) } ?: settings.cooldownIcon
             active -> look.activeModel?.let { Icon(look.icon.material, it) } ?: look.icon
+            cooling -> look.cooldownModel?.let { Icon(look.icon.material, it) } ?: settings.cooldownIcon
             unusable -> Icon(look.icon.material, look.unusableModel)
             else -> look.icon
         }
@@ -53,7 +57,13 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
         // A stack of more than one item cannot be damaged
         if (item.hasData(DataComponentTypes.MAX_DAMAGE)) item.unsetData(DataComponentTypes.MAX_DAMAGE)
         if (item.hasData(DataComponentTypes.DAMAGE)) item.unsetData(DataComponentTypes.DAMAGE)
-        item.setData(DataComponentTypes.MAX_STACK_SIZE, MOST)
+        item.setData(DataComponentTypes.MAX_STACK_SIZE, if (charge == null) MOST else 1)
+        // A skill that charges shows it as the bar of a damaged tool, which only a stack of one item may have
+        if (charge != null && charge < CHARGE_STEPS) {
+            item.setData(DataComponentTypes.MAX_DAMAGE, CHARGE_STEPS)
+            item.setData(DataComponentTypes.DAMAGE, CHARGE_STEPS - charge)
+        }
+        if (charge == CHARGE_STEPS) item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)
         // A goat horn would name its instrument in the tooltip
         if (item.hasData(DataComponentTypes.INSTRUMENT)) item.unsetData(DataComponentTypes.INSTRUMENT)
         val shown = SkillIconShowEvent(player, skill.id, shape.model, skill.name()).also { it.callEvent() }
@@ -70,6 +80,7 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
             if (left != null) data.set(coolingKey, PersistentDataType.BOOLEAN, true)
             if (unusable) data.set(unusableKey, PersistentDataType.BOOLEAN, true)
             if (active) data.set(activeKey, PersistentDataType.BOOLEAN, true)
+            if (charge != null) data.set(chargeKey, PersistentDataType.INTEGER, charge)
         }
         item.amount = countOf(left)
         return item
@@ -79,7 +90,8 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
     fun update(player: Player, icon: ItemStack, skill: RegisteredSkill, left: Duration?): ItemStack? {
         val data = icon.persistentDataContainer
         val active = isActive(player, skill, left)
-        if (data.has(coolingKey) != (left != null) || data.has(activeKey) != active || data.has(unusableKey) != (!active && isUnusable(player, skill, left)))
+        if (data.has(coolingKey) != (left != null) || data.has(activeKey) != active || data.has(unusableKey) != (!active && isUnusable(player, skill, left)) ||
+            data.get(chargeKey, PersistentDataType.INTEGER) != chargeOf(player, skill, left))
             return icon(player, skill, left)
         val count = countOf(left)
         return if (icon.amount == count) null else icon.clone().also { it.amount = count }
@@ -91,6 +103,13 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
     /** Whether the icon of [skill] shows that [player] does not hold what it needs: only a ready skill with a look for it. */
     private fun isUnusable(player: Player, skill: RegisteredSkill, left: Duration?) =
         left == null && skill.look.unusableModel != null && !skill.action.equipped(player)
+
+    /**
+     * The charge of [skill] for [player] in steps of the bar under its icon, [CHARGE_STEPS] when full; null for a skill
+     * without a charge and while it cools down.
+     */
+    private fun chargeOf(player: Player, skill: RegisteredSkill, left: Duration?) =
+        if (left != null) null else skill.action.charge(player)?.let { (it.coerceIn(0.0, 1.0) * CHARGE_STEPS).toInt() }
 
     /** The count of an icon: the seconds its cooldown has left, at most [MOST]; 1 for a ready skill. */
     private fun countOf(left: Duration?) = left?.let { secondsOf(it).coerceAtMost(MOST.toLong()).toInt() } ?: 1
@@ -109,6 +128,9 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
     private companion object {
         /** The most items a stack holds, and so the most seconds an icon counts. */
         const val MOST = 99
+
+        /** How finely the bar under the icon of a charging skill shows its charge: the steps of a full charge. */
+        const val CHARGE_STEPS = 100
 
         /** A text to read a style's look from. */
         const val PROBE = "x"

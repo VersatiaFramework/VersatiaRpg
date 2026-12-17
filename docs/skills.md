@@ -91,6 +91,12 @@ A skill the player may not have at all for now, such as one of a shield they do 
 move up, the slots past the last skill stay as they are, and the skill cannot be used. That the player knows it,
 its place and its cooldown stay. The bar follows within a quarter of a second.
 
+A skill that charges as its player plays, by blocking blows or dealing them, instead of cooling down for a while,
+answers `charge(player)` from 0 to 1, `null` by default. Below 1 its icon shows `cooldown-model` (or `active-model`
+while it is on) with the bar of a damaged tool under it, filling with the charge in steps of 1%; full, the ready
+icon glints. Such an icon is a stack of one item. The icons follow it within a quarter of a second. It changes the look
+only: a listener of `SkillUseEvent` keeps the skill from being used before it is full and says why.
+
 ## API
 
 `Skills`, exposed to the plugins started after VersatiaRpg-Skills: `grant(player, id)` (the skill takes

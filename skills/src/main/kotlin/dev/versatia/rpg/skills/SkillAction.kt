@@ -42,6 +42,16 @@ interface SkillAction {
      * it, its place and its cooldown stay. Asked as [equipped] is, so it only reads.
      */
     fun available(player: Player) = true
+
+    /**
+     * How full the charge of the skill is for [player], from 0 to 1, for a skill that charges as its player plays (by
+     * blocking blows, say) instead of cooling down for a while; null, the default, for a skill without one. While the
+     * charge is below 1 the icon shows the skill's cooldown look, or its active look while it is switched on, with a bar
+     * under it that fills with the charge, the bar a damaged tool shows; a full charge shows the ready look, glinting.
+     * It changes the look only: keeping the skill from being used before it is full, with a reason the player reads,
+     * stays with a listener of `SkillUseEvent`. Asked as [equipped] is, so it only reads.
+     */
+    fun charge(player: Player): Double? = null
 }
 
 /** One use of a skill: [player] uses the skill [id] at [level], 1 unless a listener of `SkillUseEvent` set another. */
