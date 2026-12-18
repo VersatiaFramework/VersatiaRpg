@@ -6,7 +6,10 @@ import dev.versatia.messages.Messages
 import dev.versatia.rpg.characters.Characters
 import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.config.PointSettings
+import dev.versatia.task.PluginScope
 import dev.versatia.text.arg
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import io.papermc.paper.dialog.Dialog
 import io.papermc.paper.registry.data.dialog.ActionButton
 import io.papermc.paper.registry.data.dialog.DialogBase
@@ -21,14 +24,14 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickCallback
 import net.kyori.adventure.text.event.ClickEvent
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 
 /**
  * The window a click on the stats icon opens: the points of the five stats, each with a minus that takes a staged
- * point back and a plus that stages one, and a confirm button that saves the staged points for good. A click changes
- * the window only; the window then opens again with the new staged points. Registered only while
- * VersatiaRpg-Characters is on the server.
+ * point back and a plus that stages one, a confirm button that saves the staged points for good and a close button
+ * under it. A click changes the window only; the window then opens again with the new staged points, one tick later,
+ * because the client closes it while handling the click itself. With nothing left to give out the window is the saved
+ * points only, without buttons. Registered only while VersatiaRpg-Characters is on the server.
  */
 @ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
@@ -38,6 +41,7 @@ internal class PointsDialog(
     private val stats: Stats,
     private val settings: PointSettings,
     private val messages: Messages,
+    private val scope: PluginScope,
     private val logger: Logger,
 ) {
     fun open(player: Player) {
@@ -58,30 +62,58 @@ internal class PointsDialog(
             add(Component.newline())
             addAll(statLines(player, characterId, base, staged, level))
         }
-        val text = Component.join(JoinConfiguration.separator(Component.newline()), lines)
-        val width = (lines.maxOf { PLAIN.serialize(it).length } * CHAR_WIDTH).coerceIn(WIDTH, MAX_WIDTH)
-        val confirm = ActionButton.builder(messages["points.confirm"].get())
-            .width(BUTTON_WIDTH)
-            .action(
-                DialogAction.customClick(
-                    { _, audience ->
-                        val clicker = audience as? Player ?: return@customClick
-                        if (clicker.uniqueId != player.uniqueId) return@customClick
-                        safely(clicker) { confirm(clicker, characterId, base, staged) }
-                    },
-                    ClickCallback.Options.builder().uses(1).build(),
-                ),
-            )
-            .build()
+        // Every line padded to one pixel width: the client centres each line, so equal widths align them all left.
+        val (padded, textWidth) = DialogTextAlignment.pad(lines, DialogTextAlignment.innerWidth(WIDTH))
+        val text = Component.join(JoinConfiguration.separator(Component.newline()), padded)
+        val bodyWidth = textWidth + 2 * DialogTextAlignment.TEXT_INSET
+        // Nothing left to give out and nothing staged: the saved points only, no button left to press.
+        val type = if (pool == 0 && staged == base) {
+            DialogType.notice()
+        } else {
+            val confirm = ActionButton.builder(messages["points.confirm"].get())
+                .width(BUTTON_WIDTH)
+                .action(
+                    DialogAction.customClick(
+                        { _, audience ->
+                            val clicker = audience as? Player ?: return@customClick
+                            if (clicker.uniqueId != player.uniqueId) return@customClick
+                            safely(clicker) { confirm(clicker, characterId, base, staged) }
+                        },
+                        ClickCallback.Options.builder().uses(1).build(),
+                    ),
+                )
+                .build()
+            // Closing needs nothing of the server: the staged points live only in this window, and the client
+            // closes the dialog on the click itself.
+            val close = ActionButton.builder(messages["points.close"].get())
+                .width(BUTTON_WIDTH)
+                .action(DialogAction.customClick({ _, _ -> }, ClickCallback.Options.builder().uses(1).build()))
+                .build()
+            DialogType.multiAction(listOf(confirm), close, 1)
+        }
         val dialog = Dialog.create { builder ->
             builder.empty()
-                .base(DialogBase.builder(messages["points.title"].get()).body(listOf(DialogBody.plainMessage(text, width))).build())
-                .type(DialogType.multiAction(listOf(confirm)).build())
+                .base(DialogBase.builder(messages["points.title"].get()).body(listOf(DialogBody.plainMessage(text, bodyWidth))).build())
+                .type(type)
         }
         player.showDialog(dialog)
     }
 
-    /** The five stats as one list whose names all start at the same x, each changeable by its minus and plus. */
+    /**
+     * Redraws the window after a click, one tick later: the client closes the dialog while handling the click, and a
+     * window opened in the same moment is closed with it.
+     */
+    private fun showSoon(player: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints, saved: Boolean) {
+        scope.launch {
+            yield()
+            safely(player) { show(player, characterId, base, staged, saved) }
+        }
+    }
+
+    /**
+     * The five stats: names from the left edge, then the minus, the number right-aligned in its three-digit slot and
+     * the plus, every column at the same pixel x in every row.
+     */
     private fun statLines(
         player: Player,
         characterId: UUID,
@@ -93,18 +125,20 @@ internal class PointsDialog(
             val key = settings.statOf(stat)
             if (key in stats) stats.nameOf(key) else Component.text(stat.id)
         }
-        val nameWidth = names.values.maxOf { PLAIN.serialize(it).length }
+        val nameColumn = names.values.maxOf(DialogTextAlignment::width) + COLUMN_BUFFER
+        val slotColumn = DialogTextAlignment.width(Component.text("999")) + COLUMN_BUFFER
         return PointStat.entries.map { stat ->
             val name = names.getValue(stat)
-            val padding = " ".repeat(nameWidth - PLAIN.serialize(name).length)
+            val number = Component.text(staged[stat].toString())
             Component.empty()
-                .append(minus(player, characterId, base, staged, stat, level))
-                .append(Component.text(" "))
                 .append(name)
-                .append(Component.text(padding))
+                .append(DialogTextAlignment.padding(nameColumn - DialogTextAlignment.width(name)))
                 .append(Component.text(": "))
-                .append(Component.text(staged[stat]))
-                .append(Component.text(" "))
+                .append(minus(player, characterId, base, staged, stat, level))
+                .append(DialogTextAlignment.padding(GAP))
+                .append(DialogTextAlignment.padding((slotColumn - DialogTextAlignment.width(number)).coerceAtLeast(0)))
+                .append(number)
+                .append(DialogTextAlignment.padding(GAP))
                 .append(plus(player, characterId, base, staged, stat, level))
         }
     }
@@ -151,16 +185,16 @@ internal class PointsDialog(
         }
         // Changed elsewhere since drawn: restart from the saved points instead of overwriting them.
         if (fresh != base) {
-            show(clicker, characterId, fresh, fresh, saved = false)
+            showSoon(clicker, characterId, fresh, fresh, saved = false)
             return
         }
         if (points.save(clicker, staged)) {
-            show(clicker, characterId, staged, staged, saved = true)
+            showSoon(clicker, characterId, staged, staged, saved = true)
         } else if (Allocation.canConfirm(clicker.level, staged.clamped(), settings.starting, settings.perLevel)) {
             messages["points.not-loaded"].send(clicker)
         } else {
             // Below what the level earned: reopen with the deficit spelled out, nothing saved.
-            show(clicker, characterId, base, staged, saved = false)
+            showSoon(clicker, characterId, base, staged, saved = false)
         }
     }
 
@@ -193,7 +227,7 @@ internal class PointsDialog(
                     }
                     // Changed elsewhere since drawn: restart staging from the saved points, drop the click.
                     if (fresh != base) {
-                        show(player, characterId, fresh, fresh, saved = false)
+                        showSoon(player, characterId, fresh, fresh, saved = false)
                         return@safely
                     }
                     val level = clicker.level
@@ -203,10 +237,10 @@ internal class PointsDialog(
                         Allocation.canMinus(base, staged, stat, level, settings.starting, settings.perLevel)
                     }
                     if (!allowed) {
-                        show(player, characterId, base, staged, saved = false)
+                        showSoon(player, characterId, base, staged, saved = false)
                         return@safely
                     }
-                    show(player, characterId, base, staged.with(stat, staged[stat] + delta), saved = false)
+                    showSoon(player, characterId, base, staged.with(stat, staged[stat] + delta), saved = false)
                 }
             },
             ClickCallback.Options.builder().uses(1).build(),
@@ -221,12 +255,14 @@ internal class PointsDialog(
     }
 
     private companion object {
-        val PLAIN = PlainTextComponentSerializer.plainText()
-
-        /** Same width as a dialogue choice; stat lines widen the window only as far as their longest line needs. */
+        /** The width the window is drawn at least at; a longer line (a deficit spelled out) widens it. */
         const val WIDTH = 250
-        const val MAX_WIDTH = 1024
-        const val CHAR_WIDTH = 7
         const val BUTTON_WIDTH = 200
+
+        /** Room past the widest name or number so its padding can be made exactly (see DialogTextAlignment.padding). */
+        const val COLUMN_BUFFER = 12
+
+        /** The space between a sign and the number it changes, in GUI pixels: two plain spaces, made exactly. */
+        const val GAP = 8
     }
 }
