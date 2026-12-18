@@ -61,6 +61,9 @@ internal class CombatSettings {
     @Value("indicators.enabled")
     var indicators = true
 
+    @Value("indicators.scale", mapper = PositiveDouble::class)
+    var indicatorScale = 1.0
+
     @Value("indicators.decimals", mapper = DecimalPlaces::class)
     var indicatorDecimals = 0
 
@@ -89,6 +92,13 @@ internal object Pace : ValueMapper<Double> {
 internal object NonNegative : ValueMapper<Double> {
     override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
         if (it < 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be at least 0, got $it")
+    }
+}
+
+/** A number above zero, such as the factor an indicator multiplies the damage by. */
+internal object PositiveDouble : ValueMapper<Double> {
+    override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
+        if (it <= 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be above 0, got $it; 1.0 shows the damage as it is")
     }
 }
 

@@ -31,7 +31,7 @@ import org.joml.Vector3f
 
 /**
  * The text that floats up from the centre of a creature's hitbox and fades: the whole damage of a blow a player dealt it, a creature
- * or another player, whatever it had left, `indicator.damage`, in another colour for a critical blow (`indicator.critical`), one that ignores
+ * or another player, whatever it had left, times `indicators.scale`, `indicator.damage`, in another colour for a critical blow (`indicator.critical`), one that ignores
  * armour (`indicator.piercing`) and one that is both (`indicator.critical-piercing`). An indicator is a text display
  * that lives `indicators.lifetime-ticks` and is never saved with the world. Health regained shows nothing.
  */
@@ -65,7 +65,7 @@ internal class Indicators(
             else -> null
         } ?: return
         if (!attacker.isValid) return
-        val dealt = event.finalDamage
+        val dealt = event.finalDamage * settings.indicatorScale
         if (dealt < minShown()) return
         val critical = event.isCritical || flag?.critical == true
         val piercing = DamageTypeTags.BYPASSES_ARMOR.isTagged(event.damageSource.damageType) || flag?.piercing == true
@@ -117,7 +117,7 @@ internal class Indicators(
 
     private fun amount(value: Double) = String.format(Locale.ROOT, "%.${settings.indicatorDecimals}f", value)
 
-    /** The least amount, in health, that reads as more than zero with the places shown. */
+    /** The least amount, as shown (scale applied), that reads as more than zero with the places shown. */
     private fun minShown() = 0.5 / 10.0.pow(settings.indicatorDecimals)
 
     private companion object {

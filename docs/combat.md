@@ -29,6 +29,7 @@ dodge:
   cooldown: 1s
 indicators:
   enabled: true
+  scale: 1.0
   decimals: 0
   lifetime-ticks: 30
   rise: 1.0
@@ -48,6 +49,7 @@ indicators:
 | `dodge.lift` | how high the leap carries, as an upward speed in blocks per tick |
 | `dodge.cooldown` | the time before the same player dodges again; `0s` for none |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |
+| `indicators.scale` | what the damage is multiplied by before it shows, above 0: with 10, a blow of 4.6 reads `46` (bigger numbers, and finer ones without decimals); 1.0 shows it as it is |
 | `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `5` |
 | `indicators.lifetime-ticks` | how long an indicator floats |
 | `indicators.rise` | how far, in blocks, it climbs |
@@ -87,5 +89,5 @@ neither: `isCritical` is vanilla's alone). Events: [events.md](events.md#versati
 - **A denied dodge** starts no cooldown; the player still sneaks, as the client lets them.
 - **A blow flagged** with `flagBlow` counts for its event alone, and is critical or piercing when the flag or the event
   says so.
-- **A blow that deals less** than half of the last place shown (under 0.5 with `decimals: 0`) shows no indicator.
+- **A blow that deals less** than half of the last place shown, `scale` applied (under 0.5 with `decimals: 0` and `scale: 1.0`), shows no indicator.
 - **A reload** keeps the time of players in combat mode; the new `duration` applies from their next hit.
