@@ -31,9 +31,10 @@ internal object DialogTextAlignment {
 
     /**
      * Spaces of [pixels]: a space is 4 px, a bold one 5 px, and any sum from 12 px up is made of them exactly; below
-     * that, the nearest smaller sum. The zero-width non-joiner keeps them from being trailing spaces a line could lose.
+     * that, the nearest smaller sum. The zero-width non-joiner keeps them from being trailing spaces (after a line)
+     * or leading spaces (before it, with [leading]) that a line could lose.
      */
-    fun padding(pixels: Int): Component {
+    fun padding(pixels: Int, leading: Boolean = false): Component {
         var boldCount = pixels % 4
         while (boldCount > 0 && 5 * boldCount > pixels) boldCount--
         val plainCount = ((pixels - 5 * boldCount) / 4).coerceAtLeast(0)
@@ -42,7 +43,7 @@ internal object DialogTextAlignment {
             Component.text(" ".repeat(plainCount)).decoration(TextDecoration.BOLD, false),
             Component.text(" ".repeat(boldCount)).decoration(TextDecoration.BOLD, true),
         )
-        return Component.text().append(spaces + guard).build()
+        return Component.text().append(if (leading) listOf(guard) + spaces else spaces + guard).build()
     }
 
     /** How many GUI pixels [component] takes in the default font, the way the client adds up glyph advances. */

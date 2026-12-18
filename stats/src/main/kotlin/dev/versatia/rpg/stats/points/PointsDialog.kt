@@ -111,8 +111,8 @@ internal class PointsDialog(
     }
 
     /**
-     * The five stats: names from the left edge, then the minus, the number right-aligned in its three-digit slot and
-     * the plus, every column at the same pixel x in every row.
+     * The five stats: every name ends at the same pixel x, then the minus close by, the number right-aligned in its
+     * three-digit slot right after it and the plus after the number.
      */
     private fun statLines(
         player: Player,
@@ -125,17 +125,16 @@ internal class PointsDialog(
             val key = settings.statOf(stat)
             if (key in stats) stats.nameOf(key) else Component.text(stat.id)
         }
-        val nameColumn = names.values.maxOf(DialogTextAlignment::width) + COLUMN_BUFFER
-        val slotColumn = DialogTextAlignment.width(Component.text("999")) + COLUMN_BUFFER
+        val nameColumn = names.values.maxOf(DialogTextAlignment::width)
+        val slotColumn = DialogTextAlignment.width(Component.text("999")) + SLOT_BUFFER
         return PointStat.entries.map { stat ->
             val name = names.getValue(stat)
             val number = Component.text(staged[stat].toString())
             Component.empty()
+                .append(DialogTextAlignment.padding((nameColumn - DialogTextAlignment.width(name)).coerceAtLeast(0), leading = true))
                 .append(name)
-                .append(DialogTextAlignment.padding(nameColumn - DialogTextAlignment.width(name)))
-                .append(Component.text(": "))
+                .append(DialogTextAlignment.padding(NAME_GAP))
                 .append(minus(player, characterId, base, staged, stat, level))
-                .append(DialogTextAlignment.padding(GAP))
                 .append(DialogTextAlignment.padding((slotColumn - DialogTextAlignment.width(number)).coerceAtLeast(0)))
                 .append(number)
                 .append(DialogTextAlignment.padding(GAP))
@@ -259,10 +258,13 @@ internal class PointsDialog(
         const val WIDTH = 250
         const val BUTTON_WIDTH = 200
 
-        /** Room past the widest name or number so its padding can be made exactly (see DialogTextAlignment.padding). */
-        const val COLUMN_BUFFER = 12
+        /** The space between a name and its minus, in GUI pixels: three plain spaces, made exactly. */
+        const val NAME_GAP = 12
 
-        /** The space between a sign and the number it changes, in GUI pixels: two plain spaces, made exactly. */
-        const val GAP = 8
+        /** Room past the three-digit slot so its padding can be made exactly (see DialogTextAlignment.padding). */
+        const val SLOT_BUFFER = 4
+
+        /** The space between a number and its plus, in GUI pixels: one plain space, made exactly. */
+        const val GAP = 4
     }
 }
