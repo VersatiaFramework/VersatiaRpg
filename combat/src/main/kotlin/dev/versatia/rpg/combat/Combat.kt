@@ -43,7 +43,8 @@ interface Combat {
      * Tells the damage indicator that [event], a blow a plugin that works out its own critical and piercing blows is
      * dealing, is [critical] and [piercing], so that it shows in the colour of such a blow; the event itself carries
      * neither (`isCritical` is vanilla's alone, and a blow that ignores armour is a damage type). Call it while the
-     * event is handled, any priority before MONITOR; it counts for that event only.
+     * event is handled, any priority before MONITOR; it counts for that event only. Flag every blow such a plugin deals:
+     * a flagged blow shows as critical by [critical] alone, never by vanilla's (an arrow of a full draw is one).
      */
     fun flagBlow(event: EntityDamageByEntityEvent, critical: Boolean, piercing: Boolean)
 }

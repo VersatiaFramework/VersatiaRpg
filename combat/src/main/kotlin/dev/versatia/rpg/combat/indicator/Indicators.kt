@@ -67,7 +67,8 @@ internal class Indicators(
         if (!attacker.isValid) return
         val dealt = event.finalDamage * settings.indicatorScale
         if (dealt < minShown()) return
-        val critical = event.isCritical || flag?.critical == true
+        // A plugin that flags its blows works out its own critical ones: vanilla's (an arrow of a full draw) counts for no flagged blow
+        val critical = flag?.critical ?: event.isCritical
         val piercing = DamageTypeTags.BYPASSES_ARMOR.isTagged(event.damageSource.damageType) || flag?.piercing == true
         val key = when {
             critical && piercing -> "indicator.critical-piercing"
