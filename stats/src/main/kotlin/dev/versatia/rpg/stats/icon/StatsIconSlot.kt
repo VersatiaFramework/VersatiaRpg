@@ -57,8 +57,11 @@ internal class StatsIconSlot(
         crafting.result = null
     }
 
-    /** Refreshes the icon's pool number in an open crafting view, such as after a level change. */
-    fun refresh(player: Player) = ensure(player.openInventory, player)
+    /** Refreshes the icon's pool number in an open crafting view, such as after a level change; a player without a character gets no icon. */
+    fun refresh(player: Player) {
+        if (characters[player] == null) return
+        ensure(player.openInventory, player)
+    }
 
     fun isIcon(item: ItemStack?): Boolean {
         val meta = item?.itemMeta ?: return false

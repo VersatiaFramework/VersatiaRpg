@@ -140,7 +140,10 @@ internal class PointsDialog(
     }
 
     private fun confirm(clicker: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints) {
-        if (characters[clicker]?.id != characterId) return
+        if (characters[clicker]?.id != characterId) {
+            messages["points.no-character"].send(clicker)
+            return
+        }
         val fresh = points[clicker]
         if (fresh == null) {
             messages["points.not-loaded"].send(clicker)
@@ -179,8 +182,15 @@ internal class PointsDialog(
                 val clicker = audience as? Player ?: return@ClickCallback
                 if (clicker.uniqueId != player.uniqueId) return@ClickCallback
                 safely(clicker) {
-                    if (characters[clicker]?.id != characterId) return@safely
-                    val fresh = points[clicker] ?: return@safely
+                    if (characters[clicker]?.id != characterId) {
+                        messages["points.no-character"].send(clicker)
+                        return@safely
+                    }
+                    val fresh = points[clicker]
+                    if (fresh == null) {
+                        messages["points.not-loaded"].send(clicker)
+                        return@safely
+                    }
                     // Changed elsewhere since drawn: restart staging from the saved points, drop the click.
                     if (fresh != base) {
                         show(player, characterId, fresh, fresh, saved = false)

@@ -51,8 +51,9 @@ internal class StatPointsImpl(
     override fun save(player: Player, value: CharacterPoints): Boolean {
         val character = characters[player] ?: return false
         if (character.id !in points) return false
-        if (!Allocation.canConfirm(player.level, value, settings.starting, settings.perLevel)) return false
-        points.update(character.id) { value.copy(id = character.id).clamped() }
+        val cleaned = value.copy(id = character.id).clamped()
+        if (!Allocation.canConfirm(player.level, cleaned, settings.starting, settings.perLevel)) return false
+        points.update(character.id) { cleaned }
         points.save(character.id)
         apply(player)
         return true
@@ -86,7 +87,12 @@ internal class StatPointsImpl(
     }
 
     private fun apply(player: Player) {
-        val own = get(player) ?: return stats.remove(player, SOURCE)
+        val own = get(player)
+        if (own == null) {
+            stats.remove(player, SOURCE)
+            icon.refresh(player)
+            return
+        }
         stats.contribute(player, SOURCE) {
             PointStat.entries.forEach { stat ->
                 val amount = own[stat]
