@@ -22,7 +22,7 @@ sheet:
   offline: "<negative>{name} is not online."
 
 # The distribution window and the stats icon in the crafting grid: {points} is the pool left to give out (negative
-# while a character holds more than its level earned), {stat} a stat's name, {value} its staged points
+# while a character holds more than its level earned)
 points:
   title: "<heading>Statystyki</heading>"
   pool: "<label>Punkty do rozdania:</label> {points}"

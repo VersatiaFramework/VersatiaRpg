@@ -3,8 +3,11 @@ package dev.versatia.rpg.stats.icon
 import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
 import dev.versatia.messages.Messages
+import dev.versatia.rpg.characters.Characters
 import dev.versatia.rpg.stats.StatsPlugin
-import dev.versatia.rpg.stats.points.StatPoints
+import dev.versatia.rpg.stats.config.PointSettings
+import dev.versatia.rpg.stats.points.CharacterPointStore
+import dev.versatia.rpg.stats.points.PointPool
 import dev.versatia.text.arg
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -25,7 +28,9 @@ import org.bukkit.persistence.PersistentDataType
 internal class StatsIconSlot(
     plugin: StatsPlugin,
     private val messages: Messages,
-    private val points: StatPoints,
+    private val characters: Characters,
+    private val store: CharacterPointStore,
+    private val settings: PointSettings,
 ) {
     private val marker = NamespacedKey(plugin, "stats-icon")
 
@@ -88,8 +93,15 @@ internal class StatsIconSlot(
         }
     }
 
+    /** The pool left for the character [player] plays; 0 while they play none or their points are not loaded. */
+    private fun poolOf(player: Player): Int {
+        val character = characters[player] ?: return 0
+        val own = store[character.id] ?: return 0
+        return PointPool.available(player.level, own.total, settings.starting, settings.perLevel)
+    }
+
     private fun createIcon(player: Player): ItemStack {
-        val pool = points.available(player)
+        val pool = poolOf(player)
         val item = ItemStack(Material.ENCHANTED_BOOK)
         val meta = item.itemMeta
         meta.displayName(messages["points.icon-title"].get())

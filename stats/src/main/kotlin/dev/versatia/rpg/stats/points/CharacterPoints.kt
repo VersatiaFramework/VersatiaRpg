@@ -46,6 +46,15 @@ data class CharacterPoints(
         PointStat.INTELLIGENCE -> copy(intelligence = points)
     }
 
+    /** These points with every stat at least 0. */
+    fun clamped() = copy(
+        dexterity = dexterity.coerceAtLeast(0),
+        agility = agility.coerceAtLeast(0),
+        constitution = constitution.coerceAtLeast(0),
+        strength = strength.coerceAtLeast(0),
+        intelligence = intelligence.coerceAtLeast(0),
+    )
+
     /** All the points, whatever the stat. */
     val total get() = PointStat.entries.sumOf { this[it] }
 }
