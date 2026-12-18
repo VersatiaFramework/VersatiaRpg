@@ -54,14 +54,22 @@ internal class PointsDialog(
         if (!player.isOnline || characters[player]?.id != characterId) return
         val level = player.level
         val pool = Allocation.available(level, staged, settings.starting, settings.perLevel)
-        val lines = buildList {
+        val head = buildList {
             add(messages["points.pool"].get(arg("points", pool)))
             if (pool < 0) add(messages["points.deficit"].get(arg("points", -pool)))
             if (saved) add(messages["points.saved"].get())
             add(messages["points.hint"].get())
             add(Component.newline())
-            addAll(statLines(player, characterId, base, staged, level))
         }
+        // The stat rows form one block in fixed columns; it is centred in the text width the window ends up with,
+        // which the widest line (often the hint, or the deficit spelled out) decides.
+        val (statsAtEdge, blockWidth) = statLines(player, characterId, base, staged, level, centerPad = 0)
+        val textTarget = maxOf(
+            DialogTextAlignment.innerWidth(WIDTH),
+            (head + statsAtEdge).maxOf(DialogTextAlignment::width) + DialogTextAlignment.MIN_PADDING,
+        )
+        val centerPad = ((textTarget - blockWidth) / 2).coerceAtLeast(0)
+        val lines = head + if (centerPad > 0) statLines(player, characterId, base, staged, level, centerPad).first else statsAtEdge
         // Every line padded to one pixel width: the client centres each line, so equal widths align them all left.
         val (padded, textWidth) = DialogTextAlignment.pad(lines, DialogTextAlignment.innerWidth(WIDTH))
         val text = Component.join(JoinConfiguration.separator(Component.newline()), padded)
@@ -111,8 +119,9 @@ internal class PointsDialog(
     }
 
     /**
-     * The five stats: every name ends at the same pixel x, then the minus close by, the number right-aligned in its
-     * three-digit slot right after it and the plus after the number.
+     * The five stats and the pixel width of the block they form: every name ends at the same x, then the minus close
+     * by, the number right-aligned in its three-digit slot right after it and the plus after the number. [centerPad]
+     * is the leading room that centres the whole block in the window's text width.
      */
     private fun statLines(
         player: Player,
@@ -120,18 +129,25 @@ internal class PointsDialog(
         base: CharacterPoints,
         staged: CharacterPoints,
         level: Int,
-    ): List<Component> {
+        centerPad: Int,
+    ): Pair<List<Component>, Int> {
         val names = PointStat.entries.associateWith { stat ->
             val key = settings.statOf(stat)
             if (key in stats) stats.nameOf(key) else Component.text(stat.id)
         }
-        val nameColumn = names.values.maxOf(DialogTextAlignment::width)
+        val nameColumn = names.values.maxOf(DialogTextAlignment::width) + COLUMN_BUFFER
         val slotColumn = DialogTextAlignment.width(Component.text("999")) + SLOT_BUFFER
-        return PointStat.entries.map { stat ->
+        val signWidth = { on: String, off: String ->
+            maxOf(DialogTextAlignment.width(messages[on].get()), DialogTextAlignment.width(messages[off].get()))
+        }
+        val blockWidth = nameColumn + NAME_GAP + signWidth("points.minus", "points.minus-off") +
+            slotColumn + GAP + signWidth("points.plus", "points.plus-off")
+        val lines = PointStat.entries.map { stat ->
             val name = names.getValue(stat)
             val number = Component.text(staged[stat].toString())
             Component.empty()
-                .append(DialogTextAlignment.padding((nameColumn - DialogTextAlignment.width(name)).coerceAtLeast(0), leading = true))
+                .append(DialogTextAlignment.padding(centerPad, leading = true))
+                .append(DialogTextAlignment.padding(nameColumn - DialogTextAlignment.width(name)))
                 .append(name)
                 .append(DialogTextAlignment.padding(NAME_GAP))
                 .append(minus(player, characterId, base, staged, stat, level))
@@ -140,6 +156,7 @@ internal class PointsDialog(
                 .append(DialogTextAlignment.padding(GAP))
                 .append(plus(player, characterId, base, staged, stat, level))
         }
+        return lines to blockWidth
     }
 
     private fun minus(
@@ -257,6 +274,9 @@ internal class PointsDialog(
         /** The width the window is drawn at least at; a longer line (a deficit spelled out) widens it. */
         const val WIDTH = 250
         const val BUTTON_WIDTH = 200
+
+        /** Room past the widest name so its leading padding can be made exactly (see DialogTextAlignment.padding). */
+        const val COLUMN_BUFFER = 12
 
         /** The space between a name and its minus, in GUI pixels: three plain spaces, made exactly. */
         const val NAME_GAP = 12

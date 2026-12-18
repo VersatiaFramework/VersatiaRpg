@@ -12,7 +12,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
  */
 internal object DialogTextAlignment {
     /** Room added to the widest line, so every line's padding is at least [MIN_PADDING] and can be made exactly. */
-    private const val MIN_PADDING = 12
+    const val MIN_PADDING = 12
 
     /** The client's margin on each side of a dialog text: text wraps at the body's width minus twice this. */
     const val TEXT_INSET = 4
