@@ -1,5 +1,6 @@
 package dev.versatia.rpg.stats.points
 
+import dev.versatia.ConditionalOnPlugin
 import dev.versatia.database.Database
 import dev.versatia.database.store
 import dev.versatia.database.store.KeyedStore
@@ -55,11 +56,14 @@ data class CharacterPoints(
         intelligence = intelligence.coerceAtLeast(0),
     )
 
-    /** All the points, whatever the stat. */
-    val total get() = PointStat.entries.sumOf { this[it] }
+    /** All the points, whatever the stat, clamped to Int range when the fields themselves overflow it. */
+    val total: Int
+        get() = PointStat.entries.sumOf { this[it].toLong() }
+            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
 }
 
 /** The points of the characters, in the database by the character's id, loaded while its player plays it ([StatPointsImpl]). */
+@ConditionalOnPlugin("VersatiaModule-Database")
 @LocalBean
 internal class CharacterPointStore(database: Database) :
     KeyedStore<UUID, CharacterPoints> by database.store("character_stats", CharacterPoints::id, { CharacterPoints(it) })

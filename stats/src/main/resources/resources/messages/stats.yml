@@ -35,6 +35,7 @@ points:
   plus: "<positive>+</positive>"
   plus-off: "<hint>+</hint>"
   no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
+  stale: "<negative>Okno nieaktualne — otwórz statystyki ponownie.</negative>"
   not-loaded: "<negative>Punkty postaci jeszcze się ładują — spróbuj za chwilę.</negative>"
   icon-title: "<label>Statystyki</label>"
   icon-pool: "<label>Punkty do rozdania:</label> {points}"

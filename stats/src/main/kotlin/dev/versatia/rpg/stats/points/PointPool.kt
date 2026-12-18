@@ -2,11 +2,17 @@ package dev.versatia.rpg.stats.points
 
 /** The pool of points a character has left to give out, derived from its experience level; stored nowhere. */
 internal object PointPool {
-    /** What a character of [level] was ever given to give out: [starting] points, plus [perLevel] for every level beyond the first. */
-    fun earned(level: Int, starting: Int, perLevel: Int) = starting + (level - 1).coerceAtLeast(0) * perLevel
+    /** What a character of [level] was ever given to give out: [starting] points, plus [perLevel] for every level beyond the first (level 0 is one below [starting]), clamped inside Int range. */
+    fun earned(level: Int, starting: Int, perLevel: Int): Int {
+        val value = starting.toLong() + (level - 1).toLong() * perLevel.toLong()
+        return value.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+    }
 
     /** [earned] minus [spentTotal]; negative when more was given out than earned, such as after a lost level. */
-    fun available(level: Int, spentTotal: Int, starting: Int, perLevel: Int) = earned(level, starting, perLevel) - spentTotal
+    fun available(level: Int, spentTotal: Int, starting: Int, perLevel: Int): Int {
+        val value = earned(level, starting, perLevel).toLong() - spentTotal.toLong()
+        return value.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+    }
 }
 
 /** The rules of the distribution window: [staged] changes nothing until confirmed, and never below [base] but to even out a deficit. */

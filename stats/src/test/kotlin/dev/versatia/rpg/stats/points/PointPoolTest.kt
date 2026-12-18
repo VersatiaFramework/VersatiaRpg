@@ -57,6 +57,19 @@ class PointPoolTest {
     }
 
     @Test
+    fun `level zero earns one less than the starting pool`() {
+        assertEquals(29, PointPool.earned(0, 30, 1))
+        assertEquals(29, PointPool.available(0, 0, 30, 1))
+    }
+
+    @Test
+    fun `huge figures clamp instead of wrapping`() {
+        assertEquals(Int.MAX_VALUE, PointPool.earned(2, Int.MAX_VALUE, 1))
+        assertEquals(Int.MAX_VALUE, zero.copy(dexterity = Int.MAX_VALUE, agility = Int.MAX_VALUE).total)
+        assertEquals(30 - Int.MAX_VALUE, PointPool.available(1, Int.MAX_VALUE, 30, 1))
+    }
+
+    @Test
     fun `clamped points keep every stat at least zero`() {
         val points = zero.copy(dexterity = -3, strength = 5)
         assertEquals(zero.copy(strength = 5), points.clamped())

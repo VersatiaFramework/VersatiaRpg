@@ -23,7 +23,7 @@ import org.bukkit.persistence.PersistentDataType
  * where a journal may sit: its stack size is the pool of points left to give out (the exact pool is in its lore).
  * It is not a real item: copies anywhere else are taken away, and it follows the player only while they play a character.
  */
-@ConditionalOnPlugin("VersatiaRpg-Characters")
+@ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
 internal class StatsIconSlot(
     plugin: StatsPlugin,
@@ -123,6 +123,11 @@ internal class StatsIconSlot(
     private fun removeLooseCopies(player: Player) {
         val inventory = player.inventory
         clearSlots(inventory.storageContents) { inventory.storageContents = it }
+        clearSlots(inventory.armorContents) { inventory.armorContents = it }
+        clearSlots(inventory.extraContents) { inventory.extraContents = it }
+        if (isIcon(player.itemOnCursor)) {
+            player.setItemOnCursor(null)
+        }
     }
 
     /** Nulls out icon slots and writes the array back through [write] only when something was removed. */

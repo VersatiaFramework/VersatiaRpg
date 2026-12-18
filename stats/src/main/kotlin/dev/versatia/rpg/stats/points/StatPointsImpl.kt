@@ -6,6 +6,7 @@ import dev.versatia.VersatiaEngine
 import dev.versatia.di.ExposeSingleton
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
+import dev.versatia.playerOrNull
 import dev.versatia.rpg.characters.Characters
 import dev.versatia.rpg.characters.event.CharacterDeletedEvent
 import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
@@ -13,6 +14,7 @@ import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.config.PointSettings
 import dev.versatia.rpg.stats.icon.StatsIconSlot
+import java.util.logging.Logger
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -21,16 +23,18 @@ import org.bukkit.event.player.PlayerQuitEvent
 /**
  * The [StatPoints] of the server: a character's points are loaded from the database when it is selected, dropped and
  * saved when it is left or its player leaves, and given to the player as the part [SOURCE] of [Stats]. A stat the
- * server's stats.yml lacks gets nothing. Registered only while VersatiaRpg-Characters is on the server.
+ * server's stats.yml lacks gets nothing. Registered only while VersatiaRpg-Characters and VersatiaModule-Database
+ * are on the server.
  */
 @ExposeSingleton
-@ConditionalOnPlugin("VersatiaRpg-Characters")
+@ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 internal class StatPointsImpl(
     private val points: CharacterPointStore,
     private val characters: Characters,
     private val stats: Stats,
     private val settings: PointSettings,
     private val icon: StatsIconSlot,
+    private val logger: Logger,
 ) : StatPoints, Listener {
     override fun get(player: Player) = characters[player]?.let { points[it.id] }
 
@@ -79,11 +83,20 @@ internal class StatPointsImpl(
     @EventHandler
     fun onDeleted(event: CharacterDeletedEvent) {
         points.delete(event.character.id)
+        // Deleting the played character fires no deselect: its part and icon must go here, unless another character is played already.
+        VersatiaEngine.playerOrNull(event.character.account)?.let { player ->
+            val current = characters[player]
+            if (current == null || current.id == event.character.id) stats.remove(player, SOURCE)
+        }
     }
 
     private fun select(player: Player) {
         val character = characters[player] ?: return
-        points.load(character.id).thenSync { if (player.isOnline && characters[player]?.id == character.id) apply(player) }
+        points.load(character.id)
+            .thenSync { if (player.isOnline && characters[player]?.id == character.id) apply(player) }
+            .onFailureSync { error ->
+                logger.warning("The points of character ${character.id} could not be loaded: ${error.message}")
+            }
     }
 
     private fun apply(player: Player) {
