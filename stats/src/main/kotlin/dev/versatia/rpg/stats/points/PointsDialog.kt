@@ -30,7 +30,7 @@ import org.bukkit.entity.Player
  * the window only; the window then opens again with the new staged points. Registered only while
  * VersatiaRpg-Characters is on the server.
  */
-@ConditionalOnPlugin("VersatiaRpg-Characters")
+@ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
 internal class PointsDialog(
     private val points: StatPoints,
@@ -141,7 +141,7 @@ internal class PointsDialog(
 
     private fun confirm(clicker: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints) {
         if (characters[clicker]?.id != characterId) {
-            messages["points.no-character"].send(clicker)
+            messages[if (characters[clicker] == null) "points.no-character" else "points.stale"].send(clicker)
             return
         }
         val fresh = points[clicker]
@@ -156,7 +156,7 @@ internal class PointsDialog(
         }
         if (points.save(clicker, staged)) {
             show(clicker, characterId, staged, staged, saved = true)
-        } else if (Allocation.canConfirm(clicker.level, staged, settings.starting, settings.perLevel)) {
+        } else if (Allocation.canConfirm(clicker.level, staged.clamped(), settings.starting, settings.perLevel)) {
             messages["points.not-loaded"].send(clicker)
         } else {
             // Below what the level earned: reopen with the deficit spelled out, nothing saved.
@@ -183,7 +183,7 @@ internal class PointsDialog(
                 if (clicker.uniqueId != player.uniqueId) return@ClickCallback
                 safely(clicker) {
                     if (characters[clicker]?.id != characterId) {
-                        messages["points.no-character"].send(clicker)
+                        messages[if (characters[clicker] == null) "points.no-character" else "points.stale"].send(clicker)
                         return@safely
                     }
                     val fresh = points[clicker]

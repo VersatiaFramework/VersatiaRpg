@@ -6,7 +6,9 @@ import dev.versatia.VersatiaEngine
 import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
+import dev.versatia.playerOrNull
 import dev.versatia.rpg.characters.Characters
+import dev.versatia.rpg.characters.event.CharacterDeletedEvent
 import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.points.PointsDialog
@@ -15,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.ItemSpawnEvent
 import org.bukkit.event.inventory.InventoryClickEvent
@@ -28,7 +31,7 @@ import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.CraftingInventory
 
 /** Pins the stats icon while a player plays a character, opens the distribution window on a click, and keeps the icon out of drops: the server drops whatever is left in the 2x2 grid of a leaving player. */
-@ConditionalOnPlugin("VersatiaRpg-Characters")
+@ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
 internal class StatsIconListener(
     private val icon: StatsIconSlot,
@@ -56,6 +59,15 @@ internal class StatsIconListener(
 
     @EventHandler
     fun onDeselected(event: CharacterDeselectedEvent) = icon.remove(event.player)
+
+    /** Deleting the played character fires no deselect: take the icon off unless another character is played already. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onDeleted(event: CharacterDeletedEvent) {
+        VersatiaEngine.playerOrNull(event.character.account)?.let { player ->
+            val current = characters[player]
+            if (current == null || current.id == event.character.id) icon.remove(player)
+        }
+    }
 
     @EventHandler
     fun onLevel(event: PlayerLevelChangeEvent) = icon.refresh(event.player)
