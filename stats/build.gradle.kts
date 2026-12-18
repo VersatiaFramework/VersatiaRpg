@@ -2,11 +2,13 @@ plugins {
     id("versatia-rpg-plugin")
 }
 
-// VersatiaAPI brings the Paper API and Kotlin, for compilation only: on the server these classes come from
-// VersatiaCore (see plugin.yml)
+// The starter brings VersatiaAPI (with the Paper API and Kotlin) and the Database module's API, for compilation
+// only: on the server these classes come from VersatiaCore and the module's plugin (see plugin.yml)
 dependencies {
-    compileOnly(libs.versatia.api)
+    compileOnly(libs.versatia.starter)
     ksp(libs.versatia.ksp)
+    // VersatiaRpg-Characters is a soft dependency on the server: the character whose points these are
+    compileOnly(project(":characters"))
     // The CommandAPI plugin is a soft dependency on the server; only its Kotlin DSL ships in the plugin JAR
     compileOnly(libs.commandapi.paper.core)
     implementation(libs.commandapi.kotlin.paper)

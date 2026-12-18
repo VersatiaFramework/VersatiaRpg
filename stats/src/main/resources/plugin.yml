@@ -8,9 +8,11 @@ description: The stats of players and mobs, summed up from the parts other plugi
 # Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
 depend:
   - VersatiaCore
-# Optional: CommandAPI registers /stats
+  - VersatiaModule-Database
+# Optional: CommandAPI registers /stats; with VersatiaRpg-Characters, characters have their own stat points
 softdepend:
   - CommandAPI
+  - VersatiaRpg-Characters
 permissions:
   versatia.stats.command.stats:
     description: Shows one's own stats with /stats.

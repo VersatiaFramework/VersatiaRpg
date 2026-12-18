@@ -1,0 +1,129 @@
+package dev.versatia.rpg.stats.icon
+
+import dev.versatia.ConditionalOnPlugin
+import dev.versatia.di.LocalBean
+import dev.versatia.messages.Messages
+import dev.versatia.rpg.stats.StatsPlugin
+import dev.versatia.rpg.stats.points.StatPoints
+import dev.versatia.text.arg
+import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.entity.Player
+import org.bukkit.event.inventory.InventoryType
+import org.bukkit.inventory.CraftingInventory
+import org.bukkit.inventory.InventoryView
+import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
+
+/**
+ * The stats icon pinned in the bottom-right slot of the 2x2 crafting grid (index [BOTTOM_RIGHT_MATRIX_INDEX]), under
+ * where a journal may sit: its stack size is the pool of points left to give out (the exact pool is in its lore).
+ * It is not a real item: copies anywhere else are taken away, and it follows the player only while they play a character.
+ */
+@ConditionalOnPlugin("VersatiaRpg-Characters")
+@LocalBean
+internal class StatsIconSlot(
+    plugin: StatsPlugin,
+    private val messages: Messages,
+    private val points: StatPoints,
+) {
+    private val marker = NamespacedKey(plugin, "stats-icon")
+
+    fun ensure(player: Player) {
+        ensure(player.openInventory, player)
+    }
+
+    fun ensure(view: InventoryView, player: Player) {
+        if (view.type != InventoryType.CRAFTING) return
+        removeLooseCopies(player)
+        val crafting = view.topInventory as? CraftingInventory ?: return
+        val matrix = crafting.matrix
+        val current = matrix.getOrNull(BOTTOM_RIGHT_MATRIX_INDEX)
+        if (isIcon(current)) {
+            matrix[BOTTOM_RIGHT_MATRIX_INDEX] = createIcon(player)
+            crafting.matrix = matrix
+            crafting.result = null
+            return
+        }
+        if (current != null && !current.type.isAir) return
+
+        matrix[BOTTOM_RIGHT_MATRIX_INDEX] = createIcon(player)
+        crafting.matrix = matrix
+        crafting.result = null
+    }
+
+    /** Refreshes the icon's pool number in an open crafting view, such as after a level change. */
+    fun refresh(player: Player) = ensure(player.openInventory, player)
+
+    fun isIcon(item: ItemStack?): Boolean {
+        val meta = item?.itemMeta ?: return false
+        return meta.persistentDataContainer.has(marker, PersistentDataType.BYTE)
+    }
+
+    fun isPinned(view: InventoryView): Boolean {
+        if (view.type != InventoryType.CRAFTING) return false
+        val crafting = view.topInventory as? CraftingInventory ?: return false
+        return isIcon(crafting.matrix.getOrNull(BOTTOM_RIGHT_MATRIX_INDEX))
+    }
+
+    fun hasIconInMatrix(inventory: CraftingInventory): Boolean =
+        inventory.matrix.any(::isIcon)
+
+    /** Removes every icon copy from the player, e.g. just before they leave the server. */
+    fun remove(player: Player) {
+        val inventory = player.inventory
+        clearSlots(inventory.storageContents) { inventory.storageContents = it }
+        clearSlots(inventory.armorContents) { inventory.armorContents = it }
+        clearSlots(inventory.extraContents) { inventory.extraContents = it }
+        if (isIcon(player.itemOnCursor)) {
+            player.setItemOnCursor(null)
+        }
+
+        val view = player.openInventory
+        if (view.type != InventoryType.CRAFTING) return
+        val crafting = view.topInventory as? CraftingInventory ?: return
+        clearSlots(crafting.matrix) {
+            crafting.matrix = it
+            crafting.result = null
+        }
+    }
+
+    private fun createIcon(player: Player): ItemStack {
+        val pool = points.available(player)
+        val item = ItemStack(Material.ENCHANTED_BOOK)
+        val meta = item.itemMeta
+        meta.displayName(messages["points.icon-title"].get())
+        meta.lore(
+            listOf(
+                messages["points.icon-pool"].get(arg("points", pool)),
+                messages["points.icon-hint"].get(),
+            ),
+        )
+        meta.persistentDataContainer.set(marker, PersistentDataType.BYTE, 1.toByte())
+        item.itemMeta = meta
+        item.amount = pool.coerceIn(1, MAX_STACK)
+        return item
+    }
+
+    private fun removeLooseCopies(player: Player) {
+        val inventory = player.inventory
+        clearSlots(inventory.storageContents) { inventory.storageContents = it }
+    }
+
+    /** Nulls out icon slots and writes the array back through [write] only when something was removed. */
+    private fun clearSlots(slots: Array<ItemStack?>, write: (Array<ItemStack?>) -> Unit) {
+        var changed = false
+        slots.indices.forEach { index ->
+            if (isIcon(slots[index])) {
+                slots[index] = null
+                changed = true
+            }
+        }
+        if (changed) write(slots)
+    }
+
+    private companion object {
+        const val BOTTOM_RIGHT_MATRIX_INDEX = 3
+        const val MAX_STACK = 64
+    }
+}
