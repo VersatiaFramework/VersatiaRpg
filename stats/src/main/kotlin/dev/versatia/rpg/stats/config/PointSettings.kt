@@ -1,7 +1,9 @@
 package dev.versatia.rpg.stats.config
 
+import dev.versatia.Phase
 import dev.versatia.config.Value
 import dev.versatia.di.LocalBean
+import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.rpg.stats.Stat
 import dev.versatia.rpg.stats.points.PointStat
 import org.bukkit.NamespacedKey
@@ -33,6 +35,14 @@ internal class PointSettings {
 
     @Value("points.intelligence", file = FILE)
     var intelligence = "marpg:intelligence"
+
+    /** Fails the start naming the key when a pool figure is negative or a stat id is not a stat id. */
+    @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
+    fun validate() {
+        require(starting >= 0) { "points.starting is $starting; it cannot be negative" }
+        require(perLevel >= 0) { "points.per-level is $perLevel; it cannot be negative" }
+        PointStat.entries.forEach { statOf(it) }
+    }
 
     /** The stat [stat]'s points add to. */
     fun statOf(stat: PointStat): Stat {

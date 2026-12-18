@@ -12,6 +12,7 @@ import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.config.PointSettings
+import dev.versatia.rpg.stats.icon.StatsIconSlot
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -29,6 +30,7 @@ internal class StatPointsImpl(
     private val characters: Characters,
     private val stats: Stats,
     private val settings: PointSettings,
+    private val icon: StatsIconSlot,
 ) : StatPoints, Listener {
     override fun get(player: Player) = characters[player]?.let { points[it.id] }
 
@@ -50,7 +52,7 @@ internal class StatPointsImpl(
         val character = characters[player] ?: return false
         if (character.id !in points) return false
         if (!Allocation.canConfirm(player.level, value, settings.starting, settings.perLevel)) return false
-        points.update(character.id) { value.copy(id = character.id) }
+        points.update(character.id) { value.copy(id = character.id).clamped() }
         points.save(character.id)
         apply(player)
         return true
@@ -92,6 +94,7 @@ internal class StatPointsImpl(
                 if (amount != 0 && key in stats) add(key, amount.toDouble())
             }
         }
+        icon.refresh(player)
     }
 
     private companion object {

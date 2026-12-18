@@ -57,6 +57,12 @@ class PointPoolTest {
     }
 
     @Test
+    fun `clamped points keep every stat at least zero`() {
+        val points = zero.copy(dexterity = -3, strength = 5)
+        assertEquals(zero.copy(strength = 5), points.clamped())
+    }
+
+    @Test
     fun `points by stat read and replace one stat`() {
         val points = zero.with(PointStat.AGILITY, 7)
         assertEquals(7, points[PointStat.AGILITY])
