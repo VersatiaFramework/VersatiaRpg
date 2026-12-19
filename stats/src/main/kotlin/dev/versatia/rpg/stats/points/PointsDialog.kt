@@ -9,7 +9,6 @@ import dev.versatia.rpg.stats.config.PointSettings
 import dev.versatia.task.PluginScope
 import dev.versatia.text.arg
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 import io.papermc.paper.dialog.Dialog
 import io.papermc.paper.registry.data.dialog.ActionButton
 import io.papermc.paper.registry.data.dialog.DialogBase
@@ -29,8 +28,8 @@ import org.bukkit.entity.Player
 /**
  * The window a click on the stats icon opens: the points of the five stats, each with a minus that takes a staged
  * point back and a plus that stages one, a confirm button that saves the staged points for good and a close button
- * under it. A click changes the window only; the window then opens again with the new staged points, one tick later,
- * because the client closes it while handling the click itself. With nothing left to give out the window is the saved
+ * under it. A click changes the window only; the window then opens again with the new staged points at once, on the
+ * server thread, as the quest journal redraws its own window. With nothing left to give out the window is the saved
  * points only, without buttons. Registered only while VersatiaRpg-Characters is on the server.
  */
 @ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
@@ -108,12 +107,11 @@ internal class PointsDialog(
     }
 
     /**
-     * Redraws the window after a click, one tick later: the client closes the dialog while handling the click, and a
-     * window opened in the same moment is closed with it.
+     * Redraws the window after a click, on the server thread at once (the quest journal's way): the client swaps the
+     * dialog for the new one without a gap. Waiting a tick instead leaves the closed window on screen in between.
      */
-    private fun showSoon(player: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints, saved: Boolean) {
+    private fun showAgain(player: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints, saved: Boolean) {
         scope.launch {
-            yield()
             safely(player) { show(player, characterId, base, staged, saved) }
         }
     }
@@ -201,16 +199,16 @@ internal class PointsDialog(
         }
         // Changed elsewhere since drawn: restart from the saved points instead of overwriting them.
         if (fresh != base) {
-            showSoon(clicker, characterId, fresh, fresh, saved = false)
+            showAgain(clicker, characterId, fresh, fresh, saved = false)
             return
         }
         if (points.save(clicker, staged)) {
-            showSoon(clicker, characterId, staged, staged, saved = true)
+            showAgain(clicker, characterId, staged, staged, saved = true)
         } else if (Allocation.canConfirm(clicker.level, staged.clamped(), settings.starting, settings.perLevel)) {
             messages["points.not-loaded"].send(clicker)
         } else {
             // Below what the level earned: reopen with the deficit spelled out, nothing saved.
-            showSoon(clicker, characterId, base, staged, saved = false)
+            showAgain(clicker, characterId, base, staged, saved = false)
         }
     }
 
@@ -243,7 +241,7 @@ internal class PointsDialog(
                     }
                     // Changed elsewhere since drawn: restart staging from the saved points, drop the click.
                     if (fresh != base) {
-                        showSoon(player, characterId, fresh, fresh, saved = false)
+                        showAgain(player, characterId, fresh, fresh, saved = false)
                         return@safely
                     }
                     val level = clicker.level
@@ -253,10 +251,10 @@ internal class PointsDialog(
                         Allocation.canMinus(base, staged, stat, level, settings.starting, settings.perLevel)
                     }
                     if (!allowed) {
-                        showSoon(player, characterId, base, staged, saved = false)
+                        showAgain(player, characterId, base, staged, saved = false)
                         return@safely
                     }
-                    showSoon(player, characterId, base, staged.with(stat, staged[stat] + delta), saved = false)
+                    showAgain(player, characterId, base, staged.with(stat, staged[stat] + delta), saved = false)
                 }
             },
             ClickCallback.Options.builder().uses(1).build(),
