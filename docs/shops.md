@@ -1,0 +1,31 @@
+# VersatiaRpg-Shops
+
+Shops an NPC opens from a dialogue (the `open-shop` hook of MaRPG-Quests, `data: {shop: <id>}`) or a player with
+`/shop open <id>`. They trade for the purse of the character (VersatiaEconomy). The files are read at start and at
+`/versatia reload shops`.
+
+## Files
+
+`archetypes/<id>.yml` holds a named set of `entries` that shops pull in. `shops.yml` holds the shops under `shops`:
+
+| Key | What it is |
+| --- | --- |
+| `title` | the name in the window's title |
+| `archetypes` | ids of the archetypes the shop pulls in; a later one wins an entry twice pulled |
+| `entries` | the shop's own entries; they win over pulled ones |
+| `remove` | pulled entries the shop does not trade |
+| `prices` | `{<entry>: {buy: 120, sell: none}}`: a number replaces the price, `none` drops it, a missing key keeps it |
+| `slots` | `{<entry>: 12}`: the slot of the window an entry stands in |
+
+An entry is `{material: bread, amount: 5, buy: 8, sell: 2, slot: 0}` or, for an item of VersatiaRpg-Items,
+`{item: sword_1, parameters: {upgradeLevel: 0}, buy: 120}`. It needs `buy` (the player pays), `sell` (the shop pays) or
+both; `amount` and `slot` are optional. `remove`, `prices` and `slots` name an entry by its material, or an item with its
+parameters: `"item:sword_1/upgradeLevel=0"`.
+
+## The window
+
+Four rows of nine slots, numbered row by row: 0 to 8 is the first row, 35 the bottom right. Entries fill them by
+themselves, down the first column and then down the next one. An entry with a `slot` stands there instead, and the
+others fill the slots left. A slot the shop gives (`slots`, or the `slot` of its own entry) wins over one of an
+archetype, and a later archetype's over an earlier one's; the entry that loses its slot is placed like one without any.
+A shop that puts two entries in one slot does not open, and neither does one with more than 36 entries.

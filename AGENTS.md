@@ -6,7 +6,7 @@ pisaniu tego pliku). Ogólne zasady pracy i stack: `../AGENTS.md`; opis sekcji o
 ## Zakres
 
 - Silnik RPG frameworka Versatia: małe, **eksperymentalne** pluginy (każdy = jeden pomysł, cienka warstwa nad vanilla), pakiet `dev.versatia.rpg.*`.
-- Podprojekty Gradle (`settings.gradle.kts`): `characters`, `combat`, `stats`, `items`, `skills`, `stealth`, `economy`, `quests`.
+- Podprojekty Gradle (`settings.gradle.kts`): `characters`, `combat`, `stats`, `items`, `skills`, `stealth`, `economy`, `quests`, `shops`.
   Plugin nazywa się od katalogu: `characters` = `VersatiaRpg-Characters`.
 - **`monsters` nie należy już do repo** (commit `bb707d1` „Remove VersatiaRpg-Monsters”, nie ma go w `settings.gradle.kts`);
   katalog `monsters/` z samym `build/` to nieśledzony pozostały śmieć. Potwory to osobne repo `../MaRPG-Monsters`.
@@ -41,9 +41,11 @@ pisaniu tego pliku). Ogólne zasady pracy i stack: `../AGENTS.md`; opis sekcji o
 - `../VersatiaEconomy` (`depend: VersatiaRpg-Characters`) i `../VersatiaChambers` (`depend: VersatiaRpg-Characters`) zależą od API Characters.
 - `../MaSkinManager` odtwarza format skinów z `characters/.../skin/SkinSettings.kt` (`SkinCatalog.read`, `RanksMapper`, `LooksMapper`,
   `verifyRanks`) i `docs/characters.md` — zmiana formatu skinów wymaga poprawki tej aplikacji.
+- `../MaQuestMaker` edytuje `shops.yml` i `archetypes/` (`maquestmaker/shops.py` = lustro `shops/.../config/*.kt`) —
+  zmiana formatu albo układu okna sklepów wymaga poprawki tam (2026-12-19).
 - Zmiana nazw komend, kluczy config/messages albo eventów wpływa na pluginy serwera; zgłoś kierownikowi.
 
 ## Dokumentacja
 
-`docs/<plugin>.md` (characters, combat, economy, items, quests, skills, stats, stealth) i `docs/events.md`; zmieniając zachowanie
+`docs/<plugin>.md` (characters, combat, economy, items, quests, shops, skills, stats, stealth) i `docs/events.md`; zmieniając zachowanie
 pluginu, aktualizuj jego stronę. `README.md` — przegląd i sekcja Building.

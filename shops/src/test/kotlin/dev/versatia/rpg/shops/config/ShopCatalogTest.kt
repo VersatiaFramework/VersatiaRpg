@@ -19,7 +19,8 @@ class ShopCatalogTest {
         entries: List<ShopEntry> = emptyList(),
         remove: List<String> = emptyList(),
         prices: Map<String, PriceChange> = emptyMap(),
-    ) = ShopRaw("s", "S", archetypes, entries, remove, prices)
+        slots: Map<String, Int> = emptyMap(),
+    ) = ShopRaw("s", "S", archetypes, entries, remove, prices, slots)
 
     @Test
     fun `pulled archetypes merge with later ones winning`() {
@@ -121,5 +122,50 @@ class ShopCatalogTest {
         val shop = catalog.resolve(raw(entries = listOf(ShopEntry("sword_1", 1, buy = 10, sell = null), item)), emptyMap())
         assertEquals(listOf("sword_1", "item:sword_1/upgradeLevel=0"), shop.entries.map { it.key })
         assertEquals(listOf<ShopEntry>(ShopEntry("sword_1", 1, buy = 10, sell = null), item), shop.entries)
+    }
+
+    private val placed = listOf(
+        ShopEntry("bread", 1, buy = 1, sell = null, slot = 8),
+        ShopEntry("apple", 1, buy = 1, sell = null),
+    )
+
+    @Test
+    fun `entries without a slot fill the window down its columns`() {
+        val shop = catalog.resolve(raw(archetypes = listOf("swords")), mapOf("swords" to swords))
+        assertEquals(mapOf("wooden_sword" to 0, "stone_sword" to 9, "iron_sword" to 18), shop.slots)
+    }
+
+    @Test
+    fun `an archetype places its entries and the shop may place them elsewhere`() {
+        val archetypes = mapOf("food" to placed)
+        assertEquals(mapOf("bread" to 8, "apple" to 0), catalog.resolve(raw(archetypes = listOf("food")), archetypes).slots)
+        val moved = catalog.resolve(raw(archetypes = listOf("food"), slots = mapOf("bread" to 0, "apple" to 35)), archetypes)
+        assertEquals(mapOf("bread" to 0, "apple" to 35), moved.slots)
+    }
+
+    @Test
+    fun `a slot of the shop wins over an archetype's, whose entry is placed like the others`() {
+        val own = ShopEntry("bow", 1, buy = 80, sell = null, slot = 8)
+        val shop = catalog.resolve(raw(archetypes = listOf("food"), entries = listOf(own)), mapOf("food" to placed))
+        assertEquals(mapOf("bread" to 0, "apple" to 9, "bow" to 8), shop.slots)
+    }
+
+    @Test
+    fun `a later archetype wins a slot two archetypes name`() {
+        val later = listOf(ShopEntry("bow", 1, buy = 80, sell = null, slot = 8))
+        val shop = catalog.resolve(raw(archetypes = listOf("food", "bows")), mapOf("food" to placed, "bows" to later))
+        assertEquals(mapOf("bread" to 0, "apple" to 9, "bow" to 8), shop.slots)
+    }
+
+    @Test
+    fun `two entries the shop puts in one slot are refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            catalog.resolve(raw(archetypes = listOf("food"), slots = mapOf("bread" to 3, "apple" to 3)), mapOf("food" to placed))
+        }
+    }
+
+    @Test
+    fun `a slot for an untraded material is refused`() {
+        assertFailsWith<ConfigurationValueException> { catalog.resolve(raw(slots = mapOf("bow" to 1)), emptyMap()) }
     }
 }
