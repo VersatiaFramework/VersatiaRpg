@@ -3,8 +3,11 @@ package dev.versatia.rpg.stats.icon
 import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
 import dev.versatia.messages.Messages
+import dev.versatia.rpg.characters.Characters
 import dev.versatia.rpg.stats.StatsPlugin
-import dev.versatia.rpg.stats.points.StatPoints
+import dev.versatia.rpg.stats.config.PointSettings
+import dev.versatia.rpg.stats.points.CharacterPointStore
+import dev.versatia.rpg.stats.points.PointPool
 import dev.versatia.text.arg
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -20,12 +23,14 @@ import org.bukkit.persistence.PersistentDataType
  * where a journal may sit: its stack size is the pool of points left to give out (the exact pool is in its lore).
  * It is not a real item: copies anywhere else are taken away, and it follows the player only while they play a character.
  */
-@ConditionalOnPlugin("VersatiaRpg-Characters")
+@ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
 internal class StatsIconSlot(
     plugin: StatsPlugin,
     private val messages: Messages,
-    private val points: StatPoints,
+    private val characters: Characters,
+    private val store: CharacterPointStore,
+    private val settings: PointSettings,
 ) {
     private val marker = NamespacedKey(plugin, "stats-icon")
 
@@ -52,8 +57,11 @@ internal class StatsIconSlot(
         crafting.result = null
     }
 
-    /** Refreshes the icon's pool number in an open crafting view, such as after a level change. */
-    fun refresh(player: Player) = ensure(player.openInventory, player)
+    /** Refreshes the icon's pool number in an open crafting view, such as after a level change; a player without a character gets no icon. */
+    fun refresh(player: Player) {
+        if (characters[player] == null) return
+        ensure(player.openInventory, player)
+    }
 
     fun isIcon(item: ItemStack?): Boolean {
         val meta = item?.itemMeta ?: return false
@@ -88,8 +96,15 @@ internal class StatsIconSlot(
         }
     }
 
+    /** The pool left for the character [player] plays; 0 while they play none or their points are not loaded. */
+    private fun poolOf(player: Player): Int {
+        val character = characters[player] ?: return 0
+        val own = store[character.id] ?: return 0
+        return PointPool.available(player.level, own.total, settings.starting, settings.perLevel)
+    }
+
     private fun createIcon(player: Player): ItemStack {
-        val pool = points.available(player)
+        val pool = poolOf(player)
         val item = ItemStack(Material.ENCHANTED_BOOK)
         val meta = item.itemMeta
         meta.displayName(messages["points.icon-title"].get())
@@ -108,6 +123,11 @@ internal class StatsIconSlot(
     private fun removeLooseCopies(player: Player) {
         val inventory = player.inventory
         clearSlots(inventory.storageContents) { inventory.storageContents = it }
+        clearSlots(inventory.armorContents) { inventory.armorContents = it }
+        clearSlots(inventory.extraContents) { inventory.extraContents = it }
+        if (isIcon(player.itemOnCursor)) {
+            player.setItemOnCursor(null)
+        }
     }
 
     /** Nulls out icon slots and writes the array back through [write] only when something was removed. */

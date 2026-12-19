@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Stats with and without CommandAPI and VersatiaRpg-Characters, as the generated descriptor tells VersatiaCore. */
+/** Stats with and without CommandAPI, VersatiaRpg-Characters and VersatiaModule-Database, as the generated descriptor tells VersatiaCore. */
 @OptIn(VersatiaInternalApi::class)
 class SoftDependenciesTest {
     private fun conditionsOf(simpleName: String): Set<String> {
@@ -20,12 +20,13 @@ class SoftDependenciesTest {
     }
 
     @Test
-    fun `the command needs CommandAPI, the points need VersatiaRpg-Characters, the rest nothing`() {
+    fun `the command needs CommandAPI, the points need VersatiaRpg-Characters and VersatiaModule-Database, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("StatsCommand"))
         for (name in listOf("StatPointsImpl", "StatsIconSlot", "StatsIconListener", "PointsDialog")) {
-            assertEquals(setOf("VersatiaRpg-Characters"), conditionsOf(name), name)
+            assertEquals(setOf("VersatiaRpg-Characters", "VersatiaModule-Database"), conditionsOf(name), name)
         }
-        for (name in listOf("StatsImpl", "StatSheets", "StatSettings", "StatNames", "SheetReport", "CharacterPointStore", "PointSettings")) {
+        assertEquals(setOf("VersatiaModule-Database"), conditionsOf("CharacterPointStore"))
+        for (name in listOf("StatsImpl", "StatSheets", "StatSettings", "StatNames", "SheetReport", "PointSettings")) {
             assertEquals(emptySet(), conditionsOf(name), name)
         }
     }

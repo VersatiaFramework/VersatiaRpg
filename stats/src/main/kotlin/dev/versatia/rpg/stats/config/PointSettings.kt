@@ -1,7 +1,9 @@
 package dev.versatia.rpg.stats.config
 
+import dev.versatia.Phase
 import dev.versatia.config.Value
 import dev.versatia.di.LocalBean
+import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.rpg.stats.Stat
 import dev.versatia.rpg.stats.points.PointStat
 import org.bukkit.NamespacedKey
@@ -12,7 +14,7 @@ import org.bukkit.NamespacedKey
  * it is [starting] plus ([level] - 1) times [perLevel] minus the points already given (see PointPool).
  */
 @LocalBean
-internal class PointSettings {
+internal class PointSettings(private val definitions: StatSettings) {
     @Value("points.starting", file = FILE)
     var starting = 30
 
@@ -34,15 +36,30 @@ internal class PointSettings {
     @Value("points.intelligence", file = FILE)
     var intelligence = "marpg:intelligence"
 
+    /** Fails the start naming the key when a pool figure is negative, a stat id is not a stat id, two stats name the same stat, or a named stat is not defined in the `stats` of stats.yml. */
+    @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
+    fun validate() {
+        require(starting >= 0) { "points.starting is $starting; it cannot be negative" }
+        require(perLevel >= 0) { "points.per-level is $perLevel; it cannot be negative" }
+        val named = PointStat.entries.map { it to statOf(it) }
+        val duplicates = named.groupBy { it.second }.values.filter { it.size > 1 }.map { it.first().second }
+        require(duplicates.isEmpty()) { "points.* name the same stat twice: $duplicates; each of the five stats needs its own" }
+        named.filter { it.second !in definitions.definitions }.forEach { (stat, _) ->
+            require(false) { "points.${stat.id} names ${idOf(stat)}, which the stats of stats.yml do not define; add it there (with its name in messages/stats.yml)" }
+        }
+    }
+
+    private fun idOf(stat: PointStat) = when (stat) {
+        PointStat.DEXTERITY -> dexterity
+        PointStat.AGILITY -> agility
+        PointStat.CONSTITUTION -> constitution
+        PointStat.STRENGTH -> strength
+        PointStat.INTELLIGENCE -> intelligence
+    }
+
     /** The stat [stat]'s points add to. */
     fun statOf(stat: PointStat): Stat {
-        val id = when (stat) {
-            PointStat.DEXTERITY -> dexterity
-            PointStat.AGILITY -> agility
-            PointStat.CONSTITUTION -> constitution
-            PointStat.STRENGTH -> strength
-            PointStat.INTELLIGENCE -> intelligence
-        }
+        val id = idOf(stat)
         val key = requireNotNull(NamespacedKey.fromString(id)) {
             "points.${stat.id} is $id, which is not a stat id; a stat id is namespace:name, such as marpg:dexterity"
         }
