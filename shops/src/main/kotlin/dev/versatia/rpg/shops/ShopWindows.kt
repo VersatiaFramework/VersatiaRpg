@@ -24,7 +24,7 @@ import xyz.xenondevs.invui.window.Window
 
 /**
  * The shop window: a chest whose upper part shows what the shop trades, each with its price to buy, and whose lower
- * part shows a copy of the player's inventory, sellable stacks with the price the shop pays. A left click moves items:
+ * part shows a copy of the player's inventory, with the price the shop pays for each stack it buys. A left click moves items:
  * on a ware buys one, on one's own stack sells (one unit, all of it with Shift), when the wallet and the room allow;
  * anything else only redraws. Everything shown is a copy with the price written into its lore, so the real items
  * never change and closing the window restores every lore. Nothing is said in the chat. Server thread only.

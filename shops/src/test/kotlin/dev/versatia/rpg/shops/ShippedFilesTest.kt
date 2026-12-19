@@ -24,8 +24,10 @@ class ShippedFilesTest {
     }
 
     /**
-     * The item entries of the shipped archetypes name an item and give it `upgradeLevel`, which every MaRPG item of
-     * these archetypes requires (their ids are checked against the server's items.yml, the shipped one is empty).
+     * The item entries of the shipped archetypes have the form of a type id, `upgradeLevel` 0 and amount 1. This checks
+     * the shape only: it does not check that the types exist, because items.yml of VersatiaRpg-Items is not on this
+     * test's classpath (the 27 ids were checked by hand against the server's items.yml, every one with `upgradeLevel`
+     * among its required parameters).
      */
     @Test
     fun `the shipped item archetypes give every item its upgrade level`() {
