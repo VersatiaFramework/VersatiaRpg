@@ -16,6 +16,9 @@ internal interface ItemsLink {
     /** One item of [typeId] made with [parameters], as VersatiaRpg-Items makes it; [problemOf] must be null for them. */
     fun create(typeId: String, parameters: Map<String, String>): ItemStack
 
+    /** The parameters an item of [typeId] made with [parameters] stores, the defaults of its required ones included; [parameters] when there is no such type. */
+    fun storedValues(typeId: String, parameters: Map<String, String>): Map<String, String>
+
     /** The type id of [item], null for an item of no type of items.yml. */
     fun typeIdOf(item: ItemStack): String?
 
@@ -30,6 +33,8 @@ internal object NoItems : ItemsLink {
     override fun create(typeId: String, parameters: Map<String, String>): ItemStack =
         error("VersatiaRpg-Items is not on the server, so it makes no $typeId")
 
+    override fun storedValues(typeId: String, parameters: Map<String, String>) = parameters
+
     override fun typeIdOf(item: ItemStack): String? = null
 
     override fun parametersOf(item: ItemStack): Map<String, String> = emptyMap()
@@ -43,13 +48,17 @@ internal class ItemsBridge(private val items: Items) : ItemsLink {
         val known = type.requiredParameters + type.optionalParameters
         val unknown = parameters.keys - known.toSet()
         if (unknown.isNotEmpty()) return "$typeId takes no parameter $unknown"
-        // A required parameter with a default in parameter-defaults of config.yml is not missing: the item is made with it
-        val missing = type.requiredParameters - parameters.keys - items.parameterDefaults.keys
+        val missing = ItemParameters.missing(type.requiredParameters, parameters, items.parameterDefaults)
         if (missing.isNotEmpty()) return "$typeId needs the parameters $missing"
         return null
     }
 
     override fun create(typeId: String, parameters: Map<String, String>): ItemStack = items.create(typeId, 1, parameters)
+
+    override fun storedValues(typeId: String, parameters: Map<String, String>): Map<String, String> {
+        val type = items.types[typeId] ?: return parameters
+        return ItemParameters.stored(type.requiredParameters, type.parameters, items.parameterDefaults, parameters)
+    }
 
     override fun typeIdOf(item: ItemStack): String? = items.typeOf(item)?.id
 
