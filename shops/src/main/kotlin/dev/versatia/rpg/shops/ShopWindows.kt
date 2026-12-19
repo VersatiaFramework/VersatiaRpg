@@ -24,11 +24,11 @@ import xyz.xenondevs.invui.item.ItemWrapper
 import xyz.xenondevs.invui.window.Window
 
 /**
- * The shop window: a chest whose upper part shows what the shop trades, each with its prices, and whose lower part
- * shows a copy of the player's inventory, sellable stacks with what the shop pays. A click moves items: on a ware
- * buys (one, ten with Shift), on one's own stack sells (one unit, all of it with Shift), when the wallet and the
- * room allow; anything else only redraws. Everything shown is a copy with the prices written into its lore, so the
- * real items never change and closing the window restores every lore. Server thread only.
+ * The shop window: a chest whose upper part shows what the shop trades, each with its price to buy, and whose lower
+ * part shows a copy of the player's inventory, sellable stacks with the price the shop pays. A left click moves items:
+ * on a ware buys one, on one's own stack sells (one unit, all of it with Shift), when the wallet and the room allow;
+ * anything else only redraws. Everything shown is a copy with the price written into its lore, so the real items
+ * never change and closing the window restores every lore. Nothing is said in the chat. Server thread only.
  */
 @LocalBean
 internal class ShopWindows(
@@ -64,39 +64,27 @@ internal class ShopWindows(
         .addClickHandler { _, event -> click(event.clickType()) }
         .build()
 
+    /** A ware shows only its price to buy; a ware the shop only buys shows its price to sell. */
     private fun wareStack(view: View, index: Int): ItemStack? {
         val entry = view.shop.entries.getOrNull(index) ?: return null
-        val lines = buildList {
-            if (entry.forSale) {
-                add(messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!))))
-                add(messages["shop.lore-buy-hint"].get())
-            }
-            if (entry.bought) {
-                add(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!))))
-            }
+        val line = when {
+            entry.forSale -> messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!)))
+            entry.bought -> messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))
+            else -> return entry.stack()
         }
-        return withLore(entry.stack(), lines)
+        return withLore(entry.stack(), listOf(line))
     }
 
     private fun balanceStack(view: View): ItemStack {
         val money = economy.balance(view.viewer)?.let(economy::format) ?: "—"
-        return withLore(
-            named(Material.GOLD_INGOT, messages["shop.balance"].get(arg("money", money))),
-            messages["shop.balance-lore"].lines(),
-        )
+        return named(Material.GOLD_INGOT, messages["shop.balance"].get(arg("money", money)))
     }
 
+    /** A stack of the player's own inventory shows only its price to sell, when the shop buys it. */
     private fun inventoryStack(view: View, index: Int): ItemStack? {
         val stack = view.inventory[storageSlot(index)]?.clone() ?: return null
-        val entry = view.sellable[stack.type.name.lowercase()]
-        if (entry == null) return stack
-        return withLore(
-            stack,
-            listOf(
-                messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!))),
-                messages["shop.lore-sell-hint"].get(),
-            ),
-        )
+        val entry = view.sellable[stack.type.name.lowercase()] ?: return stack
+        return withLore(stack, listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))))
     }
 
     private fun divider() = ItemStack.of(Material.PAPER).apply {
@@ -106,20 +94,14 @@ internal class ShopWindows(
 
     private fun buyWare(view: View, index: Int, click: ClickType) {
         val entry = view.shop.entries.getOrNull(index) ?: return
-        when {
-            click.isShiftClick && click.isLeftClick -> service.buy(view.viewer, view.shop, entry, BULK_UNITS)
-            click.isLeftClick -> service.buy(view.viewer, view.shop, entry, 1)
-            else -> return
-        }
+        if (!click.isLeftClick) return
+        service.buy(view.viewer, view.shop, entry, 1)
         view.redraw()
     }
 
     private fun sellOwn(view: View, index: Int, click: ClickType) {
         val stack = view.inventory[storageSlot(index)] ?: return
-        val entry = view.sellable[stack.type.name.lowercase()] ?: run {
-            messages["shop.not-bought"].send(view.viewer, arg("item", stack.clone()))
-            return
-        }
+        val entry = view.sellable[stack.type.name.lowercase()] ?: return
         when {
             click.isShiftClick && click.isLeftClick -> service.sell(view.viewer, view.shop, entry, service.unitsHeld(view.viewer, entry))
             click.isLeftClick -> service.sell(view.viewer, view.shop, entry, 1)
@@ -173,8 +155,6 @@ internal class ShopWindows(
     }
 
     companion object {
-        /** A left click moves one unit, Shift with it ten. */
-        const val BULK_UNITS = 10
         private const val LOWER_SLOTS = 36
         private const val BALANCE_SLOT = 31
         private val DIVIDER_SLOTS = (27 until 36).filter { it != BALANCE_SLOT }
