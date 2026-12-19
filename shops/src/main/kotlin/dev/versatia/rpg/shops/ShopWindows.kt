@@ -7,12 +7,10 @@ import dev.versatia.rpg.shops.config.Shop
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
-import io.papermc.paper.datacomponent.item.TooltipDisplay
 import java.util.logging.Level
 import java.util.logging.Logger
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
-import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.inventory.ItemStack
@@ -40,10 +38,8 @@ internal class ShopWindows(
         if (!viewer.isOnline || !viewer.hasPermission(ShopService.USE_PERMISSION)) return
         safely(viewer) {
             val view = View(shop, viewer)
-            val upper = Gui.empty(9, 4)
+            val upper = Gui.empty(9, 3)
             shop.entries.forEachIndexed { index, _ -> upper.setItem(index, item({ wareStack(view, index) }) { click -> buyWare(view, index, click) }) }
-            DIVIDER_SLOTS.forEach { upper.setItem(it, Item.simple(divider())) }
-            upper.setItem(BALANCE_SLOT, item({ balanceStack(view) }))
             val lower = Gui.empty(9, 4)
             for (index in 0 until LOWER_SLOTS) lower.setItem(index, item({ inventoryStack(view, index) }) { click -> sellOwn(view, index, click) })
             val window = Window.builder()
@@ -74,21 +70,11 @@ internal class ShopWindows(
         return withLore(service.stackOf(entry), listOf(line))
     }
 
-    private fun balanceStack(view: View): ItemStack {
-        val money = economy.balance(view.viewer)?.let(economy::format) ?: "—"
-        return named(Material.GOLD_INGOT, messages["shop.balance"].get(arg("money", money)))
-    }
-
     /** A stack of the player's own inventory shows only its price to sell, when the shop buys it. */
     private fun inventoryStack(view: View, index: Int): ItemStack? {
         val stack = view.inventory[storageSlot(index)]?.clone() ?: return null
         val entry = service.sellEntryOf(view.shop, stack) ?: return stack
         return withLore(stack, listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))))
-    }
-
-    private fun divider() = ItemStack.of(Material.PAPER).apply {
-        setData(DataComponentTypes.ITEM_NAME, Component.empty())
-        setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hideTooltip(true).build())
     }
 
     private fun buyWare(view: View, index: Int, click: ClickType) {
@@ -107,10 +93,6 @@ internal class ShopWindows(
             else -> return
         }
         view.redraw()
-    }
-
-    private fun named(material: Material, name: Component) = ItemStack.of(material).apply {
-        setData(DataComponentTypes.ITEM_NAME, name)
     }
 
     /** A copy of [stack] with [extra] lore lines appended after its own; the real item never changes. */
@@ -153,8 +135,6 @@ internal class ShopWindows(
 
     companion object {
         private const val LOWER_SLOTS = 36
-        private const val BALANCE_SLOT = 31
-        private val DIVIDER_SLOTS = (27 until 36).filter { it != BALANCE_SLOT }
 
         /** The storage slot a slot of the lower part shows: its three upper rows the inventory, its last row the hotbar. */
         private fun storageSlot(index: Int) = if (index < 27) index + 9 else index - 27
