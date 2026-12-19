@@ -52,6 +52,10 @@ tasks.named<Jar>("jar") {
 
 // The installable JAR carries InvUI: the shadow output joins pluginJar (own classes and the CommandAPI DSL
 // deduplicated), with the Mojang-mappings marker InvUI needs, so Paper does not remap its server references.
+// Own classes come only from the shadow JAR: unrelocated copies of them would win EXCLUDE over the relocated InvUI
+// and refer to xyz.xenondevs.invui, which the server does not have.
+extra["pluginJarFromShadowOnly"] = true
+
 tasks.named<Jar>("pluginJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {

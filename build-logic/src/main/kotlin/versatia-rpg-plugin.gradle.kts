@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.concurrent.Callable
 import org.gradle.kotlin.dsl.support.serviceOf
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.yaml.snakeyaml.Yaml
@@ -87,7 +88,11 @@ val pluginJar = tasks.register<Jar>("pluginJar") {
     group = "build"
     description = "Builds the JAR to install on a server: this plugin's classes and the CommandAPI Kotlin DSL."
     archiveClassifier = "plugin"
-    from(sourceSets.main.map { it.output })
+    // The plugin's own classes go in unless the module sets pluginJarFromShadowOnly: then the shadow JAR supplies them.
+    // Unrelocated own classes would win EXCLUDE over the relocated ones and refer to xyz.xenondevs.invui (NoClassDefFoundError).
+    from(Callable<Any> {
+        if (project.findProperty("pluginJarFromShadowOnly") == true) project.files() else sourceSets.main.get().output
+    })
     from(commandDsl)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
