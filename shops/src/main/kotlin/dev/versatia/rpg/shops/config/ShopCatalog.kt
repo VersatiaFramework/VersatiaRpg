@@ -46,7 +46,7 @@ internal class ShopCatalog {
     }
 
     companion object {
-        /** How many entries the window shows: three rows of nine. */
-        const val MAX_ENTRIES = 27
+        /** How many entries the window shows: four rows of nine. */
+        const val MAX_ENTRIES = 36
     }
 }
