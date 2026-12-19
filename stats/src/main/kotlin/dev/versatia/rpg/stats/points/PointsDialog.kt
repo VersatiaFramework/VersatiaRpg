@@ -28,9 +28,10 @@ import org.bukkit.entity.Player
 /**
  * The window a click on the stats icon opens: the points of the five stats, each with a minus that takes a staged
  * point back and a plus that stages one, a confirm button that saves the staged points for good and a close button
- * under it. A click changes the window only; the window then opens again with the new staged points at once, on the
- * server thread, as the quest journal redraws its own window. With nothing left to give out the window is the saved
- * points only, without buttons. Registered only while VersatiaRpg-Characters is on the server.
+ * under it. A click changes the window only; the window stays open (`after_action: none`, the dialogue's way) while
+ * the server swaps in the new staged points, so there is no close-and-reopen flicker. With nothing left to give out
+ * the window is the saved points only, without buttons. Registered only while VersatiaRpg-Characters is on the
+ * server.
  */
 @ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
@@ -73,8 +74,16 @@ internal class PointsDialog(
         val (padded, textWidth) = DialogTextAlignment.pad(lines, DialogTextAlignment.innerWidth(WIDTH))
         val text = Component.join(JoinConfiguration.separator(Component.newline()), padded)
         val bodyWidth = textWidth + 2 * DialogTextAlignment.TEXT_INSET
+        // Whether the window may close on a click: without buttons there is nothing to click, so it closes as
+        // before; with buttons the window stays open while the server swaps its content (see showAgain).
+        val locked = pool != 0 || staged != base
+        val dialogBase = DialogBase.builder(messages["points.title"].get())
+            .body(listOf(DialogBody.plainMessage(text, bodyWidth)))
+            .pause(!locked)
+            .afterAction(if (locked) DialogBase.DialogAfterAction.NONE else DialogBase.DialogAfterAction.CLOSE)
+            .build()
         // Nothing left to give out and nothing staged: the saved points only, no button left to press.
-        val type = if (pool == 0 && staged == base) {
+        val type = if (!locked) {
             DialogType.notice()
         } else {
             val confirm = ActionButton.builder(messages["points.confirm"].get())
@@ -90,25 +99,34 @@ internal class PointsDialog(
                     ),
                 )
                 .build()
-            // Closing needs nothing of the server: the staged points live only in this window, and the client
-            // closes the dialog on the click itself.
+            // With after_action none the client never closes the window itself, so closing goes through the server:
+            // the staged points live only in this window and go with it.
             val close = ActionButton.builder(messages["points.close"].get())
                 .width(BUTTON_WIDTH)
-                .action(DialogAction.customClick({ _, _ -> }, ClickCallback.Options.builder().uses(1).build()))
+                .action(
+                    DialogAction.customClick(
+                        { _, audience ->
+                            val clicker = audience as? Player ?: return@customClick
+                            if (clicker.uniqueId != player.uniqueId) return@customClick
+                            safely(clicker) { clicker.closeDialog() }
+                        },
+                        ClickCallback.Options.builder().uses(1).build(),
+                    ),
+                )
                 .build()
             DialogType.multiAction(listOf(confirm), close, 1)
         }
         val dialog = Dialog.create { builder ->
             builder.empty()
-                .base(DialogBase.builder(messages["points.title"].get()).body(listOf(DialogBody.plainMessage(text, bodyWidth))).build())
+                .base(dialogBase)
                 .type(type)
         }
         player.showDialog(dialog)
     }
 
     /**
-     * Redraws the window after a click, on the server thread at once (the quest journal's way): the client swaps the
-     * dialog for the new one without a gap. Waiting a tick instead leaves the closed window on screen in between.
+     * Redraws the window after a click, on the server thread at once (the dialogue's way): the window stays open
+     * (`after_action: none`), so showing the new content swaps it in place with no close-and-reopen flicker.
      */
     private fun showAgain(player: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints, saved: Boolean) {
         scope.launch {
