@@ -11,6 +11,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.inventory.ItemStack
@@ -45,12 +46,25 @@ internal class ShopWindows(
             val window = Window.builder()
                 .setUpperGui(upper)
                 .setLowerGui(lower)
-                .setTitle(messages["shop.title"].get(arg("shop", shop.title)))
+                .setTitleSupplier { title(view) }
                 .setViewer(viewer)
                 .build()
             view.windows += ShopWindow(window, listOf(upper, lower), view)
             window.open()
         }
+    }
+
+    /** The shop's name at the left of the title and the purse at its right, the gap between them worked out from both. */
+    private fun title(view: View): Component {
+        val name = view.shop.title
+        val purse = purse(view.viewer)
+        return messages["shop.title"].get(arg("shop", name), arg("gap", ShopTitle.gap(name, purse)), arg("purse", purse))
+    }
+
+    /** The purse as the title shows it, as plain text: the poteflons of the character, or nothing without one. */
+    private fun purse(viewer: Player): String {
+        val balance = economy.balance(viewer) ?: return ""
+        return PlainTextComponentSerializer.plainText().serialize(messages["shop.purse"].get(arg("amount", balance)))
     }
 
     /** An item drawn by [draw] whenever its window redraws, null drawing an empty slot; [click] gets the click's type. */
@@ -145,6 +159,7 @@ internal class ShopWindows(
 internal class ShopWindow(private val window: Window, private val guis: List<Gui>, private val view: ShopWindows.View) {
     fun redraw() {
         view.update()
+        window.updateTitle()
         guis.forEach(Gui::notifyWindows)
     }
 

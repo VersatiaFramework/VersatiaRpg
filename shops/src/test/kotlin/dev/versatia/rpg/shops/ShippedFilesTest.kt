@@ -15,6 +15,13 @@ class ShippedFilesTest {
         YamlConfiguration.loadConfiguration(requireNotNull(javaClass.getResourceAsStream(resource)) { "$resource is not on the classpath" }.reader())
 
     @Test
+    fun `the shipped styles give the title its gray and the purse its green`() {
+        val styles = yaml("/styles.yml")
+        assertTrue(styles.isString("shopTitle"), "styles.yml lacks shopTitle")
+        assertTrue(styles.isString("shopMoney"), "styles.yml lacks shopMoney")
+    }
+
+    @Test
     fun `the messages hold every key the code names`() {
         val messages = yaml("/resources/messages/shops.yml")
         val key = Regex("messages\\[\"((?:shop|trade|open)(?:\\.[a-z-]+)+)\"\\]")

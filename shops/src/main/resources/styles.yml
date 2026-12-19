@@ -1,0 +1,7 @@
+# The defaults for the styles of VersatiaRpg-Shops. The file stays in the JAR: when the plugin starts,
+# VersatiaCore adds what the server lacks to plugins/VersatiaCore/styles.yml, the one file an admin
+# edits, and what that file already defines wins.
+# The name of the shop in the title of its window: plain dark gray, not the heading's bold
+shopTitle: "<dark_gray>"
+# The purse at the right of the title: its bar and its poteflons, dark green
+shopMoney: "<dark_green>"
