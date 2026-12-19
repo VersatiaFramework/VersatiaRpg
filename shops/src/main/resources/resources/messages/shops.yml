@@ -1,4 +1,4 @@
-# Teksty VersatiaRpg-Shops. {shop} to tytuł albo id sklepu, {price} cena z nazwą waluty, {money} stan sakiewki.
+# Teksty VersatiaRpg-Shops. {shop} to tytuł albo id sklepu, {price} cena z nazwą waluty.
 # Transakcje nie piszą na czat: tylko błędy /shop i przy otwieraniu.
 
 # /shop open <id>, hook open-shop i API: {shop} to id sklepu
@@ -7,10 +7,12 @@ open:
   no-permission: "<negative>Nie możesz korzystać ze sklepów.</negative>"
   no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
 
-# Okno skrzyni i /shop: {shop} to tytuł albo id sklepu, {money} stan sakiewki, {price} cena wpisu
+# Okno skrzyni i /shop: {shop} to tytuł albo id sklepu, {price} cena wpisu.
+# Tytuł okna: nazwa sklepu po lewej, sakiewka po prawej; {gap} to spacje wyliczone w kodzie, {purse} to shop.purse.
+# {amount} w shop.purse to poteflony postaci (liczba bez nazwy waluty).
 shop:
-  title: "<heading>{shop}</heading>"
-  balance: "<label>Sakiewka:</label> {money}"
+  title: "<shopTitle>{shop}</shopTitle>{gap}<shopMoney>{purse}</shopMoney>"
+  purse: "| {amount}p"
   empty: "<negative>Ten sklep świeci pustkami.</negative>"
   broken: "<negative>Sklep {shop} jest zepsuty, zgłoś to obsłudze.</negative>"
   lore-buy: "<gold>Kupno: {price}</gold>"

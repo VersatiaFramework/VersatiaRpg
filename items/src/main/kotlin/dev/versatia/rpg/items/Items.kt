@@ -16,6 +16,12 @@ interface Items {
     val types: Map<String, ItemType>
 
     /**
+     * The values of required parameters an item is made without, by name, from `parameter-defaults` of config.yml; empty
+     * on an implementation that predates it, which then makes no item without its required values.
+     */
+    val parameterDefaults: Map<String, String> get() = emptyMap()
+
+    /**
      * New items of the type [typeId], [amount] of them in one stack, made with the values of the type's `parameters`, such
      * as `mapOf("upgradeLevel" to "8")`, as the listeners of ItemCreateEvent finish them. Throws for a type items.yml does
      * not have, for more than one stack holds, and for a parameter the type lacks, a required one left out that has no default

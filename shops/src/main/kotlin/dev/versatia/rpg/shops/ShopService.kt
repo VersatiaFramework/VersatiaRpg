@@ -9,6 +9,8 @@ import dev.versatia.rpg.shops.config.Shop
 import dev.versatia.rpg.shops.config.ShopCatalog
 import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.rpg.shops.config.ShopSettings
+import dev.versatia.rpg.shops.items.ItemsLink
+import dev.versatia.rpg.shops.items.NoItems
 import dev.versatia.rpg.shops.trade.ShopTransactions
 import dev.versatia.rpg.shops.trade.TradedStack
 import dev.versatia.text.arg
@@ -23,6 +25,10 @@ import org.bukkit.inventory.ItemStack
  * the server thread: balance, withdrawal and deposit are memory-only, and the inventory is read and written back
  * with nothing in between, so a buy or a sell moves everything or nothing. A trade that does not go through says
  * nothing in the chat; only the log tells of a failed withdrawal or deposit.
+ *
+ * An entry of a material is the same item as a stack of that material (Bukkit-similar); an entry of an item of
+ * VersatiaRpg-Items is the same item as one of its type with exactly the parameters the item stores for the entry
+ * (the defaults of config.yml filled in, see ItemParameters), whatever its material.
  */
 @LocalBean
 internal class ShopService(
@@ -32,16 +38,27 @@ internal class ShopService(
     private val economy: CharacterEconomy,
     private val messages: Messages,
     private val logger: Logger,
+    private val items: ItemsLink = NoItems,
 ) {
     fun ids(): Set<String> = settings.shops.keys.toSortedSet()
 
     fun archetypeIds(): Set<String> = archetypes.ids()
 
-    /** The resolved shop [id] without player checks, or null when it has none or does not resolve. */
+    /**
+     * The resolved shop [id] without player checks, or null when it has none or does not resolve, also when one of its
+     * items cannot be made here (VersatiaRpg-Items missing, or a type or parameter it lacks); the log tells which.
+     */
     fun peek(id: String): Shop? {
         val raw = settings.shops[id] ?: return null
         return try {
-            catalog.resolve(raw, archetypes.ids().associateWith { archetypes.entries(it)!! })
+            val shop = catalog.resolve(raw, archetypes.ids().associateWith { archetypes.entries(it)!! })
+            for (entry in shop.entries) {
+                val typeId = entry.item ?: continue
+                items.problemOf(typeId, entry.parameters)?.let { problem ->
+                    throw ConfigurationValueException("Shop $id trades the item $typeId: $problem")
+                }
+            }
+            shop
         } catch (exception: ConfigurationValueException) {
             logger.log(Level.SEVERE, "Could not resolve shop $id: ${exception.message}")
             null
@@ -73,11 +90,30 @@ internal class ShopService(
         return resolved
     }
 
+    /** The stack one unit of [entry] is: a stack of its material, or one item of VersatiaRpg-Items. */
+    fun stackOf(entry: ShopEntry): ItemStack {
+        val typeId = entry.item ?: return entry.stack()
+        return items.create(typeId, entry.parameters)
+    }
+
+    /**
+     * The entry a stack of the player's own sells as in [shop], null when the shop does not buy it: an item of
+     * VersatiaRpg-Items by its type and the parameters the entry stores, defaults included; any other stack by its material.
+     */
+    fun sellEntryOf(shop: Shop, stack: ItemStack): ShopEntry? {
+        val typeId = items.typeIdOf(stack)
+        return shop.entries.firstOrNull { entry ->
+            entry.bought && when (val item = entry.item) {
+                null -> typeId == null && entry.material == stack.type.name.lowercase()
+                else -> typeId == item && items.parametersOf(stack) == items.storedValues(item, entry.parameters)
+            }
+        }
+    }
+
     /** How many whole units of [entry] the player holds. */
     fun unitsHeld(player: Player, entry: ShopEntry): Int {
-        val template = entry.stack()
-        val slots = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }
-        return ShopTransactions.count(slots, LiveStack(template)) / template.amount
+        val template = stackOf(entry)
+        return ShopTransactions.count(slotsOf(player), matcherOf(entry)) / template.amount
     }
 
     /** Buys [units] of [entry] when the wallet and the room allow; otherwise nothing changes and nothing is said. */
@@ -86,18 +122,24 @@ internal class ShopService(
         val total = price * units
         val balance = economy.balance(player) ?: return
         if (balance < total) return
-        val stack = entry.stack()
-        val room = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }
-        if (ShopTransactions.spaceFor(room, LiveStack(stack)) < stack.amount * units) return
+        val template = stackOf(entry)
+        if (ShopTransactions.spaceFor(slotsOf(player), LiveStack(template)) < template.amount * units) return
+        // The stacks are made before the money moves, so a failure to make one takes nothing from the player.
+        val stacks = List(units) { if (it == 0) template else stackOf(entry) }
         if (economy.withdraw(player, total) != EconomyResult.DONE) {
             logger.log(Level.SEVERE, "Could not take $total from player ${player.uniqueId} for shop ${shop.id}.")
             return
         }
-        val leftovers = buildList { repeat(units) { addAll(player.inventory.addItem(entry.stack()).values) } }
+        val before = player.storageSnapshot()
+        val leftovers = buildList { stacks.forEach { addAll(player.inventory.addItem(it).values) } }
         if (leftovers.isNotEmpty()) {
-            // The room counted above is gone: a concurrent change, which the server thread makes unlikely.
-            logger.log(Level.SEVERE, "Bought $units x ${stack.type} at shop ${shop.id} did not fit player ${player.uniqueId}; gave the money back.")
-            economy.deposit(player, total)
+            // The room counted above is gone: a concurrent change, which the server thread makes unlikely. The stacks
+            // that did fit come out again, so that the money and the items go back exactly as they were.
+            player.inventory.storageContents = before
+            logger.log(Level.SEVERE, "Bought $units x ${template.type} at shop ${shop.id} did not fit player ${player.uniqueId}; gave the money back.")
+            if (economy.deposit(player, total) != EconomyResult.DONE) {
+                logger.log(Level.SEVERE, "Could not give $total back to player ${player.uniqueId} after shop ${shop.id} failed to fit the items.")
+            }
         }
     }
 
@@ -105,25 +147,48 @@ internal class ShopService(
     fun sell(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
         val price = entry.sell ?: return
         if (economy.balance(player) == null) return
-        val template = entry.stack()
+        val template = stackOf(entry)
         val wanted = template.amount * units
-        val slots = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }.toMutableList()
-        val held = ShopTransactions.count(slots, LiveStack(template))
-        if (held < wanted) return
-        ShopTransactions.take(slots, LiveStack(template), wanted)
+        val matches = matcherOf(entry)
+        val slots = slotsOf(player)
+        if (ShopTransactions.count(slots, matches) < wanted) return
+        // The stacks as they were before the sale: when the payment fails, these very items go back, not copies of the entry.
+        val before = player.storageSnapshot()
+        ShopTransactions.take(slots, wanted, matches)
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
         val total = price * units
         if (economy.deposit(player, total) != EconomyResult.DONE) {
             logger.log(Level.SEVERE, "Could not pay $total to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
-            repeat(units) { player.inventory.addItem(entry.stack()) }
+            player.inventory.storageContents = before
         }
     }
 
-    companion object {
-        const val USE_PERMISSION = "versatia.shops.use"
+    /**
+     * Whether a slot holds an item of [entry]: the same material by Bukkit, or the same type and the parameters the
+     * item stores for the entry. A slot that is no live stack holds nothing of it.
+     */
+    private fun matcherOf(entry: ShopEntry): (TradedStack) -> Boolean {
+        val typeId = entry.item
+        if (typeId == null) {
+            val template = entry.stack()
+            return { slot -> slot is LiveStack && slot.stack.isSimilar(template) }
+        }
+        val stored = items.storedValues(typeId, entry.parameters)
+        return { slot -> slot is LiveStack && items.typeIdOf(slot.stack) == typeId && items.parametersOf(slot.stack) == stored }
     }
 
-    /** A [TradedStack] over a live inventory stack: same item means Bukkit-similar, amounts write through. */
+    /** The inventory's storage as slots; a slot holds the live stack, so the math writes through. */
+    private fun slotsOf(player: Player): MutableList<TradedStack?> =
+        player.inventory.storageContents.mapTo(mutableListOf<TradedStack?>()) { stack -> stack?.let { LiveStack(it) } }
+
+    companion object {
+        const val USE_PERMISSION = "versatia.shops.use"
+
+        /** The contents of the storage of the player's inventory, copied, so that it can be put back as it was. */
+        private fun Player.storageSnapshot(): Array<ItemStack?> = inventory.storageContents.map { it?.clone() }.toTypedArray()
+    }
+
+    /** A [TradedStack] over a live inventory stack; amounts write through, and stacks merge by Bukkit's similarity. */
     private class LiveStack(val stack: ItemStack) : TradedStack {
         override var amount: Int
             get() = stack.amount

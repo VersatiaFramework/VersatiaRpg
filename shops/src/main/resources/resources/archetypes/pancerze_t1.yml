@@ -1,0 +1,24 @@
+# Archetyp "pancerze_t1": pancerze MaRPG pierwszego tieru, poziom 1, ulepszenie +0: lekkie (shadow, guard, barbarian,
+# mage) i ciężkie (heavy). Każdy wpis to przedmiot VersatiaRpg-Items: item to typ z items.yml, parameters to jego
+# wartości (upgradeLevel 0 = +0), amount zostaje 1. Ceny to placeholdery do strojenia.
+entries:
+  - {item: shadow_helmet_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: shadow_chestplate_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: shadow_leggings_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: shadow_boots_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: guard_helmet_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: guard_chestplate_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: guard_leggings_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: guard_boots_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: barbarian_helmet_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: barbarian_chestplate_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: barbarian_leggings_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: barbarian_boots_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: mage_helmet_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: mage_chestplate_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: mage_leggings_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: mage_boots_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 60, sell: 25}
+  - {item: heavy_helmet_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 90, sell: 35}
+  - {item: heavy_chestplate_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 90, sell: 35}
+  - {item: heavy_leggings_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 90, sell: 35}
+  - {item: heavy_boots_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 90, sell: 35}

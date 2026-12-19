@@ -5,18 +5,47 @@ import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 
 /**
- * One line of an offer: a stack of [material] (a Bukkit material name, such as iron_sword) that changes hands for
- * [buy] (the player pays) or [sell] (the shop pays). The name resolves to a material when the entry trades, on the
- * server; parsing only checks the name against [MaterialLookup], so the rules test without Bukkit.
+ * One line of an offer that changes hands for [buy] (the player pays) or [sell] (the shop pays). It names either a
+ * stack of [material] (a Bukkit material name, such as iron_sword, resolved to a material when the entry trades, on the
+ * server) or one item of VersatiaRpg-Items: its type [item] (an id of items.yml, such as sword_1) made with [parameters]
+ * (such as upgradeLevel 0). MaRPG items do not stack, so an item entry is always one item. Parsing only checks the
+ * names, so the rules test without Bukkit or VersatiaRpg-Items.
  */
-data class ShopEntry(val material: String, val amount: Int, val buy: Long?, val sell: Long?) {
+data class ShopEntry(
+    val material: String?,
+    val amount: Int,
+    val buy: Long?,
+    val sell: Long?,
+    val item: String? = null,
+    val parameters: Map<String, String> = emptyMap(),
+) {
+    init {
+        require((material == null) != (item == null)) { "an entry names a material or an item of VersatiaRpg-Items, not both or neither" }
+        require(item != null || parameters.isEmpty()) { "only an item of VersatiaRpg-Items has parameters" }
+    }
+
     val forSale = buy != null
     val bought = sell != null
 
+    /**
+     * What tells the stacks of this entry apart, in the shop and in a player's inventory: the material, or the type of an
+     * item with its parameters, `item:sword_1/upgradeLevel=0`.
+     */
+    val key: String
+        get() = item?.let { id ->
+            ITEM_PREFIX + id + parameters.toSortedMap().map { (name, value) -> "/$name=$value" }.joinToString("")
+        } ?: checkNotNull(material)
+
+    /** The stack of a material entry; an item of VersatiaRpg-Items is made by that plugin, see ShopService. */
     fun stack(): ItemStack {
-        val matched = Material.matchMaterial(material)
-            ?: throw IllegalStateException("$material parsed as a material but matches none now")
+        val name = checkNotNull(material) { "$item is an item of VersatiaRpg-Items, which makes it, not a material" }
+        val matched = Material.matchMaterial(name)
+            ?: throw IllegalStateException("$name parsed as a material but matches none now")
         return ItemStack.of(matched, amount)
+    }
+
+    companion object {
+        const val ITEM_PREFIX = "item:"
     }
 }
 
@@ -28,9 +57,12 @@ internal fun interface MaterialLookup {
     fun lookup(name: String): MaterialInfo?
 }
 
-/** Entries of a shop or an archetype: `[{material, amount?, buy?, sell?}]`, each with at least one price. */
+/** Entries of a shop or an archetype: `[{material, amount?, buy?, sell?}]` or `[{item, parameters?, buy?, sell?}]`, each with a price. */
 internal object ShopEntries {
-    private val ENTRY_KEYS = setOf("material", "amount", "buy", "sell")
+    private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell")
+    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell")
+    private val ITEM_ID = Regex("[a-z0-9][a-z0-9_-]*")
+    private val PARAMETER_VALUE = Regex("[a-z0-9_.-]{1,64}")
 
     /** The key entries, removals and price changes share: lowercase, without a `minecraft:` namespace. */
     fun keyOf(name: String) = name.lowercase().removePrefix("minecraft:")
@@ -44,10 +76,22 @@ internal object ShopEntries {
 
     private fun parseEntry(path: String, raw: Any?, materials: MaterialLookup): ShopEntry {
         val map = raw as? Map<*, *>
-            ?: throw ConfigurationValueException("Value at \"$path\" is not an entry; an entry names a material, such as {material: bread, amount: 5, buy: 8}")
-        val unknown = map.keys.filterIsInstance<String>().filter { it !in ENTRY_KEYS }
+            ?: throw ConfigurationValueException("Value at \"$path\" is not an entry; an entry names a material, such as {material: bread, amount: 5, buy: 8}, or an item, such as {item: sword_1, parameters: {upgradeLevel: 0}, buy: 120}")
+        val hasMaterial = map.containsKey("material")
+        val hasItem = map.containsKey("item")
+        if (hasMaterial && hasItem) {
+            throw ConfigurationValueException("Value at \"$path\" names both a material and an item; give one: material for a Bukkit material, item for a type of VersatiaRpg-Items")
+        }
+        if (!hasMaterial && !hasItem) {
+            throw ConfigurationValueException("Value at \"$path\" has no material or item; name a Bukkit material, such as iron_sword, or a type of VersatiaRpg-Items, such as sword_1")
+        }
+        return if (hasItem) parseItem(path, map) else parseMaterial(path, map, materials)
+    }
+
+    private fun parseMaterial(path: String, map: Map<*, *>, materials: MaterialLookup): ShopEntry {
+        val unknown = map.keys.filterIsInstance<String>().filter { it !in MATERIAL_KEYS }
         if (unknown.isNotEmpty()) {
-            throw ConfigurationValueException("Value at \"$path\" names $unknown, which no entry has; an entry names only $ENTRY_KEYS")
+            throw ConfigurationValueException("Value at \"$path\" names $unknown, which no entry of a material has; such an entry names only $MATERIAL_KEYS")
         }
         val materialName = map["material"] as? String
             ?: throw ConfigurationValueException("Value at \"$path\" has no material; name a Bukkit material, such as iron_sword")
@@ -60,6 +104,51 @@ internal object ShopEntries {
         if (amount < 1 || amount > info.maxStackSize) {
             throw ConfigurationValueException("Value at \"$path\" has an amount of $amount, outside 1 to ${info.maxStackSize} for $materialName")
         }
+        val (buy, sell) = prices(path, map)
+        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell)
+    }
+
+    private fun parseItem(path: String, map: Map<*, *>): ShopEntry {
+        val unknown = map.keys.filterIsInstance<String>().filter { it !in ITEM_KEYS }
+        if (unknown.isNotEmpty()) {
+            throw ConfigurationValueException("Value at \"$path\" names $unknown, which no entry of an item has; such an entry names only $ITEM_KEYS")
+        }
+        val itemId = map["item"] as? String
+            ?: throw ConfigurationValueException("Value at \"$path\" has no item id; name a type of VersatiaRpg-Items, such as sword_1")
+        if (!ITEM_ID.matches(itemId)) {
+            throw ConfigurationValueException("Value at \"$path\" names \"$itemId\", which is no type id; a type of VersatiaRpg-Items is lowercase letters, digits, _ and -, such as sword_1")
+        }
+        val amount = number(map["amount"], "$path.amount", default = 1)
+        if (amount != 1L) {
+            throw ConfigurationValueException("Value at \"$path\" has an amount of $amount for item $itemId; an item of VersatiaRpg-Items makes one, so leave amount out or give 1")
+        }
+        val parameters = parameters("$path.parameters", map["parameters"])
+        val (buy, sell) = prices(path, map)
+        return ShopEntry(null, 1, buy, sell, item = itemId, parameters = parameters)
+    }
+
+    /** The parameters of an item entry, as its item takes them: each value a whole number or a short word, such as 0 or 8. */
+    private fun parameters(path: String, raw: Any?): Map<String, String> {
+        if (raw == null) return emptyMap()
+        val map = raw as? Map<*, *>
+            ?: throw ConfigurationValueException("Value at \"$path\" is $raw, which is no map; name parameters as {upgradeLevel: 0}")
+        return map.entries.associate { (name, value) ->
+            val key = name as? String
+                ?: throw ConfigurationValueException("Value at \"$path\" has a name $name, which is no text; name parameters as {upgradeLevel: 0}")
+            val text = when (value) {
+                is String -> value
+                is Number -> value.toString()
+                else -> throw ConfigurationValueException("Value at \"$path.$key\" is $value, which is no parameter value; a value is a whole number or a short word, such as 0")
+            }
+            if (!PARAMETER_VALUE.matches(text)) {
+                throw ConfigurationValueException("Value at \"$path.$key\" is \"$text\", which is no parameter value; a value is 1 to 64 lower-case letters, digits, _, - or ., such as 8")
+            }
+            key to text
+        }
+    }
+
+    /** The buy and sell of an entry: at least one, each a positive whole number. */
+    private fun prices(path: String, map: Map<*, *>): Pair<Long?, Long?> {
         val buy = map["buy"]?.let { number(it, "$path.buy") }
         val sell = map["sell"]?.let { number(it, "$path.sell") }
         if (buy != null && buy <= 0) throw ConfigurationValueException("Value at \"$path\" has a buy of $buy, which is not positive")
@@ -67,7 +156,7 @@ internal object ShopEntries {
         if (buy == null && sell == null) {
             throw ConfigurationValueException("Value at \"$path\" has neither buy nor sell; give at least one price")
         }
-        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell)
+        return buy to sell
     }
 
     private fun number(raw: Any?, path: String, default: Long? = null): Long {

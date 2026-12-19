@@ -18,6 +18,9 @@ dependencies {
     // Citizens comes along for the NPC type the hook event carries
     compileOnly(files(rootProject.file("../MaRPG-Quests/build/libs/MaRPG-Quests.jar")))
     compileOnly(libs.citizens) { isTransitive = false }
+    // VersatiaRpg-Items is a soft dependency on the server: entries may sell its items, made and matched by their type
+    // and parameters; without it, shops with such entries do not open
+    compileOnly(project(":items"))
     // /shop, written with the CommandAPI Kotlin DSL, which the JAR carries; CommandAPI is a soft dependency
     compileOnly(libs.commandapi.paper.core)
     implementation(libs.commandapi.kotlin.paper)
