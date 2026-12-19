@@ -27,7 +27,8 @@ import org.bukkit.inventory.ItemStack
  * nothing in the chat; only the log tells of a failed withdrawal or deposit.
  *
  * An entry of a material is the same item as a stack of that material (Bukkit-similar); an entry of an item of
- * VersatiaRpg-Items is the same item as one of its type made with the same parameters, whatever its material.
+ * VersatiaRpg-Items is the same item as one of its type with exactly the parameters the item stores for the entry
+ * (the defaults of config.yml filled in, see ItemParameters), whatever its material.
  */
 @LocalBean
 internal class ShopService(
@@ -97,23 +98,22 @@ internal class ShopService(
 
     /**
      * The entry a stack of the player's own sells as in [shop], null when the shop does not buy it: an item of
-     * VersatiaRpg-Items by its type and parameters, any other stack by its material.
+     * VersatiaRpg-Items by its type and the parameters the entry stores, defaults included; any other stack by its material.
      */
     fun sellEntryOf(shop: Shop, stack: ItemStack): ShopEntry? {
         val typeId = items.typeIdOf(stack)
         return shop.entries.firstOrNull { entry ->
             entry.bought && when (val item = entry.item) {
                 null -> typeId == null && entry.material == stack.type.name.lowercase()
-                else -> typeId == item && parametersMatch(entry.parameters, items.parametersOf(stack))
+                else -> typeId == item && items.parametersOf(stack) == items.storedValues(item, entry.parameters)
             }
         }
     }
 
     /** How many whole units of [entry] the player holds. */
     fun unitsHeld(player: Player, entry: ShopEntry): Int {
-        val matches = matcherOf(entry)
         val template = stackOf(entry)
-        return ShopTransactions.count(slotsOf(player, matches), LiveStack(template, matches)) / template.amount
+        return ShopTransactions.count(slotsOf(player), matcherOf(entry)) / template.amount
     }
 
     /** Buys [units] of [entry] when the wallet and the room allow; otherwise nothing changes and nothing is said. */
@@ -122,9 +122,8 @@ internal class ShopService(
         val total = price * units
         val balance = economy.balance(player) ?: return
         if (balance < total) return
-        val matches = matcherOf(entry)
         val template = stackOf(entry)
-        if (ShopTransactions.spaceFor(slotsOf(player, matches), LiveStack(template, matches)) < template.amount * units) return
+        if (ShopTransactions.spaceFor(slotsOf(player), LiveStack(template)) < template.amount * units) return
         // The stacks are made before the money moves, so a failure to make one takes nothing from the player.
         val stacks = List(units) { if (it == 0) template else stackOf(entry) }
         if (economy.withdraw(player, total) != EconomyResult.DONE) {
@@ -148,15 +147,14 @@ internal class ShopService(
     fun sell(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
         val price = entry.sell ?: return
         if (economy.balance(player) == null) return
-        val matches = matcherOf(entry)
         val template = stackOf(entry)
         val wanted = template.amount * units
-        val slots = slotsOf(player, matches)
-        val held = ShopTransactions.count(slots, LiveStack(template, matches))
-        if (held < wanted) return
+        val matches = matcherOf(entry)
+        val slots = slotsOf(player)
+        if (ShopTransactions.count(slots, matches) < wanted) return
         // The stacks as they were before the sale: when the payment fails, these very items go back, not copies of the entry.
         val before = player.storageSnapshot()
-        ShopTransactions.take(slots, LiveStack(template, matches), wanted)
+        ShopTransactions.take(slots, wanted, matches)
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
         val total = price * units
         if (economy.deposit(player, total) != EconomyResult.DONE) {
@@ -165,36 +163,33 @@ internal class ShopService(
         }
     }
 
-    /** Whether a stack is an item of [entry]: the same material by Bukkit, or the same type and parameters of VersatiaRpg-Items. */
-    private fun matcherOf(entry: ShopEntry): (ItemStack) -> Boolean {
+    /**
+     * Whether a slot holds an item of [entry]: the same material by Bukkit, or the same type and the parameters the
+     * item stores for the entry. A slot that is no live stack holds nothing of it.
+     */
+    private fun matcherOf(entry: ShopEntry): (TradedStack) -> Boolean {
         val typeId = entry.item
         if (typeId == null) {
             val template = entry.stack()
-            return { stack -> stack.isSimilar(template) }
+            return { slot -> slot is LiveStack && slot.stack.isSimilar(template) }
         }
-        return { stack -> items.typeIdOf(stack) == typeId && parametersMatch(entry.parameters, items.parametersOf(stack)) }
+        val stored = items.storedValues(typeId, entry.parameters)
+        return { slot -> slot is LiveStack && items.typeIdOf(slot.stack) == typeId && items.parametersOf(slot.stack) == stored }
     }
 
-    /** The inventory's storage as slots of [matches]; a slot holds the live stack, so the math writes through. */
-    private fun slotsOf(player: Player, matches: (ItemStack) -> Boolean): MutableList<TradedStack?> =
-        player.inventory.storageContents.mapTo(mutableListOf<TradedStack?>()) { stack -> stack?.let { LiveStack(it, matches) } }
+    /** The inventory's storage as slots; a slot holds the live stack, so the math writes through. */
+    private fun slotsOf(player: Player): MutableList<TradedStack?> =
+        player.inventory.storageContents.mapTo(mutableListOf<TradedStack?>()) { stack -> stack?.let { LiveStack(it) } }
 
     companion object {
         const val USE_PERMISSION = "versatia.shops.use"
-
-        /**
-         * Whether an item with the [have] values is an item of an entry that names [wanted]: every name the entry gives must
-         * have the same value on the item; a name the entry leaves out is no condition, so an item may have more of them.
-         */
-        internal fun parametersMatch(wanted: Map<String, String>, have: Map<String, String>): Boolean =
-            wanted.all { (name, value) -> have[name] == value }
 
         /** The contents of the storage of the player's inventory, copied, so that it can be put back as it was. */
         private fun Player.storageSnapshot(): Array<ItemStack?> = inventory.storageContents.map { it?.clone() }.toTypedArray()
     }
 
-    /** A [TradedStack] over a live inventory stack: the same item when [matches] says so, amounts write through. */
-    private class LiveStack(val stack: ItemStack, private val matches: (ItemStack) -> Boolean) : TradedStack {
+    /** A [TradedStack] over a live inventory stack; amounts write through, and stacks merge by Bukkit's similarity. */
+    private class LiveStack(val stack: ItemStack) : TradedStack {
         override var amount: Int
             get() = stack.amount
             set(value) {
@@ -202,6 +197,6 @@ internal class ShopService(
             }
         override val max: Int
             get() = stack.maxStackSize
-        override fun sameAs(other: TradedStack) = other is LiveStack && matches(other.stack)
+        override fun sameAs(other: TradedStack) = other is LiveStack && stack.isSimilar(other.stack)
     }
 }
