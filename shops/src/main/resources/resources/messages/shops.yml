@@ -1,0 +1,31 @@
+# Teksty VersatiaRpg-Shops. {shop} to id sklepu, {item} przedmiot, {price} i {money}
+# kwoty z nazwą waluty, {balance} stan sakiewki.
+
+# /shop open <id>, hook open-shop i API: {shop} to id sklepu
+open:
+  unknown: "<negative>Nie ma sklepu {shop}.</negative>"
+  no-permission: "<negative>Nie możesz korzystać ze sklepów.</negative>"
+  no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
+
+# Kupno i sprzedaż: {item} to przedmiot, {price} cena, {money} zapłacono, {balance} stan sakiewki
+trade:
+  bought: "<positive>Kupiono {item} za {price}.</positive>"
+  sold: "<positive>Sprzedano {item} za {price}.</positive>"
+  no-money: "<negative>Brakuje ci {price}, masz {balance}.</negative>"
+  no-room: "<negative>Nie masz miejsca w ekwipunku.</negative>"
+  no-item: "<negative>Nie masz {item}.</negative>"
+  economy-failed: "<negative>Transakcja się nie powiodła, spróbuj za chwilę.</negative>"
+
+# Okno sklepu i /shop: {shop} to tytuł albo id sklepu, {money} stan sakiewki, {price} cena wpisu
+shop:
+  title: "<heading>{shop}</heading>"
+  balance: "<label>Sakiewka:</label> {money}"
+  close: "<neutral>Zamknij</neutral>"
+  empty: "<hint>Ten sklep świeci pustkami.</hint>"
+  buy-button: "<accent>[Kup {price}]</accent>"
+  sell-button: "<accent>[Sprzedaj {price}]</accent>"
+  not-for-sale: "<negative>{item} nie jest na sprzedaż.</negative>"
+  not-bought: "<negative>{item} nie jest skupowane.</negative>"
+  who: "<negative>Tylko gracz otworzy sklep.</negative>"
+  list-heading: "<heading>Sklepy:</heading>"
+  list-line: "<neutral><label>•</label> {shop}</neutral>"

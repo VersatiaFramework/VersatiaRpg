@@ -1,0 +1,22 @@
+name: VersatiaRpg-Shops
+version: '${version}'
+main: dev.versatia.rpg.shops.ShopsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: "Sklepy u NPC: kupno i sprzedaż przedmiotów za sakiewkę postaci, otwierane hookiem z dialogów."
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore
+  - VersatiaEconomy
+# Optional: CommandAPI registers /shop; with MaRPG-Quests, its dialogues open shops with the open-shop hook
+softdepend:
+  - CommandAPI
+  - MaRPG-Quests
+permissions:
+  versatia.shops.use:
+    description: Pozwala kupować i sprzedawać w sklepach.
+    default: true
+  versatia.shops.command.shop:
+    description: Pozwala otwierać sklepy komendą /shop.
+    default: true
