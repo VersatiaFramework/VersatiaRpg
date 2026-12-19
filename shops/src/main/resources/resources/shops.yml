@@ -4,11 +4,14 @@
 # sprzedawanego stosu; buy to cena kupna (gracz płaci), sell to cena skupu (sklep płaci).
 # Brak buy znaczy, że tego nie kupisz, brak sell, że tego nie sprzedasz. Ceny to całe
 # poteflony sakiewki postaci (VersatiaEconomy).
+# Sklep wciąga też archetypy z archetypes/ (np. swords.yml): `archetypes: [swords]`,
+# wyrzuca z nich wpisy przez `remove: [stone_sword]` i zmienia ceny przez
+# `prices: {iron_sword: {buy: 120}}` (wartość podmienia, null zdejmuje, brak zostawia).
 shops: {}
 #shops:
 #  kowal-talmeria:
 #    title: "Kowal"
+#    archetypes: [swords]
 #    entries:
-#      - {material: iron_sword, amount: 1, buy: 50, sell: 10}
 #      - {material: bread, amount: 5, buy: 8}
 #      - {material: iron_ingot, amount: 1, sell: 4}

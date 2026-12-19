@@ -23,7 +23,7 @@ class SoftDependenciesTest {
     fun `the command needs CommandAPI, the hook MaRPG-Quests, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("ShopCommand"))
         assertEquals(setOf("MaRPG-Quests"), conditionsOf("ShopHooks"))
-        for (name in listOf("Shops", "ShopService", "ShopDialogs", "ShopSettings")) {
+        for (name in listOf("Shops", "ShopService", "ShopWindows", "ShopSettings", "ShopCatalog", "Archetypes")) {
             assertEquals(emptySet(), conditionsOf(name), name)
         }
     }

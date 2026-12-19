@@ -16,6 +16,6 @@ class ShippedFilesTest {
         val key = Regex("messages\\[\"((?:shop|trade|open)(?:\\.[a-z-]+)+)\"\\]")
         val named = File("src/main/kotlin").walk().filter { it.extension == "kt" }.flatMap { file -> key.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(named.size >= 10, "found only $named in the sources")
-        for (name in named) assertTrue(messages.isString(name), "messages/shops.yml lacks $name")
+        for (name in named) assertTrue(messages.isString(name) || messages.isList(name), "messages/shops.yml lacks $name")
     }
 }

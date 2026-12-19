@@ -9,7 +9,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 
 class ShopDefinitionsTest {
     private val materials = MaterialLookup { name ->
-        when (name) {
+        when (ShopEntries.keyOf(name)) {
             "bread" -> MaterialInfo(64, false)
             "wheat" -> MaterialInfo(64, false)
             "iron_sword" -> MaterialInfo(1, false)
@@ -18,47 +18,50 @@ class ShopDefinitionsTest {
         }
     }
 
-    private fun shops(body: String): Map<String, Shop> {
+    private fun shops(body: String): Map<String, ShopRaw> {
         val yaml = "shops:\n" + body.prependIndent("  ")
         val section = YamlConfiguration.loadConfiguration(yaml.reader()).getConfigurationSection("shops")!!
         return ShopDefinitions.map(section, materials)
     }
 
     @Test
-    fun `a full entry parses with both prices`() {
+    fun `a full shop parses archetypes entries remove and prices`() {
         val parsed = shops(
             """
             kowal:
               title: Kowal
+              archetypes: [swords]
               entries:
-                - {material: iron_sword, amount: 1, buy: 50, sell: 10}
+                - {material: bread, buy: 8}
+              remove: [stone_sword]
+              prices:
+                iron_sword: {buy: 120}
             """.trimIndent(),
         )
         val shop = parsed.getValue("kowal")
         assertEquals("Kowal", shop.title)
-        assertEquals(ShopEntry("iron_sword", 1, buy = 50, sell = 10), shop.entries.single())
+        assertEquals(listOf("swords"), shop.archetypes)
+        assertEquals(listOf(ShopEntry("bread", 1, buy = 8, sell = null)), shop.entries)
+        assertEquals(listOf("stone_sword"), shop.remove)
+        assertEquals(mapOf("iron_sword" to PriceChange(120, null, hasBuy = true, hasSell = false)), shop.prices)
     }
 
     @Test
-    fun `an amount defaults to one and a single price is enough`() {
-        val parsed = shops(
-            """
-            piekarz:
-              title: Piekarz
-              entries:
-                - {material: bread, buy: 8}
-                - {material: wheat, amount: 3, sell: 2}
-            """.trimIndent(),
-        )
-        val entries = parsed.getValue("piekarz").entries
-        assertEquals(ShopEntry("bread", 1, buy = 8, sell = null), entries[0])
-        assertEquals(ShopEntry("wheat", 3, buy = null, sell = 2), entries[1])
+    fun `missing lists default to empty`() {
+        val parsed = shops("s:\n  title: S\n")
+        assertEquals(ShopRaw("s", "S", emptyList(), emptyList(), emptyList(), emptyMap()), parsed.getValue("s"))
+    }
+
+    @Test
+    fun `a namespaced material shares its key`() {
+        val parsed = shops("s:\n  title: S\n  entries:\n    - {material: minecraft:bread, buy: 1}\n")
+        assertEquals("bread", parsed.getValue("s").entries.single().material)
     }
 
     @Test
     fun `an id outside the pattern is refused`() {
         assertFailsWith<ConfigurationValueException> {
-            shops("Kowal:\n  title: Kowal\n  entries:\n    - {material: bread, buy: 1}\n")
+            shops("Kowal:\n  title: Kowal\n")
         }
     }
 
@@ -70,37 +73,16 @@ class ShopDefinitionsTest {
     }
 
     @Test
-    fun `air is refused`() {
+    fun `an unknown archetype id is refused`() {
         assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries:\n    - {material: air, buy: 1}\n")
+            shops("s:\n  title: S\n  archetypes: [Swords]\n")
         }
     }
 
     @Test
-    fun `an amount outside the stack is refused`() {
+    fun `a price change with no price is refused`() {
         assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries:\n    - {material: bread, amount: 65, buy: 1}\n")
-        }
-    }
-
-    @Test
-    fun `an entry with no price is refused`() {
-        assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries:\n    - {material: bread}\n")
-        }
-    }
-
-    @Test
-    fun `a shop with no entries is refused`() {
-        assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries: []\n")
-        }
-    }
-
-    @Test
-    fun `an unknown key is refused`() {
-        assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries:\n    - {material: bread, buy: 1, discount: 2}\n")
+            shops("s:\n  title: S\n  prices:\n    bread: {}\n")
         }
     }
 

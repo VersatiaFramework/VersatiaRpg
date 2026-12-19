@@ -1,5 +1,9 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.jvm.tasks.Jar
+
 plugins {
     id("versatia-rpg-plugin")
+    alias(libs.plugins.shadow)
 }
 
 // The starter brings VersatiaAPI (with the Paper API and Kotlin) and the Database module's API, for compilation
@@ -7,6 +11,7 @@ plugins {
 dependencies {
     compileOnly(libs.versatia.starter)
     ksp(libs.versatia.ksp)
+    implementation(libs.invui)
     // VersatiaEconomy is a required dependency on the server: the wallets shops pay into and take from
     compileOnly(files(rootProject.file("../VersatiaEconomy/build/libs/VersatiaEconomy.jar")))
     // MaRPG-Quests is a soft dependency on the server: its dialogues open shops with the open-shop hook;
@@ -23,4 +28,34 @@ dependencies {
     testImplementation(libs.paper.api)
     testImplementation(libs.mockbukkit)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+// The plugin JAR: this plugin's classes plus InvUI, relocated so that every plugin keeps its own copy.
+// InvUI is compiled against Mojang-mapped server internals, so Paper must not remap the JAR.
+tasks.named<ShadowJar>("shadowJar") {
+    archiveClassifier = ""
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    dependencies {
+        include(dependency("xyz.xenondevs.invui:invui"))
+        include(dependency("dev.jorel:commandapi-kotlin-.*"))
+    }
+    relocate("xyz.xenondevs.invui", "dev.versatia.rpg.shops.libs.invui")
+    manifest {
+        attributes("paperweight-mappings-namespace" to "mojang")
+    }
+}
+
+// The plain JAR holds this plugin's classes only, like the published artifact; the shadow JAR is the installable one.
+tasks.named<Jar>("jar") {
+    archiveClassifier = "plain"
+}
+
+// The installable JAR carries InvUI: the shadow output joins pluginJar (own classes and the CommandAPI DSL
+// deduplicated), with the Mojang-mappings marker InvUI needs, so Paper does not remap its server references.
+tasks.named<Jar>("pluginJar") {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes("paperweight-mappings-namespace" to "mojang")
+    }
+    from(project.zipTree(tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile }.map { it.asFile }))
 }

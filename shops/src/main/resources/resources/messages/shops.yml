@@ -1,5 +1,5 @@
-# Teksty VersatiaRpg-Shops. {shop} to id sklepu, {item} przedmiot, {price} i {money}
-# kwoty z nazwą waluty, {balance} stan sakiewki.
+# Teksty VersatiaRpg-Shops. {shop} to tytuł albo id sklepu, {item} przedmiot, {count} sztuk,
+# {price} cena z nazwą waluty, {money} stan sakiewki, {missing} brakujących sztuk.
 
 # /shop open <id>, hook open-shop i API: {shop} to id sklepu
 open:
@@ -7,25 +7,30 @@ open:
   no-permission: "<negative>Nie możesz korzystać ze sklepów.</negative>"
   no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
 
-# Kupno i sprzedaż: {item} to przedmiot, {price} cena, {money} zapłacono, {balance} stan sakiewki
+# Kupno i sprzedaż: {item} to przedmiot, {count} sztuk, {price} cena, {missing} brakujących sztuk
 trade:
-  bought: "<positive>Kupiono {item} za {price}.</positive>"
-  sold: "<positive>Sprzedano {item} za {price}.</positive>"
+  bought: "<positive>Kupiono {count}× {item} za {price}.</positive>"
+  sold: "<positive>Sprzedano {count}× {item} za {price}.</positive>"
   no-money: "<negative>Brakuje ci {price}, masz {balance}.</negative>"
   no-room: "<negative>Nie masz miejsca w ekwipunku.</negative>"
-  no-item: "<negative>Nie masz {item}.</negative>"
+  no-item: "<negative>Brakuje ci {count}× {item}.</negative>"
   economy-failed: "<negative>Transakcja się nie powiodła, spróbuj za chwilę.</negative>"
 
-# Okno sklepu i /shop: {shop} to tytuł albo id sklepu, {money} stan sakiewki, {price} cena wpisu
+# Okno skrzyni i /shop: {shop} to tytuł albo id sklepu, {money} stan sakiewki, {price} cena wpisu
 shop:
   title: "<heading>{shop}</heading>"
   balance: "<label>Sakiewka:</label> {money}"
-  close: "<neutral>Zamknij</neutral>"
-  empty: "<hint>Ten sklep świeci pustkami.</hint>"
-  buy-button: "<accent>[Kup {price}]</accent>"
-  sell-button: "<accent>[Sprzedaj {price}]</accent>"
+  balance-lore:
+    - "<hint>Kliknij towar, żeby kupić: LPM jeden, Shift+LPM dziesięć.</hint>"
+    - "<hint>Kliknij swój przedmiot, żeby sprzedać: LPM jeden, Shift+LPM wszystko.</hint>"
+  empty: "<negative>Ten sklep świeci pustkami.</negative>"
+  broken: "<negative>Sklep {shop} jest zepsuty, zgłoś to obsłudze.</negative>"
   not-for-sale: "<negative>{item} nie jest na sprzedaż.</negative>"
   not-bought: "<negative>{item} nie jest skupowane.</negative>"
+  lore-buy: "<gold>Kupno: {price}</gold>"
+  lore-sell: "<gold>Skup: {price}</gold>"
+  lore-buy-hint: "<hint>LPM: kup, Shift+LPM: kup 10</hint>"
+  lore-sell-hint: "<hint>LPM: sprzedaj, Shift+LPM: sprzedaj wszystko</hint>"
   who: "<negative>Tylko gracz otworzy sklep.</negative>"
   list-heading: "<heading>Sklepy:</heading>"
   list-line: "<neutral><label>•</label> {shop}</neutral>"

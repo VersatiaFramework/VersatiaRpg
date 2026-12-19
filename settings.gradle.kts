@@ -19,6 +19,8 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/")
         // Citizens, whose NPCs complete objectives of VersatiaRpg-Quests
         maven("https://maven.citizensnpcs.co/repo") { content { includeGroup("net.citizensnpcs") } }
+        // InvUI is published only in its own repository; only the shops module shades it (relocated)
+        maven("https://repo.xenondevs.xyz/releases/") { content { includeGroup("xyz.xenondevs.invui") } }
     }
 
     // Shared versions and the Versatia artifacts; versatiaVersion is set in gradle.properties

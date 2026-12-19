@@ -4,88 +4,144 @@ import dev.versatia.di.LocalBean
 import dev.versatia.economy.CharacterEconomy
 import dev.versatia.economy.EconomyResult
 import dev.versatia.messages.Messages
+import dev.versatia.rpg.shops.config.Archetypes
 import dev.versatia.rpg.shops.config.Shop
+import dev.versatia.rpg.shops.config.ShopCatalog
 import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.rpg.shops.config.ShopSettings
 import dev.versatia.rpg.shops.trade.ShopTransactions
 import dev.versatia.rpg.shops.trade.TradedStack
 import dev.versatia.text.arg
+import dev.versatia.util.config.ConfigurationValueException
 import java.util.logging.Level
 import java.util.logging.Logger
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 
 /**
- * Buying and selling at the shops of shops.yml, for the wallet of the character the player plays. Every call runs
- * on the server thread: balance, withdrawal and deposit are memory-only, and the inventory is read and written back
- * with nothing in between, so a buy or a sell moves everything or nothing. Returns the status line the window shows.
+ * Buying and selling at the resolved shops, for the wallet of the character the player plays. Every call runs on
+ * the server thread: balance, withdrawal and deposit are memory-only, and the inventory is read and written back
+ * with nothing in between, so a buy or a sell moves everything or nothing. Outcomes go to the chat.
  */
 @LocalBean
 internal class ShopService(
     private val settings: ShopSettings,
+    private val archetypes: Archetypes,
+    private val catalog: ShopCatalog,
     private val economy: CharacterEconomy,
     private val messages: Messages,
     private val logger: Logger,
 ) {
     fun ids(): Set<String> = settings.shops.keys.toSortedSet()
 
-    fun shop(id: String): Shop? = settings.shops[id]
+    fun archetypeIds(): Set<String> = archetypes.ids()
 
-    /** The shop [id] for [player], or null after telling them why they cannot trade now. */
-    fun shopFor(player: Player, id: String): Shop? = when {
-        !player.hasPermission(USE_PERMISSION) -> {
-            messages["open.no-permission"].send(player)
-            null
-        }
-        economy.balance(player) == null -> {
-            messages["open.no-character"].send(player)
-            null
-        }
-        else -> settings.shops[id] ?: run {
-            messages["open.unknown"].send(player, arg("shop", id))
+    /** The resolved shop [id] without player checks, or null when it has none or does not resolve. */
+    fun peek(id: String): Shop? {
+        val raw = settings.shops[id] ?: return null
+        return try {
+            catalog.resolve(raw, archetypes.ids().associateWith { archetypes.entries(it)!! })
+        } catch (exception: ConfigurationValueException) {
+            logger.log(Level.SEVERE, "Could not resolve shop $id: ${exception.message}")
             null
         }
     }
 
-    fun buy(player: Player, shop: Shop, entry: ShopEntry): Component {
-        val price = entry.buy ?: return messages["shop.not-for-sale"].get(arg("item", entry.stack()))
-        val balance = economy.balance(player) ?: return messages["open.no-character"].get()
-        if (balance < price) return messages["trade.no-money"].get(arg("price", economy.format(price)), arg("balance", economy.format(balance)))
-        val stack = entry.stack()
-        val room = player.inventory.storageContents.map { it?.let(::LiveStack) }
-        if (!ShopTransactions.fits(room, LiveStack(stack))) return messages["trade.no-room"].get()
-        if (economy.withdraw(player, price) != EconomyResult.DONE) {
-            logger.log(Level.SEVERE, "Could not take $price from player ${player.uniqueId} for shop ${shop.id}.")
-            return messages["trade.economy-failed"].get()
+    /** The resolved shop [id] for [player], or null after telling them why they cannot trade now. */
+    fun shopFor(player: Player, id: String): Shop? {
+        if (!player.hasPermission(USE_PERMISSION)) {
+            messages["open.no-permission"].send(player)
+            return null
         }
-        val leftovers = player.inventory.addItem(stack)
+        if (economy.balance(player) == null) {
+            messages["open.no-character"].send(player)
+            return null
+        }
+        if (settings.shops[id] == null) {
+            messages["open.unknown"].send(player, arg("shop", id))
+            return null
+        }
+        val resolved = peek(id) ?: run {
+            messages["shop.broken"].send(player, arg("shop", id))
+            return null
+        }
+        if (resolved.entries.isEmpty()) {
+            messages["shop.empty"].send(player)
+            return null
+        }
+        return resolved
+    }
+
+    /** How many whole units of [entry] the player holds. */
+    fun unitsHeld(player: Player, entry: ShopEntry): Int {
+        val template = entry.stack()
+        val slots = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }
+        return ShopTransactions.count(slots, LiveStack(template)) / template.amount
+    }
+
+    fun buy(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
+        val price = entry.buy ?: run {
+            messages["shop.not-for-sale"].send(player, arg("item", entry.stack()))
+            return
+        }
+        val total = price * units
+        val balance = economy.balance(player) ?: run {
+            messages["open.no-character"].send(player)
+            return
+        }
+        if (balance < total) {
+            messages["trade.no-money"].send(player, arg("price", economy.format(total)), arg("balance", economy.format(balance)))
+            return
+        }
+        val stack = entry.stack()
+        val room = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }
+        if (ShopTransactions.spaceFor(room, LiveStack(stack)) < stack.amount * units) {
+            messages["trade.no-room"].send(player)
+            return
+        }
+        if (economy.withdraw(player, total) != EconomyResult.DONE) {
+            logger.log(Level.SEVERE, "Could not take $total from player ${player.uniqueId} for shop ${shop.id}.")
+            messages["trade.economy-failed"].send(player)
+            return
+        }
+        val leftovers = buildList { repeat(units) { addAll(player.inventory.addItem(entry.stack()).values) } }
         if (leftovers.isNotEmpty()) {
             // The room counted above is gone: a concurrent change, which the server thread makes unlikely.
-            logger.log(Level.SEVERE, "Bought ${stack.amount} x ${stack.type} at shop ${shop.id} did not fit player ${player.uniqueId}; gave the money back.")
-            economy.deposit(player, price)
-            return messages["trade.economy-failed"].get()
+            logger.log(Level.SEVERE, "Bought $units x ${stack.type} at shop ${shop.id} did not fit player ${player.uniqueId}; gave the money back.")
+            economy.deposit(player, total)
+            messages["trade.economy-failed"].send(player)
+            return
         }
-        return messages["trade.bought"].get(arg("item", stack), arg("price", economy.format(price)))
+        messages["trade.bought"].send(player, arg("item", stack), arg("count", stack.amount * units), arg("price", economy.format(total)))
     }
 
-    fun sell(player: Player, shop: Shop, entry: ShopEntry): Component {
-        val price = entry.sell ?: return messages["shop.not-bought"].get(arg("item", entry.stack()))
-        if (economy.balance(player) == null) return messages["open.no-character"].get()
+    fun sell(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
+        val price = entry.sell ?: run {
+            messages["shop.not-bought"].send(player, arg("item", entry.stack()))
+            return
+        }
+        if (economy.balance(player) == null) {
+            messages["open.no-character"].send(player)
+            return
+        }
         val template = entry.stack()
+        val wanted = template.amount * units
         val slots = player.inventory.storageContents.map { it?.let(::LiveStack) as TradedStack? }.toMutableList()
         val held = ShopTransactions.count(slots, LiveStack(template))
-        if (held < template.amount) {
-            return messages["trade.no-item"].get(arg("item", template), arg("count", template.amount - held))
+        if (held < wanted) {
+            messages["trade.no-item"].send(player, arg("item", template), arg("count", wanted - held))
+            return
         }
-        ShopTransactions.take(slots, LiveStack(template), template.amount)
+        ShopTransactions.take(slots, LiveStack(template), wanted)
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
-        if (economy.deposit(player, price) != EconomyResult.DONE) {
-            logger.log(Level.SEVERE, "Could not pay $price to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
-            player.inventory.addItem(template)
-            return messages["trade.economy-failed"].get()
+        val total = price * units
+        if (economy.deposit(player, total) != EconomyResult.DONE) {
+            logger.log(Level.SEVERE, "Could not pay $total to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
+            repeat(units) { player.inventory.addItem(entry.stack()) }
+            messages["trade.economy-failed"].send(player)
+            return
         }
-        return messages["trade.sold"].get(arg("item", template), arg("price", economy.format(price)))
+        messages["trade.sold"].send(player, arg("item", template), arg("count", wanted), arg("price", economy.format(total)))
     }
 
     companion object {

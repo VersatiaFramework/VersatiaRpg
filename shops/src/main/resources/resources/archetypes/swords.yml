@@ -1,0 +1,9 @@
+# Archetyp "swords": miecze z cenami. Sklep wciąga go przez `archetypes: [swords]`,
+# usuwa z niego wpisy przez `remove: [stone_sword]` i zmienia ceny przez
+# `prices: {iron_sword: {buy: 120}}` (wartość podmienia cenę, null ją zdejmuje).
+entries:
+  - {material: wooden_sword, amount: 1, buy: 50, sell: 20}
+  - {material: stone_sword, amount: 1, buy: 100, sell: 40}
+  - {material: iron_sword, amount: 1, buy: 150, sell: 60}
+  - {material: diamond_sword, amount: 1, buy: 200, sell: 80}
+  - {material: netherite_sword, amount: 1, buy: 250, sell: 100}
