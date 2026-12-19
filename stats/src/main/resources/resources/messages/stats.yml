@@ -20,3 +20,22 @@ sheet:
   multiply-total: "{source} ×{factor}"
   who: '<negative>Name a player: <accent>/stats \<player></accent>'
   offline: "<negative>{name} is not online."
+
+# The distribution window and the stats icon in the crafting grid: {points} is the pool left to give out (negative
+# while a character holds more than its level earned), {stat} a stat's name, {value} its staged points
+points:
+  title: "<heading>Statystyki</heading>"
+  pool: "<label>Punkty do rozdania:</label> {points}"
+  hint: "<hint>Kliknij + albo −, a na końcu Zatwierdź.</hint>"
+  deficit: "<negative>Brakuje {points} — odejmij punkty minusem, żeby wyrównać.</negative>"
+  saved: "<positive>Zapisano.</positive>"
+  confirm: "<positive>Zatwierdź</positive>"
+  minus: "<negative>−</negative>"
+  minus-off: "<hint>−</hint>"
+  plus: "<positive>+</positive>"
+  plus-off: "<hint>+</hint>"
+  no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
+  not-loaded: "<negative>Punkty postaci jeszcze się ładują — spróbuj za chwilę.</negative>"
+  icon-title: "<label>Statystyki</label>"
+  icon-pool: "<label>Punkty do rozdania:</label> {points}"
+  icon-hint: "<hint>Kliknij, żeby rozdać punkty</hint>"

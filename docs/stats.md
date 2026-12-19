@@ -43,6 +43,29 @@ after the join.
 in `messages/stats.yml` (`stat.<namespace>.<name>`), or the start fails, naming it; a vanilla attribute
 takes its name from each player's game language, unless the file names it too (`stat.minecraft.armor`). `/stats` shows one's own stats, `/stats <player>` anyone's.
 
+## Character points
+
+With VersatiaRpg-Characters on the server, a character also holds points of five stats (`dexterity`, `agility`,
+`constitution`, `strength`, `intelligence`), saved per character in `{prefix}character_stats` and given to its player
+as the `character` part, beside what items and bonuses give. They are loaded while the character is played and gone
+when it is left, deleted or its player leaves. The pool left to give out is never stored: it is `points.starting`
+(a character begins with 30) plus `points.per-level` (default 1) for every experience level beyond the
+first, minus all points already given out, each of the five stats naming in stats.yml the stat its points add to.
+The pool is therefore always in step with the character's level, however the level changed; it can go negative when
+a character holds more than its level earned, such as after a lost level. `StatPoints` is the API other plugins
+read and set them by; `set` is absolute per stat, `save` refuses points beyond what the level earned.
+
+## The distribution window
+
+A character's player carries a stats icon pinned in the bottom-right slot of the crafting grid (under the quest
+journal's slot, if one sits there), its stack size the pool left (1–64; the exact pool is in its lore). Clicking it,
+left or right, opens a dialog listing the five stats with their points: `+` stages a point while the pool is above
+zero, `-` takes a staged point back, and only going below the points saved at opening is refused — unless the pool
+is below zero, where `-` may take points below the saved ones by the deficit to even it out. `Zatwierdź` saves the
+staged points for good and refuses below zero; the window then shows the saved points. A click redraws the window
+with the new staged points, so nothing is ever saved by accident. Without the pool (no character, points still
+loading) the window says so instead of opening.
+
 ## Corner cases
 
 - **An attribute the entity lacks** takes no part, and the modifier is left out.

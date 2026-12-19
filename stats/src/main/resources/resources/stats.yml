@@ -6,3 +6,16 @@ stats: {}
 #stats:
 #  rpg:critical_chance: {default: 0, min: 0, max: 100}
 #  rpg:monster_damage: {default: 0}
+
+# The points of a character (VersatiaRpg-Characters): five stats whose points a character holds, saved per character.
+# starting is the pool at experience level 1, per-level what every further level adds; the pool left to give out is
+# starting + (level - 1) x per-level - the points already given to the five stats (stored nowhere). Each stat below
+# names the stat of this file its points add to, an id namespace:name outside the minecraft namespace.
+points:
+  starting: 30
+  per-level: 1
+  dexterity: marpg:dexterity
+  agility: marpg:agility
+  constitution: marpg:constitution
+  strength: marpg:strength
+  intelligence: marpg:intelligence
