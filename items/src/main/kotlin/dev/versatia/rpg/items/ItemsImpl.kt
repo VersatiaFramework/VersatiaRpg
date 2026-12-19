@@ -24,6 +24,8 @@ internal class ItemsImpl(
 ) : Items {
     override val types get() = itemTypes.all
 
+    override val parameterDefaults get() = itemTypes.parameterDefaults
+
     override fun create(typeId: String, amount: Int, parameters: Map<String, String>): ItemStack {
         val type = requireNotNull(types[typeId]) { "items.yml has no type $typeId (types: ${types.keys.joinToString().ifEmpty { "none" }})" }
         val item = itemTypes.create(type, amount, parameters)

@@ -43,7 +43,8 @@ internal class ItemsBridge(private val items: Items) : ItemsLink {
         val known = type.requiredParameters + type.optionalParameters
         val unknown = parameters.keys - known.toSet()
         if (unknown.isNotEmpty()) return "$typeId takes no parameter $unknown"
-        val missing = type.requiredParameters - parameters.keys
+        // A required parameter with a default in parameter-defaults of config.yml is not missing: the item is made with it
+        val missing = type.requiredParameters - parameters.keys - items.parameterDefaults.keys
         if (missing.isNotEmpty()) return "$typeId needs the parameters $missing"
         return null
     }

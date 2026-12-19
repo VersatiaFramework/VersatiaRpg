@@ -55,6 +55,9 @@ internal class ItemTypes(
     /** The parameters plugins added that items of [type] may be made with, by name; one of the type's own name is the type's. */
     fun addedTo(type: ItemType) = extensions.parameters.filter { (name, parameter) -> name !in type.parameters && parameter.appliesTo(type) }
 
+    /** The defaults of config.yml for required parameters, by name. */
+    val parameterDefaults: Map<String, String> get() = settings.parameterDefaults
+
     /** [given] with the defaults of config.yml for the [required] parameters it leaves out. */
     fun withDefaults(required: List<String>, given: Map<String, String>) = settings.parameterDefaults.filterKeys { it in required } + given
 
