@@ -87,6 +87,63 @@ class ShopDefinitionsTest {
     }
 
     @Test
+    fun `an item entry names its type and parameters and needs no material`() {
+        val parsed = shops("s:\n  title: S\n  entries:\n    - {item: sword_1, parameters: {upgradeLevel: 0}, buy: 120, sell: 45}\n")
+        val entry = parsed.getValue("s").entries.single()
+        assertEquals(ShopEntry(null, 1, buy = 120, sell = 45, item = "sword_1", parameters = mapOf("upgradeLevel" to "0")), entry)
+        assertEquals("item:sword_1/upgradeLevel=0", entry.key)
+    }
+
+    @Test
+    fun `an item entry without parameters has none`() {
+        val entry = shops("s:\n  title: S\n  entries:\n    - {item: bow_1, buy: 140}\n").getValue("s").entries.single()
+        assertEquals(emptyMap(), entry.parameters)
+        assertEquals("item:bow_1", entry.key)
+    }
+
+    @Test
+    fun `an entry naming both a material and an item is refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {material: bread, item: sword_1, buy: 1}\n")
+        }
+    }
+
+    @Test
+    fun `an entry naming neither a material nor an item is refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {buy: 1}\n")
+        }
+    }
+
+    @Test
+    fun `parameters on a material entry are refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {material: bread, parameters: {upgradeLevel: 0}, buy: 1}\n")
+        }
+    }
+
+    @Test
+    fun `an item entry of more than one is refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {item: sword_1, amount: 2, buy: 1}\n")
+        }
+    }
+
+    @Test
+    fun `an item id outside the pattern is refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {item: Sword_1, buy: 1}\n")
+        }
+    }
+
+    @Test
+    fun `a parameter value outside the pattern is refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {item: sword_1, parameters: {upgradeLevel: \"a b\"}, buy: 1}\n")
+        }
+    }
+
+    @Test
     fun `a missing section maps to no shops`() {
         val empty = YamlConfiguration()
         assertNull(empty.getConfigurationSection("shops"))

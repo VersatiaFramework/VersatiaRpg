@@ -1,0 +1,11 @@
+# Archetyp "bronie_t1": bronie MaRPG pierwszego tieru, poziom 1, ulepszenie +0 (łuk też). Każdy wpis to przedmiot
+# VersatiaRpg-Items: item to typ z items.yml, parameters to jego wartości (upgradeLevel 0 = +0), amount zostaje 1.
+# Ceny to placeholdery do strojenia.
+entries:
+  - {item: sword_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 120, sell: 45}
+  - {item: axe_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 120, sell: 45}
+  - {item: hammer_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 120, sell: 45}
+  - {item: dagger_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 90, sell: 35}
+  - {item: spear_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 120, sell: 45}
+  - {item: staff_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 120, sell: 45}
+  - {item: bow_1, parameters: {upgradeLevel: 0}, amount: 1, buy: 140, sell: 55}

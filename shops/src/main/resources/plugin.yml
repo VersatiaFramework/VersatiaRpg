@@ -9,10 +9,12 @@ description: "Sklepy u NPC: kupno i sprzedaż przedmiotów za sakiewkę postaci,
 depend:
   - VersatiaCore
   - VersatiaEconomy
-# Optional: CommandAPI registers /shop; with MaRPG-Quests, its dialogues open shops with the open-shop hook
+# Optional: CommandAPI registers /shop; with MaRPG-Quests, its dialogues open shops with the open-shop hook;
+# with VersatiaRpg-Items, entries may sell its items (without it, such shops say they are broken in the log)
 softdepend:
   - CommandAPI
   - MaRPG-Quests
+  - VersatiaRpg-Items
 permissions:
   versatia.shops.use:
     description: Pozwala kupować i sprzedawać w sklepach.

@@ -32,7 +32,8 @@ internal data class ShopRaw(
  */
 internal object ShopDefinitions : SectionMapper<Map<String, ShopRaw>>() {
     private val ID = Regex("[a-z0-9][a-z0-9_-]*")
-    private val MATERIAL = Regex("[a-z0-9_:]+")
+    /** A material's name, or the key of an item entry (`item:sword_1/upgradeLevel=0`). */
+    private val MATERIAL = Regex("[a-z0-9_:/=.-]+")
 
     override fun map(section: ConfigurationSection) = map(section, ShopEntries.BukkitMaterials)
 

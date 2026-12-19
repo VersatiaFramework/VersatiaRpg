@@ -114,4 +114,12 @@ class ShopCatalogTest {
             )
         }
     }
+
+    @Test
+    fun `an item and a material of one name stay two entries`() {
+        val item = ShopEntry(null, 1, buy = 120, sell = 45, item = "sword_1", parameters = mapOf("upgradeLevel" to "0"))
+        val shop = catalog.resolve(raw(entries = listOf(ShopEntry("sword_1", 1, buy = 10, sell = null), item)), emptyMap())
+        assertEquals(listOf("sword_1", "item:sword_1/upgradeLevel=0"), shop.entries.map { it.key })
+        assertEquals(listOf<ShopEntry>(ShopEntry("sword_1", 1, buy = 10, sell = null), item), shop.entries)
+    }
 }

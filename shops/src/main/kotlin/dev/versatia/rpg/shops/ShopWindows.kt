@@ -4,7 +4,6 @@ import dev.versatia.di.LocalBean
 import dev.versatia.economy.CharacterEconomy
 import dev.versatia.messages.Messages
 import dev.versatia.rpg.shops.config.Shop
-import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -70,9 +69,9 @@ internal class ShopWindows(
         val line = when {
             entry.forSale -> messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!)))
             entry.bought -> messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))
-            else -> return entry.stack()
+            else -> return service.stackOf(entry)
         }
-        return withLore(entry.stack(), listOf(line))
+        return withLore(service.stackOf(entry), listOf(line))
     }
 
     private fun balanceStack(view: View): ItemStack {
@@ -83,7 +82,7 @@ internal class ShopWindows(
     /** A stack of the player's own inventory shows only its price to sell, when the shop buys it. */
     private fun inventoryStack(view: View, index: Int): ItemStack? {
         val stack = view.inventory[storageSlot(index)]?.clone() ?: return null
-        val entry = view.sellable[stack.type.name.lowercase()] ?: return stack
+        val entry = service.sellEntryOf(view.shop, stack) ?: return stack
         return withLore(stack, listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))))
     }
 
@@ -101,7 +100,7 @@ internal class ShopWindows(
 
     private fun sellOwn(view: View, index: Int, click: ClickType) {
         val stack = view.inventory[storageSlot(index)] ?: return
-        val entry = view.sellable[stack.type.name.lowercase()] ?: return
+        val entry = service.sellEntryOf(view.shop, stack) ?: return
         when {
             click.isShiftClick && click.isLeftClick -> service.sell(view.viewer, view.shop, entry, service.unitsHeld(view.viewer, entry))
             click.isLeftClick -> service.sell(view.viewer, view.shop, entry, 1)
@@ -136,7 +135,6 @@ internal class ShopWindows(
     internal inner class View(val shop: Shop, val viewer: Player) {
         val windows = mutableListOf<ShopWindow>()
         lateinit var inventory: Array<ItemStack?>
-        lateinit var sellable: Map<String, ShopEntry>
 
         init {
             update()
@@ -144,7 +142,6 @@ internal class ShopWindows(
 
         fun update() {
             inventory = viewer.inventory.storageContents.map { it?.clone() }.toTypedArray()
-            sellable = shop.entries.filter { it.bought }.associateBy { it.material }
         }
 
         fun redraw() {
