@@ -7,14 +7,15 @@ import dev.versatia.util.config.pathOf
 import org.bukkit.configuration.ConfigurationSection
 
 /**
- * A price change of one material in one shop: a present value replaces the price, an explicit null drops it, and a
+ * A price change of one material in one shop: a present value replaces the price, `none` (here null) drops it, and a
  * missing key keeps it. At least one of [buy], [sell] must be present.
  */
 internal data class PriceChange(val buy: Long?, val sell: Long?, val hasBuy: Boolean, val hasSell: Boolean)
 
 /**
  * A shop of shops.yml before its archetypes resolve: its [title], the [archetypes] it pulls in, its own [entries],
- * [remove] naming pulled materials it does not trade, and [prices] changing pulled or own prices by material.
+ * [remove] naming pulled materials it does not trade, [prices] changing pulled or own prices by material, and [slots]
+ * placing pulled or own entries in slots of the window.
  */
 internal data class ShopRaw(
     val id: String,
@@ -23,17 +24,19 @@ internal data class ShopRaw(
     val entries: List<ShopEntry>,
     val remove: List<String>,
     val prices: Map<String, PriceChange>,
+    val slots: Map<String, Int> = emptyMap(),
 )
 
 /**
  * `shops`: per shop id its `title`, and optionally `archetypes` (ids of files of archetypes/), its own `entries`
- * (as an archetype's), `remove` (pulled materials this shop does not trade) and `prices` (pulled or own prices
- * this shop changes, per material: a present value replaces the price, null drops it, a missing key keeps it).
+ * (as an archetype's), `remove` (pulled materials this shop does not trade), `prices` (pulled or own prices
+ * this shop changes, per material: a present value replaces the price, `none` drops it, a missing key keeps it) and
+ * `slots` (the slots of the window pulled or own entries stand in here, per material: 0 to 35).
  */
 internal object ShopDefinitions : SectionMapper<Map<String, ShopRaw>>() {
     private val ID = Regex("[a-z0-9][a-z0-9_-]*")
     /** A material's name, or the key of an item entry (`item:sword_1/upgradeLevel=0`). */
-    private val MATERIAL = Regex("[a-z0-9_:/=.-]+")
+    private val MATERIAL = Regex("[A-Za-z0-9_:/=.-]+")
 
     override fun map(section: ConfigurationSection) = map(section, ShopEntries.BukkitMaterials)
 
@@ -69,7 +72,16 @@ internal object ShopDefinitions : SectionMapper<Map<String, ShopRaw>>() {
                 ShopEntries.keyOf(name) to priceChange("$path.prices.$name", section.getConfigurationSectionOrThrow(name))
             }
         } else emptyMap()
-        id to ShopRaw(id, title, archetypes, entries, remove, prices)
+        val slots = if (shop.contains("slots")) {
+            val section = shop.getConfigurationSectionOrThrow("slots")
+            section.getKeys(false).associate { name ->
+                MATERIAL.matchEntire(name) ?: throw ConfigurationValueException(
+                    "Value at \"$path\" gives a slot to \"$name\", which is no material; name a Bukkit material, such as iron_sword",
+                )
+                ShopEntries.keyOf(name) to ShopEntries.slot("$path.slots.$name", section.get(name))
+            }
+        } else emptyMap()
+        id to ShopRaw(id, title, archetypes, entries, remove, prices, slots)
     }
 
     private fun priceChange(path: String, section: ConfigurationSection): PriceChange {
@@ -87,9 +99,14 @@ internal object ShopDefinitions : SectionMapper<Map<String, ShopRaw>>() {
         return PriceChange(buy, sell, section.contains("buy"), section.contains("sell"))
     }
 
+    /** The price under [key], null when it is `none`. YAML's own null cannot say so: Bukkit drops a key whose value is null. */
     private fun ConfigurationSection.getLongIfPresent(key: String, path: String): Long? {
         val raw = get(key) ?: return null
+        if (raw == NO_PRICE) return null
         return (raw as? Number)?.toLong()
-            ?: throw ConfigurationValueException("Value at \"$path\" has a $key of $raw, which is no whole number")
+            ?: throw ConfigurationValueException("Value at \"$path\" has a $key of $raw, which is no whole number or $NO_PRICE")
     }
+
+    /** What a price change names to leave the entry without that price. */
+    private const val NO_PRICE = "none"
 }

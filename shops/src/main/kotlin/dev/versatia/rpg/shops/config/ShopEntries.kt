@@ -9,7 +9,8 @@ import org.bukkit.inventory.ItemStack
  * stack of [material] (a Bukkit material name, such as iron_sword, resolved to a material when the entry trades, on the
  * server) or one item of VersatiaRpg-Items: its type [item] (an id of items.yml, such as sword_1) made with [parameters]
  * (such as upgradeLevel 0). MaRPG items do not stack, so an item entry is always one item. Parsing only checks the
- * names, so the rules test without Bukkit or VersatiaRpg-Items.
+ * names, so the rules test without Bukkit or VersatiaRpg-Items. [slot] is the slot of the window the entry stands in,
+ * null for one placed after the others, see WareLayout.
  */
 data class ShopEntry(
     val material: String?,
@@ -18,6 +19,7 @@ data class ShopEntry(
     val sell: Long?,
     val item: String? = null,
     val parameters: Map<String, String> = emptyMap(),
+    val slot: Int? = null,
 ) {
     init {
         require((material == null) != (item == null)) { "an entry names a material or an item of VersatiaRpg-Items, not both or neither" }
@@ -57,21 +59,40 @@ internal fun interface MaterialLookup {
     fun lookup(name: String): MaterialInfo?
 }
 
-/** Entries of a shop or an archetype: `[{material, amount?, buy?, sell?}]` or `[{item, parameters?, buy?, sell?}]`, each with a price. */
+/** Entries of a shop or an archetype: `[{material, amount?, buy?, sell?, slot?}]` or `[{item, parameters?, buy?, sell?, slot?}]`, each with a price. */
 internal object ShopEntries {
-    private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell")
-    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell")
+    private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell", "slot")
+    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "slot")
     private val ITEM_ID = Regex("[a-z0-9][a-z0-9_-]*")
     private val PARAMETER_VALUE = Regex("[a-z0-9_.-]{1,64}")
 
-    /** The key entries, removals and price changes share: lowercase, without a `minecraft:` namespace. */
-    fun keyOf(name: String) = name.lowercase().removePrefix("minecraft:")
+    /**
+     * The key entries, removals, price changes and slots share: a material lowercase, without a `minecraft:` namespace;
+     * the key of an item entry as written, because the names of its parameters tell case (`upgradeLevel`).
+     */
+    fun keyOf(name: String) =
+        if (name.startsWith(ShopEntry.ITEM_PREFIX)) name else name.lowercase().removePrefix("minecraft:")
+
+    /** A slot of the window's upper part: a whole number from 0 (top left) to 35 (bottom right), row by row. */
+    fun slot(path: String, raw: Any?): Int {
+        val slot = (raw as? Int) ?: throw ConfigurationValueException("Value at \"$path\" is $raw, which is no whole number")
+        if (slot !in 0 until WareLayout.SLOTS) {
+            throw ConfigurationValueException("Value at \"$path\" is $slot, outside the window's slots, 0 to ${WareLayout.SLOTS - 1}")
+        }
+        return slot
+    }
 
     fun parseList(path: String, rawEntries: List<*>, materials: MaterialLookup): List<ShopEntry> {
         if (rawEntries.isEmpty()) {
             throw ConfigurationValueException("Value at \"$path\" has no entries; give at least one entry")
         }
-        return rawEntries.mapIndexed { index, raw -> parseEntry("$path[$index]", raw, materials) }
+        val entries = rawEntries.mapIndexed { index, raw -> parseEntry("$path[$index]", raw, materials) }
+        entries.filter { it.slot != null }.groupBy { it.slot }.forEach { (slot, sharing) ->
+            if (sharing.size > 1) {
+                throw ConfigurationValueException("Value at \"$path\" puts ${sharing.map { it.key }} in slot $slot; a slot holds one entry")
+            }
+        }
+        return entries
     }
 
     private fun parseEntry(path: String, raw: Any?, materials: MaterialLookup): ShopEntry {
@@ -105,7 +126,7 @@ internal object ShopEntries {
             throw ConfigurationValueException("Value at \"$path\" has an amount of $amount, outside 1 to ${info.maxStackSize} for $materialName")
         }
         val (buy, sell) = prices(path, map)
-        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell)
+        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell, slot = slotOf(path, map))
     }
 
     private fun parseItem(path: String, map: Map<*, *>): ShopEntry {
@@ -124,8 +145,10 @@ internal object ShopEntries {
         }
         val parameters = parameters("$path.parameters", map["parameters"])
         val (buy, sell) = prices(path, map)
-        return ShopEntry(null, 1, buy, sell, item = itemId, parameters = parameters)
+        return ShopEntry(null, 1, buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map))
     }
+
+    private fun slotOf(path: String, map: Map<*, *>) = map["slot"]?.let { slot("$path.slot", it) }
 
     /** The parameters of an item entry, as its item takes them: each value a whole number or a short word, such as 0 or 8. */
     private fun parameters(path: String, raw: Any?): Map<String, String> {

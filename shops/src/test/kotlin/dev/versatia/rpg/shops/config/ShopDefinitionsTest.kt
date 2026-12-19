@@ -148,4 +148,54 @@ class ShopDefinitionsTest {
         val empty = YamlConfiguration()
         assertNull(empty.getConfigurationSection("shops"))
     }
+
+    @Test
+    fun `entries and the shop name slots of the window`() {
+        val shop = shops(
+            """
+            s:
+              title: S
+              archetypes: [swords]
+              entries:
+                - {material: bread, buy: 8, slot: 35}
+                - {item: sword_1, buy: 120, slot: 0}
+              slots:
+                iron_sword: 12
+            """.trimIndent(),
+        ).getValue("s")
+        assertEquals(listOf<Int?>(35, 0), shop.entries.map { it.slot })
+        assertEquals(mapOf("iron_sword" to 12), shop.slots)
+    }
+
+    @Test
+    fun `a slot outside the window, or one that is no whole number, is refused`() {
+        for (slot in listOf("36", "-1", "1.5", "top")) {
+            assertFailsWith<ConfigurationValueException>(slot) {
+                shops("s:\n  title: S\n  entries:\n    - {material: bread, buy: 1, slot: $slot}\n")
+            }
+            assertFailsWith<ConfigurationValueException>(slot) { shops("s:\n  title: S\n  slots:\n    bread: $slot\n") }
+        }
+    }
+
+    @Test
+    fun `two entries of one list in one slot are refused`() {
+        assertFailsWith<ConfigurationValueException> {
+            shops("s:\n  title: S\n  entries:\n    - {material: bread, buy: 1, slot: 4}\n    - {material: wheat, buy: 1, slot: 4}\n")
+        }
+    }
+
+    @Test
+    fun `prices removals and slots name an item by its key, parameters included`() {
+        val key = "item:sword_1/upgradeLevel=0"
+        val shop = shops("s:\n  title: S\n  remove: [\"$key\"]\n  prices:\n    \"$key\": {buy: 5}\n  slots:\n    \"$key\": 7\n").getValue("s")
+        assertEquals(listOf(key), shop.remove)
+        assertEquals(setOf(key), shop.prices.keys)
+        assertEquals(mapOf(key to 7), shop.slots)
+    }
+
+    @Test
+    fun `a price change drops a price with none`() {
+        val parsed = shops("s:\n  title: S\n  prices:\n    bread: {buy: none}\n")
+        assertEquals(mapOf("bread" to PriceChange(null, null, hasBuy = true, hasSell = false)), parsed.getValue("s").prices)
+    }
 }

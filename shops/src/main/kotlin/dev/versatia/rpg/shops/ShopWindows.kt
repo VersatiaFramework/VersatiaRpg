@@ -4,6 +4,8 @@ import dev.versatia.di.LocalBean
 import dev.versatia.economy.CharacterEconomy
 import dev.versatia.messages.Messages
 import dev.versatia.rpg.shops.config.Shop
+import dev.versatia.rpg.shops.config.ShopEntry
+import dev.versatia.rpg.shops.config.WareLayout
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -39,8 +41,10 @@ internal class ShopWindows(
         if (!viewer.isOnline || !viewer.hasPermission(ShopService.USE_PERMISSION)) return
         safely(viewer) {
             val view = View(shop, viewer)
-            val upper = Gui.empty(9, WARE_ROWS)
-            shop.entries.forEachIndexed { index, _ -> upper.setItem(wareSlot(index), item({ wareStack(view, index) }) { click -> buyWare(view, index, click) }) }
+            val upper = Gui.empty(WareLayout.COLUMNS, WareLayout.ROWS)
+            for (entry in shop.entries) {
+                upper.setItem(shop.slots.getValue(entry.key), item({ wareStack(entry) }) { click -> buyWare(view, entry, click) })
+            }
             val lower = Gui.empty(9, 4)
             for (index in 0 until LOWER_SLOTS) lower.setItem(index, item({ inventoryStack(view, index) }) { click -> sellOwn(view, index, click) })
             val window = Window.builder()
@@ -74,8 +78,7 @@ internal class ShopWindows(
         .build()
 
     /** A ware shows only its price to buy; a ware the shop only buys shows its price to sell. */
-    private fun wareStack(view: View, index: Int): ItemStack? {
-        val entry = view.shop.entries.getOrNull(index) ?: return null
+    private fun wareStack(entry: ShopEntry): ItemStack {
         val line = when {
             entry.forSale -> messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!)))
             entry.bought -> messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))
@@ -91,8 +94,7 @@ internal class ShopWindows(
         return withLore(stack, listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))))
     }
 
-    private fun buyWare(view: View, index: Int, click: ClickType) {
-        val entry = view.shop.entries.getOrNull(index) ?: return
+    private fun buyWare(view: View, entry: ShopEntry, click: ClickType) {
         if (!click.isLeftClick) return
         service.buy(view.viewer, view.shop, entry, 1)
         view.redraw()
@@ -149,15 +151,6 @@ internal class ShopWindows(
 
     companion object {
         private const val LOWER_SLOTS = 36
-
-        /** The rows of wares in the upper part: the shop's entries fill them column by column. */
-        private const val WARE_ROWS = 4
-
-        /**
-         * The slot of the upper part an entry shows: down the first column, then the next one, so the entry at index 0
-         * is top left and the one after it is under it.
-         */
-        internal fun wareSlot(index: Int) = (index % WARE_ROWS) * 9 + index / WARE_ROWS
 
         /** The storage slot a slot of the lower part shows: its three upper rows the inventory, its last row the hotbar. */
         private fun storageSlot(index: Int) = if (index < 27) index + 9 else index - 27
