@@ -104,7 +104,7 @@ internal class ShopService(
         return shop.entries.firstOrNull { entry ->
             entry.bought && when (val item = entry.item) {
                 null -> typeId == null && entry.material == stack.type.name.lowercase()
-                else -> typeId == item && items.parametersOf(stack) == entry.parameters
+                else -> typeId == item && parametersMatch(entry.parameters, items.parametersOf(stack))
             }
         }
     }
@@ -131,11 +131,16 @@ internal class ShopService(
             logger.log(Level.SEVERE, "Could not take $total from player ${player.uniqueId} for shop ${shop.id}.")
             return
         }
+        val before = player.storageSnapshot()
         val leftovers = buildList { stacks.forEach { addAll(player.inventory.addItem(it).values) } }
         if (leftovers.isNotEmpty()) {
-            // The room counted above is gone: a concurrent change, which the server thread makes unlikely.
+            // The room counted above is gone: a concurrent change, which the server thread makes unlikely. The stacks
+            // that did fit come out again, so that the money and the items go back exactly as they were.
+            player.inventory.storageContents = before
             logger.log(Level.SEVERE, "Bought $units x ${template.type} at shop ${shop.id} did not fit player ${player.uniqueId}; gave the money back.")
-            economy.deposit(player, total)
+            if (economy.deposit(player, total) != EconomyResult.DONE) {
+                logger.log(Level.SEVERE, "Could not give $total back to player ${player.uniqueId} after shop ${shop.id} failed to fit the items.")
+            }
         }
     }
 
@@ -149,12 +154,14 @@ internal class ShopService(
         val slots = slotsOf(player, matches)
         val held = ShopTransactions.count(slots, LiveStack(template, matches))
         if (held < wanted) return
+        // The stacks as they were before the sale: when the payment fails, these very items go back, not copies of the entry.
+        val before = player.storageSnapshot()
         ShopTransactions.take(slots, LiveStack(template, matches), wanted)
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
         val total = price * units
         if (economy.deposit(player, total) != EconomyResult.DONE) {
             logger.log(Level.SEVERE, "Could not pay $total to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
-            repeat(units) { player.inventory.addItem(stackOf(entry)) }
+            player.inventory.storageContents = before
         }
     }
 
@@ -165,7 +172,7 @@ internal class ShopService(
             val template = entry.stack()
             return { stack -> stack.isSimilar(template) }
         }
-        return { stack -> items.typeIdOf(stack) == typeId && items.parametersOf(stack) == entry.parameters }
+        return { stack -> items.typeIdOf(stack) == typeId && parametersMatch(entry.parameters, items.parametersOf(stack)) }
     }
 
     /** The inventory's storage as slots of [matches]; a slot holds the live stack, so the math writes through. */
@@ -174,6 +181,16 @@ internal class ShopService(
 
     companion object {
         const val USE_PERMISSION = "versatia.shops.use"
+
+        /**
+         * Whether an item with the [have] values is an item of an entry that names [wanted]: every name the entry gives must
+         * have the same value on the item; a name the entry leaves out is no condition, so an item may have more of them.
+         */
+        internal fun parametersMatch(wanted: Map<String, String>, have: Map<String, String>): Boolean =
+            wanted.all { (name, value) -> have[name] == value }
+
+        /** The contents of the storage of the player's inventory, copied, so that it can be put back as it was. */
+        private fun Player.storageSnapshot(): Array<ItemStack?> = inventory.storageContents.map { it?.clone() }.toTypedArray()
     }
 
     /** A [TradedStack] over a live inventory stack: the same item when [matches] says so, amounts write through. */
