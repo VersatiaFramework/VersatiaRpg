@@ -1,0 +1,14 @@
+# Sklepy VersatiaRpg-Shops, każdy pod własnym id. Sklep otwiera hook dialogu MaRPG-Quests
+# (on-select: [{hook: open-shop, data: {shop: <id>}}]) albo komenda /shop open <id>.
+# Wpis to stos przedmiotu: material to id Bukkit (minecraft:iron_sword), amount to wielkość
+# sprzedawanego stosu; buy to cena kupna (gracz płaci), sell to cena skupu (sklep płaci).
+# Brak buy znaczy, że tego nie kupisz, brak sell, że tego nie sprzedasz. Ceny to całe
+# poteflony sakiewki postaci (VersatiaEconomy).
+shops: {}
+#shops:
+#  kowal-talmeria:
+#    title: "Kowal"
+#    entries:
+#      - {material: iron_sword, amount: 1, buy: 50, sell: 10}
+#      - {material: bread, amount: 5, buy: 8}
+#      - {material: iron_ingot, amount: 1, sell: 4}
