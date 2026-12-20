@@ -12,6 +12,8 @@ import org.bukkit.entity.LivingEntity
 internal class StatsImpl(private val sheets: StatSheets, private val settings: StatSettings, private val names: StatNames) : Stats {
     override fun contains(stat: Stat) = sheets.knows(stat)
 
+    override fun maxOf(stat: Stat) = settings.definitions[stat]?.max ?: Double.POSITIVE_INFINITY
+
     override fun contribute(entity: LivingEntity, source: String, part: Contribution.() -> Unit) =
         sheets.contribute(entity, source, PartBuilder(sheets::knows) { settings.definitions.keys }.apply(part).amounts)
 

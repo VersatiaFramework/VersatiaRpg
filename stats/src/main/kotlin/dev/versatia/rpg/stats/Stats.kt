@@ -13,6 +13,9 @@ interface Stats {
     /** Whether [stat] is a vanilla attribute or a stat of the server's stats.yml. */
     operator fun contains(stat: Stat): Boolean
 
+    /** The most a value of [stat] can be, the `max` of stats.yml; infinity when it has none or the stat is not of the file. */
+    fun maxOf(stat: Stat): Double = Double.POSITIVE_INFINITY
+
     /**
      * Replaces the part [source] gives [entity] with what [part] builds, a part giving nothing removing it. [source] is
      * lower-case letters, digits, `_` and `-`, such as `items`; every stat named must be one of these [Stats].
