@@ -65,10 +65,10 @@ indicators:
 | `bow.require-full-draw` | whether a bow let go before its full draw shoots nothing; off by default |
 | `bow.arrow-pickup` | whether the arrows players shoot may be picked up again; on by default |
 | `bow.full-draw-mark.enabled` | whether a player sees four white dashes around their aim while their bow is fully drawn |
-| `bow.full-draw-mark.distance` | how far ahead the dashes are, in blocks, unless a block is nearer; the farther, the smaller their dots |
+| `bow.full-draw-mark.font` | the font of the resource pack with the glyphs of the dashes |
 | `bow.full-draw-mark.gap-spread` | where a dash starts, as a multiple of the player's spread; 3 is as far as any arrow strays, 0 at the aim |
-| `bow.full-draw-mark.length` | how many degrees a dash is long |
-| `bow.full-draw-mark.points` | the particles of a dash |
+| `bow.full-draw-mark.pixels-per-degree` | the pixels of the interface a degree of the view takes |
+| `bow.full-draw-mark.max-offset` | the farthest offset, in pixels, the font has a glyph for |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |
 | `indicators.scale` | what the damage is multiplied by before it shows, above 0: with 10, a blow of 4.6 reads `46` (bigger numbers, and finer ones without decimals); 1.0 shows it as it is |
 | `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `5` |
@@ -89,9 +89,13 @@ pulls in one second while the server counts the configured time. A bow with cust
 as it is.
 
 With `bow.full-draw-mark.enabled`, a fully drawn bow shows its player four small white dashes around the aim, starting as
-far from it as their arrows may stray (`gap-spread` times their spread, `BowAimEvent` included). They are
-particles in the world sent to that player alone, so they follow a turning view a moment late, and are gone within two
-ticks of the shot or of the draw ending any other way.
+far from it as their arrows may stray (`gap-spread` times their spread, `BowAimEvent` included). **It needs a resource
+pack**: the dashes are glyphs of its font `bow.full-draw-mark.font`, shown as a subtitle, which the client centres on
+the screen. The font has at U+E000 + n the dashes with their inner ends n pixels of the interface from the middle, for n
+from 0 to `max-offset`. A subtitle is drawn at twice the size of the interface, its top 10 pixels below the middle, so
+a glyph of 86 units of height with an ascent of 55 sits centred. The angle becomes pixels by `pixels-per-degree`, one
+value for everyone, as the server knows neither the window nor the field of view of a client. The mark takes the place
+of other titles while the bow stays drawn, and is gone with the draw.
 
 A plugin changes both numbers for a player with [`BowAimEvent`](events.md#bowaimevent) and calls
 `Combat.refreshBows(player)` when what it reads changes.

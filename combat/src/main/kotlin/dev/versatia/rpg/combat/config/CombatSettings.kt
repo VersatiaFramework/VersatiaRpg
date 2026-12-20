@@ -81,21 +81,21 @@ internal class CombatSettings {
     @Value("bow.full-draw-mark.enabled")
     var bowMark = false
 
-    /** How far ahead of the eyes the mark is, in blocks, unless a block is nearer: the farther, the smaller its dots. */
-    @Value("bow.full-draw-mark.distance", mapper = PositiveDouble::class)
-    var bowMarkDistance = 6.0
+    /** The font of the resource pack with the glyphs of the mark. */
+    @Value("bow.full-draw-mark.font")
+    var bowMarkFont = "rpg:bow_mark"
 
     /** Where a dash of the mark starts, in standard deviations of the player's spread; 3 is as far as an arrow strays. */
     @Value("bow.full-draw-mark.gap-spread", mapper = NonNegative::class)
     var bowMarkGapSpread = 3.0
 
-    /** The degrees a dash of the mark is long. */
+    /** The pixels of the client's interface a degree of the view takes, which depends on its window, scale and field of view. */
+    @Value("bow.full-draw-mark.pixels-per-degree", mapper = PositiveDouble::class)
+    var bowMarkPixelsPerDegree = 5.5
 
-    @Value("bow.full-draw-mark.length", mapper = NonNegative::class)
-    var bowMarkLength = 1.0
-
-    @Value("bow.full-draw-mark.points", mapper = PositiveInt::class)
-    var bowMarkPoints = 2
+    /** The farthest offset the font has a glyph for. */
+    @Value("bow.full-draw-mark.max-offset", mapper = PositiveInt::class)
+    var bowMarkMaxOffset = 80
 
     @Value("indicators.enabled")
     var indicators = true

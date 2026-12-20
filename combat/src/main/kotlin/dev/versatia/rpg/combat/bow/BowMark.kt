@@ -6,76 +6,81 @@ import dev.versatia.onlinePlayers
 import dev.versatia.rpg.combat.config.CombatSettings
 import dev.versatia.task.BackgroundTask
 import dev.versatia.task.every
-import kotlin.math.tan
+import java.time.Duration
+import java.util.UUID
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import org.bukkit.Color
-import org.bukkit.FluidCollisionMode
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.ShadowColor
+import net.kyori.adventure.title.Title
 import org.bukkit.GameMode
 import org.bukkit.Material
-import org.bukkit.Particle
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
-import org.bukkit.util.Vector
+import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerQuitEvent
 
-/** Where the particles of the full draw mark go: four dashes around the aim, above, below, left and right of it. */
+/**
+ * The glyphs of the full draw mark: the font of the resource pack has at U+E000 + n the four dashes around the aim with
+ * their inner ends n pixels from it, a pixel being one of the client's interface.
+ */
 internal object BowMarks {
+    private const val FIRST_CHAR = 0xE000
+
     /**
-     * The offsets from the eye of the particles of the mark, [distance] blocks ahead along [forward]: [points] in each of
-     * the four dashes, which start [gap] degrees from the aim and are [length] degrees long, as the player sees them
-     * whatever the distance. [right] and [up] are of length 1, across the view.
+     * How far from the aim the dashes of a player with [spread] degrees start, in pixels of the interface: [gapSpread]
+     * times the spread, [pixelsPerDegree] pixels to a degree, no farther than [maxOffset], the last glyph of the font.
      */
-    fun offsets(forward: Vector, right: Vector, up: Vector, distance: Double, gap: Double, length: Double, points: Int): List<Vector> {
-        val centre = forward.clone().multiply(distance)
-        val sides = listOf(up, up.clone().multiply(-1), right, right.clone().multiply(-1))
-        return sides.flatMap { side ->
-            (0 until points).map { index ->
-                val angle = gap + if (points > 1) length * index / (points - 1) else length / 2
-                centre.clone().add(side.clone().multiply(distance * tan(Math.toRadians(angle))))
-            }
-        }
-    }
+    fun offset(spread: Double, gapSpread: Double, pixelsPerDegree: Double, maxOffset: Int) =
+        (spread * gapSpread * pixelsPerDegree).roundToInt().coerceIn(0, maxOffset)
+
+    fun glyph(offset: Int) = (FIRST_CHAR + offset).toChar().toString()
 }
 
 /**
  * With `bow.full-draw-mark.enabled`, a player whose bow is fully drawn sees four small white dashes around their aim,
- * of particles only they are sent. They are sent again every tick and live two, so they are gone with the shot or
- * however else the draw ends.
+ * a glyph of the resource pack shown as a subtitle, which the client puts in the middle of the screen. It is sent again
+ * every tick, and cleared once the draw ends. It takes the place of any other title while the bow stays drawn.
  */
 @LocalBean
-internal class BowMark(private val bows: Bows, private val settings: CombatSettings) : BackgroundTask {
+internal class BowMark(private val bows: Bows, private val settings: CombatSettings) : BackgroundTask, Listener {
+    /** The players shown the mark, whose title is to be cleared once their draw ends. */
+    private val shown = HashSet<UUID>()
+
     override suspend fun run() {
         every(50.milliseconds) {
-            if (!settings.bowMark) return@every
             for (player in VersatiaEngine.onlinePlayers) {
-                if (!player.hasActiveItem() || player.activeItem.type != Material.BOW) continue
-                val aim = bows.aimOf(player)
-                if (player.activeItemUsedTime < BowDraws.fullTicks(aim.drawTime)) continue
-                // The dashes start where the arrow may stray to; a player in creative mode shoots straight
-                val spread = if (player.gameMode == GameMode.CREATIVE) 0.0 else aim.spread
-                show(player, spread * settings.bowMarkGapSpread)
+                val font = NamespacedKey.fromString(settings.bowMarkFont)
+                if (font != null && settings.bowMark && isFullyDrawn(player)) {
+                    show(player, font)
+                    shown.add(player.uniqueId)
+                } else if (shown.remove(player.uniqueId)) {
+                    player.clearTitle()
+                }
             }
         }
     }
 
-    private fun show(player: Player, gap: Double) {
-        val eye = player.eyeLocation
-        val forward = eye.direction
-        val yaw = Math.toRadians(eye.yaw.toDouble())
-        // From the yaw alone, so that looking straight up or down keeps a right hand side
-        val right = Vector(-kotlin.math.cos(yaw), 0.0, -kotlin.math.sin(yaw))
-        val up = right.clone().crossProduct(forward).normalize()
-        // In front of what the player looks at, or the wall would hide the mark
-        val hit = player.world.rayTraceBlocks(eye, forward, settings.bowMarkDistance, FluidCollisionMode.NEVER, true)
-        val distance = hit?.let { (it.hitPosition.distance(eye.toVector()) * IN_FRONT).coerceAtLeast(NEAREST) } ?: settings.bowMarkDistance
-        for (offset in BowMarks.offsets(forward, right, up, distance, gap, settings.bowMarkLength, settings.bowMarkPoints)) {
-            val at = eye.clone().add(offset)
-            player.spawnParticle(Particle.TRAIL, at, 1, 0.0, 0.0, 0.0, 0.0, Particle.Trail(at, Color.WHITE, LIFETIME), true)
-        }
+    @EventHandler
+    fun onQuit(event: PlayerQuitEvent) {
+        shown.remove(event.player.uniqueId)
+    }
+
+    private fun isFullyDrawn(player: Player) = player.hasActiveItem() && player.activeItem.type == Material.BOW &&
+        player.activeItemUsedTime >= BowDraws.fullTicks(bows.aimOf(player).drawTime)
+
+    private fun show(player: Player, font: NamespacedKey) {
+        // The dashes start where the arrow may stray to; a player in creative mode shoots straight
+        val spread = if (player.gameMode == GameMode.CREATIVE) 0.0 else bows.aimOf(player).spread
+        val offset = BowMarks.offset(spread, settings.bowMarkGapSpread, settings.bowMarkPixelsPerDegree, settings.bowMarkMaxOffset)
+        val glyph = Component.text(BowMarks.glyph(offset), NamedTextColor.WHITE).font(font).shadowColor(ShadowColor.none())
+        player.showTitle(Title.title(Component.empty(), glyph, TIMES))
     }
 
     private companion object {
-        /** Ticks a particle lives: one more than the time to the next, so the mark does not flicker. */
-        const val LIFETIME = 2
-        const val IN_FRONT = 0.9
-        const val NEAREST = 0.5
+        /** No fading, and long enough for a late packet of the next tick not to make the mark flicker. */
+        val TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(250), Duration.ZERO)
     }
 }

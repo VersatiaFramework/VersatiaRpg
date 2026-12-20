@@ -47,16 +47,17 @@ bow:
   require-full-draw: false
   arrow-pickup: true
   # Four small white dashes around the aim of a player whose bow is fully drawn, seen by them alone, gone with the shot
-  # or however else the draw ends. distance is how far ahead they are, in blocks, unless a block is nearer (the farther,
-  # the smaller their dots); gap-spread where a dash starts, as a multiple of the player's spread (spread above, as
-  # BowAimEvent leaves it): 3, as far as any arrow strays; length how many degrees a dash is long; points the particles
-  # of a dash
+  # or however else the draw ends. They are glyphs of a resource pack shown as a subtitle: font names a font that has at
+  # U+E000 + n the four dashes with their inner ends n pixels of the interface from the middle, for n up to max-offset.
+  # gap-spread is where the dashes start, as a multiple of the player's spread (spread above, as BowAimEvent leaves it):
+  # 3, as far as any arrow strays. pixels-per-degree turns that angle into pixels: the server knows neither the window
+  # nor the field of view of a player, so it is one value for all (5.5 fits 1080p at interface scale 3, field of view 70)
   full-draw-mark:
     enabled: false
-    distance: 6.0
+    font: rpg:bow_mark
     gap-spread: 3.0
-    length: 1.0
-    points: 2
+    pixels-per-degree: 5.5
+    max-offset: 80
 
 # The damage a player deals a creature or another player floats up from it and fades, as 4 (more on a blow that is
 # critical, or ignores armour, in another colour: messages/combat.yml, styles.yml). decimals is the places after the
