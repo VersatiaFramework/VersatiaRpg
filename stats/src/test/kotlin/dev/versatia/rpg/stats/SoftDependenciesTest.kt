@@ -20,8 +20,9 @@ class SoftDependenciesTest {
     }
 
     @Test
-    fun `the command needs CommandAPI, the points need VersatiaRpg-Characters and VersatiaModule-Database, the rest nothing`() {
+    fun `the commands need CommandAPI, the points need VersatiaRpg-Characters and VersatiaModule-Database, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("StatsCommand"))
+        assertEquals(setOf("CommandAPI", "VersatiaRpg-Characters", "VersatiaModule-Database"), conditionsOf("CharStatsCommand"))
         for (name in listOf("StatPointsImpl", "StatsIconSlot", "StatsIconListener", "PointsDialog")) {
             assertEquals(setOf("VersatiaRpg-Characters", "VersatiaModule-Database"), conditionsOf(name), name)
         }

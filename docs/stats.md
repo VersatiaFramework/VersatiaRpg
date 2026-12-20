@@ -54,9 +54,12 @@ first, minus all points already given out, each of the five stats naming in stat
 The pool is therefore always in step with the character's level, however the level changed; it can go negative when
 a character holds more than its level earned, such as after a lost level. `StatPoints` is the API other plugins
 read and set them by; `set` is absolute per stat, `save` refuses points beyond what the level earned. Each of the five
-stats must also be defined in the `stats` of stats.yml, or the plugin fails to start naming its `points` key. The MaRPG
-glue's own copy of these points (same table name under its prefix, same `character` source) is not migrated: on a
-server still running that glue, deploy the engine together with the rewired glue, never both at once.
+stats must also be defined in the `stats` of stats.yml, or the plugin fails to start naming its `points` key.
+
+`/charstats <player>` shows a character's points and the pool; `/charstats <player> <stat> <points>` sets a stat
+(`+N` adds, `-N` takes away). It is not held to the pool: points beyond what the level earned leave it negative,
+and the distribution window then lets the player take the deficit from any stat. Points taken away return to the
+pool. Permission `versatia.stats.command.charstats` (operators).
 
 ## The distribution window
 
