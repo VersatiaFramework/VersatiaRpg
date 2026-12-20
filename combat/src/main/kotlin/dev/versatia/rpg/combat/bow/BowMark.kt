@@ -48,7 +48,7 @@ internal class BowMark(private val bows: Bows, private val settings: CombatSetti
             for (player in VersatiaEngine.onlinePlayers) {
                 if (!player.hasActiveItem() || player.activeItem.type != Material.BOW) continue
                 val aim = bows.aimOf(player)
-                if (player.activeItemUsedTime < BowDraws.variantOf(aim.drawTime) * 20 / 100) continue
+                if (player.activeItemUsedTime < BowDraws.fullTicks(aim.drawTime)) continue
                 // The dashes start where the arrow may stray to; a player in creative mode shoots straight
                 val spread = if (player.gameMode == GameMode.CREATIVE) 0.0 else aim.spread
                 show(player, spread * settings.bowMarkGapSpread)

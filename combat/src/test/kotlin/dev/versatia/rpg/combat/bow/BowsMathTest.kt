@@ -16,6 +16,13 @@ class BowsMathTest {
     }
 
     @Test
+    fun `a full draw takes its time in ticks, a release before it shoots nothing`() {
+        assertEquals(20, BowDraws.fullTicks(1.0))
+        assertEquals(30, BowDraws.fullTicks(1.5))
+        assertEquals(27, BowDraws.fullTicks(1.37))
+    }
+
+    @Test
     fun `the power follows vanilla's curve over the draw time`() {
         assertEquals(1.0, BowDraws.power(20, 1.0))
         assertEquals((0.25 + 1.0) / 3, BowDraws.power(15, 1.5), 1e-9)

@@ -38,11 +38,14 @@ dodge:
 # land within 1 of it, 86% within 2, none beyond 3; 0 for none (players in creative mode keep vanilla's aim). The client
 # pulls a bow in another time than vanilla's only with a resource pack, whose items/bow.json picks a pull speed by the
 # string <draw-tag><hundredths> of the bow's custom model data, such as bow_draw_150. Another plugin may change both
-# numbers for a player (BowAimEvent)
+# numbers for a player (BowAimEvent). With require-full-draw, a bow let go before its full draw shoots nothing and uses
+# no arrow. arrow-pickup false keeps the arrows players shoot (bows and crossbows alike) from being picked up again
 bow:
   draw-time: 1.0
   spread: 0.0
   draw-tag: bow_draw_
+  require-full-draw: false
+  arrow-pickup: true
   # Four small white dashes around the aim of a player whose bow is fully drawn, seen by them alone, gone with the shot
   # or however else the draw ends. distance is how far ahead they are, in blocks, unless a block is nearer (the farther,
   # the smaller their dots); gap-spread where a dash starts, as a multiple of the player's spread (spread above, as

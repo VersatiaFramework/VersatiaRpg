@@ -62,6 +62,8 @@ indicators:
 | `bow.draw-time` | the seconds a full draw takes; vanilla's is 1; rounded to 0.05 and kept within 0.25 to 3 |
 | `bow.spread` | the standard deviation in degrees of an arrow's stray along each axis; 0 for none |
 | `bow.draw-tag` | what the draw time follows in the custom model data of a held bow |
+| `bow.require-full-draw` | whether a bow let go before its full draw shoots nothing; off by default |
+| `bow.arrow-pickup` | whether the arrows players shoot may be picked up again; on by default |
 | `bow.full-draw-mark.enabled` | whether a player sees four white dashes around their aim while their bow is fully drawn |
 | `bow.full-draw-mark.distance` | how far ahead the dashes are, in blocks, unless a block is nearer; the farther, the smaller their dots |
 | `bow.full-draw-mark.gap-spread` | where a dash starts, as a multiple of the player's spread; 3 is as far as any arrow strays, 0 at the aim |

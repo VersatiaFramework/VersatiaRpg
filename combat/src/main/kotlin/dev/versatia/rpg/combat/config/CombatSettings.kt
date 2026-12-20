@@ -70,6 +70,14 @@ internal class CombatSettings {
     @Value("bow.draw-tag")
     var bowDrawTag = "bow_draw_"
 
+    /** Whether a bow let go before its full draw shoots nothing. */
+    @Value("bow.require-full-draw")
+    var bowRequireFullDraw = false
+
+    /** Whether the arrows players shoot may be picked up again. */
+    @Value("bow.arrow-pickup")
+    var bowArrowPickup = true
+
     @Value("bow.full-draw-mark.enabled")
     var bowMark = false
 

@@ -13,17 +13,21 @@ import dev.versatia.util.scheduler.runTask
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.CustomModelData
 import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent
+import io.papermc.paper.event.player.PlayerStopUsingItemEvent
 import java.util.UUID
 import java.util.concurrent.ThreadLocalRandom
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.entity.AbstractArrow
+import org.bukkit.entity.Arrow
 import org.bukkit.entity.Player
+import org.bukkit.entity.SpectralArrow
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.entity.EntityShootBowEvent
+import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.event.player.PlayerJoinEvent
@@ -70,6 +74,27 @@ internal class Bows(private val plugin: CombatPlugin, private val settings: Comb
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
         pending.remove(event.player.uniqueId)
+    }
+
+    /**
+     * With `bow.require-full-draw`, a bow let go too early is put down as if the draw never was. Paper goes on to release
+     * the item the player is using after this event, so clearing it leaves nothing to shoot: cancelling the shot itself
+     * would be too late, the arrow being taken from the inventory by then.
+     */
+    @EventHandler(priority = EventPriority.LOW)
+    fun onStopUsing(event: PlayerStopUsingItemEvent) {
+        if (!settings.bowRequireFullDraw || event.item.type != Material.BOW) return
+        if (event.ticksHeldFor < BowDraws.fullTicks(aimOf(event.player).drawTime)) event.player.clearActiveItem()
+    }
+
+    /** With `bow.arrow-pickup` off, what a player shoots stays where it lands until it despawns. Tridents are no arrows. */
+    @EventHandler(ignoreCancelled = true)
+    fun onLaunch(event: ProjectileLaunchEvent) {
+        if (settings.bowArrowPickup) return
+        val arrow = event.entity
+        if ((arrow is Arrow || arrow is SpectralArrow) && arrow.shooter is Player) {
+            (arrow as AbstractArrow).pickupStatus = AbstractArrow.PickupStatus.DISALLOWED
+        }
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)

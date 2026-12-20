@@ -16,6 +16,9 @@ internal object BowDraws {
     fun variantOf(seconds: Double) =
         ((seconds * 100 / STEP_HUNDREDTHS).roundToInt() * STEP_HUNDREDTHS).coerceIn(MIN_HUNDREDTHS, MAX_HUNDREDTHS)
 
+    /** The ticks a bow has to be held for a full draw that takes [drawTime] seconds. */
+    fun fullTicks(drawTime: Double) = variantOf(drawTime) * 20 / 100
+
     /** Vanilla's power of a bow drawn for [ticks] when a full draw takes [drawTime] seconds: (t² + 2t) / 3 of the drawn share t, at most 1. */
     fun power(ticks: Int, drawTime: Double): Double {
         val t = ticks / (drawTime * 20)
