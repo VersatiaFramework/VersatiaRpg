@@ -211,4 +211,23 @@ class ShopDefinitionsTest {
         val parsed = shops("s:\n  title: S\n  prices:\n    bread: {buy: none}\n")
         assertEquals(mapOf("bread" to PriceChange(null, null, hasBuy = true, hasSell = false)), parsed.getValue("s").prices)
     }
+
+    @Test
+    fun `an entry without sell is bought back unless it says sell none`() {
+        val entries = shops("s:\n  title: S\n  entries:\n    - {material: bread, buy: 8}\n    - {material: wheat, buy: 8, sell: none}\n").getValue("s").entries
+        assertEquals(listOf(true, false), entries.map { it.bought })
+        assertEquals(listOf(false, true), entries.map { it.noSell })
+        assertFailsWith<ConfigurationValueException> { shops("s:\n  title: S\n  entries:\n    - {material: bread, sell: none}\n") }
+    }
+
+    @Test
+    fun `sell-parameters name the only tier or upgrade bought`() {
+        val entry = shops("s:\n  title: S\n  entries:\n    - {item: sword_1, buy: 120, sell-parameters: {itemTier: 2, upgradeLevel: 3}}\n").getValue("s").entries.single()
+        assertEquals(mapOf("itemTier" to "2", "upgradeLevel" to "3"), entry.sellParameters)
+        for (wrong in listOf("{itemTier: 7}", "{upgradeLevel: 10}", "{quality: 1}")) {
+            assertFailsWith<ConfigurationValueException>(wrong) {
+                shops("s:\n  title: S\n  entries:\n    - {item: sword_1, buy: 120, sell-parameters: $wrong}\n")
+            }
+        }
+    }
 }

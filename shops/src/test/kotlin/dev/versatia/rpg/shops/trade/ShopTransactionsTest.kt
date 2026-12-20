@@ -82,4 +82,15 @@ class ShopTransactionsTest {
         assertFalse(ShopTransactions.take(storage, 4, isOf("iron")))
         assertEquals(3, storage[0]?.amount)
     }
+
+    @Test
+    fun `the clicked slot is sold first, the rest from the last one`() {
+        val storage = slots(FakeStack("iron", 10), FakeStack("iron", 7), FakeStack("iron", 5))
+        assertTrue(ShopTransactions.takeFirst(storage, 0, 12, isOf("iron")))
+        assertNull(storage[0])
+        assertEquals(7, storage[1]?.amount)
+        assertEquals(3, storage[2]?.amount)
+        assertFalse(ShopTransactions.takeFirst(storage, 1, 11, isOf("iron")))
+        assertEquals(7, storage[1]?.amount)
+    }
 }

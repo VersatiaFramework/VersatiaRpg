@@ -3,6 +3,7 @@ package dev.versatia.rpg.shops.items
 import dev.versatia.ConditionalOnPlugin
 import dev.versatia.di.LocalBean
 import dev.versatia.rpg.items.Items
+import dev.versatia.rpg.shops.trade.SellPricing
 import org.bukkit.inventory.ItemStack
 
 /**
@@ -46,10 +47,14 @@ internal class ItemsBridge(private val items: Items) : ItemsLink {
     override fun problemOf(typeId: String, parameters: Map<String, String>): String? {
         val type = items.types[typeId] ?: return "$typeId is no type of items.yml"
         val known = type.requiredParameters + type.optionalParameters
-        val unknown = parameters.keys - known.toSet()
+        // itemTier is no parameter of the type: MaRPG adds it to equipment, so only making the item tells whether it takes it
+        val unknown = parameters.keys - known.toSet() - SellPricing.TIER
         if (unknown.isNotEmpty()) return "$typeId takes no parameter $unknown"
         val missing = ItemParameters.missing(type.requiredParameters, parameters, items.parameterDefaults)
         if (missing.isNotEmpty()) return "$typeId needs the parameters $missing"
+        if (SellPricing.TIER in parameters) {
+            runCatching { items.create(typeId, 1, parameters) }.onFailure { return "$typeId cannot be made with $parameters: ${it.message}" }
+        }
         return null
     }
 
