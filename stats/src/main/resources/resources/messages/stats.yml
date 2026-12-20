@@ -41,3 +41,13 @@ points:
   icon-title: "<label>Statystyki</label>"
   icon-pool: "<label>Punkty do rozdania:</label> {points}"
   icon-hint: "<hint>Kliknij, żeby rozdać punkty</hint>"
+
+# /charstats <player> [stat] [points]: {stats} is the list of entries, {pool} the points left to give out
+charstats:
+  shown: "<neutral>{player}: {stats} (razem {total}, do rozdania {pool})."
+  entry: "{stat} {points}"
+  set: "<positive>{player}: {stat} = {points} (do rozdania {pool})."
+  usage: '<hint>Użycie: /charstats \<gracz> [dexterity|agility|constitution|strength|intelligence] [punkty], +N dodaje, -N odejmuje.'
+  bad-points: '<negative>"{points}" to nie liczba punktów. <hint>Wpisz 10, +5 albo -5.</hint>'
+  offline: "<negative>Gracza {name} nie ma na serwerze."
+  no-character: "<negative>{player} nie gra teraz żadną postacią."

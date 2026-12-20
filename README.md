@@ -34,7 +34,7 @@ and start the server. It needs:
 | VersatiaRpg-Combat | optional | with it, nobody changes or creates a character in combat mode |
 
 `VersatiaRpg-Combat.jar` and `VersatiaRpg-Stealth.jar` need VersatiaCore only (required), and `VersatiaRpg-Stats.jar` VersatiaCore
-(required) and CommandAPI (optional, for `/stats`). `VersatiaRpg-Items.jar` needs:
+(required) and CommandAPI (optional, for `/stats` and `/charstats`). `VersatiaRpg-Items.jar` needs:
 
 | Plugin | Dependency | What for |
 |---|---|---|
@@ -149,6 +149,7 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 | `/characters skin refresh <player>` | the same | operators | puts the player's skin on again and says which look and rank they wear |
 | `/stats` | `versatia.stats.command.stats` | everyone | shows your stats and what each source gives them |
 | `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |
+| `/charstats <player> [stat] [points]` | `versatia.stats.command.charstats` | operators | shows or sets the stat points of the character a player plays |
 | `/items list` | `versatia.items.command.items` | operators | lists the types of `items.yml` |
 | `/items give <player> <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
 | `/money` | `versatia.economy.command.money` | everyone | shows your money |
