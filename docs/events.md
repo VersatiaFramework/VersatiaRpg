@@ -256,7 +256,8 @@ A hit that only resets the timer of combat mode fires none of them.
 
 ### BowAimEvent
 
-How `player` aims a bow now. Fired when what they hold changes, at `Combat.refreshBows` and at every shot.
+How `player` aims a bow now. Fired when what they hold changes, at `Combat.refreshBows`, at every shot and, with
+`bow.full-draw-mark.enabled`, every tick a bow is being drawn.
 
 | Property | What it is |
 |---|---|

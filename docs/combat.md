@@ -32,6 +32,12 @@ bow:
   draw-time: 1.0
   spread: 0.0
   draw-tag: bow_draw_
+  full-draw-mark:
+    enabled: false
+    distance: 6.0
+    gap: 6.0
+    length: 3.0
+    points: 4
 indicators:
   enabled: true
   scale: 1.0
@@ -56,6 +62,11 @@ indicators:
 | `bow.draw-time` | the seconds a full draw takes; vanilla's is 1; rounded to 0.05 and kept within 0.25 to 3 |
 | `bow.spread` | the standard deviation in degrees of an arrow's stray along each axis; 0 for none |
 | `bow.draw-tag` | what the draw time follows in the custom model data of a held bow |
+| `bow.full-draw-mark.enabled` | whether a player sees four white dashes around their aim while their bow is fully drawn |
+| `bow.full-draw-mark.distance` | how far ahead the dashes are, in blocks, unless a block is nearer; the farther, the smaller their dots |
+| `bow.full-draw-mark.gap` | the degrees from the aim to where a dash starts |
+| `bow.full-draw-mark.length` | how many degrees a dash is long |
+| `bow.full-draw-mark.points` | the particles of a dash |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |
 | `indicators.scale` | what the damage is multiplied by before it shows, above 0: with 10, a blow of 4.6 reads `46` (bigger numbers, and finer ones without decimals); 1.0 shows it as it is |
 | `indicators.decimals` | the places after the point the damage shows, 0 to 4; with 0, 4.6 reads `5` |
@@ -74,6 +85,10 @@ monsters and arrows that plugins launch are never touched.
 `assets/minecraft/items/bow.json` picks the pull speed by it, in steps of 5 from 25 to 300. Without a pack the client
 pulls in one second while the server counts the configured time. A bow with custom model data of another kind is left
 as it is.
+
+With `bow.full-draw-mark.enabled`, a fully drawn bow shows its player four small white dashes around the aim. They are
+particles in the world sent to that player alone, so they follow a turning view a moment late, and are gone within two
+ticks of the shot or of the draw ending any other way.
 
 A plugin changes both numbers for a player with [`BowAimEvent`](events.md#bowaimevent) and calls
 `Combat.refreshBows(player)` when what it reads changes.

@@ -70,6 +70,23 @@ internal class CombatSettings {
     @Value("bow.draw-tag")
     var bowDrawTag = "bow_draw_"
 
+    @Value("bow.full-draw-mark.enabled")
+    var bowMark = false
+
+    /** How far ahead of the eyes the mark is, in blocks, unless a block is nearer: the farther, the smaller its dots. */
+    @Value("bow.full-draw-mark.distance", mapper = PositiveDouble::class)
+    var bowMarkDistance = 6.0
+
+    /** The degrees from the aim to where a dash of the mark starts, and how many it is long. */
+    @Value("bow.full-draw-mark.gap", mapper = NonNegative::class)
+    var bowMarkGap = 6.0
+
+    @Value("bow.full-draw-mark.length", mapper = NonNegative::class)
+    var bowMarkLength = 3.0
+
+    @Value("bow.full-draw-mark.points", mapper = PositiveInt::class)
+    var bowMarkPoints = 4
+
     @Value("indicators.enabled")
     var indicators = true
 

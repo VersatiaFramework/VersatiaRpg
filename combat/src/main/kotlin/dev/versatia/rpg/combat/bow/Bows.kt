@@ -99,6 +99,9 @@ internal class Bows(private val plugin: CombatPlugin, private val settings: Comb
         }
     }
 
+    /** The ticks a full draw of [player] takes now. */
+    fun drawTicksOf(player: Player) = BowDraws.variantOf(aimOf(player).drawTime) * 20 / 100
+
     private fun aimOf(player: Player) = BowAimEvent(player, settings.bowDrawTime, settings.bowSpread).also { it.callEvent() }
 
     private fun update(player: Player) {
