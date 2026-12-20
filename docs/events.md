@@ -248,10 +248,21 @@ Package `dev.versatia.rpg.combat.event`.
 | [`CombatStartEvent`](#combatstartevent) | before a player enters combat mode | cancel it |
 | [`CombatStartedEvent`](#combatstartedevent) | after a player entered combat mode | follow it |
 | [`CombatEndedEvent`](#combatendedevent) | after a player left combat mode | follow it, by its cause |
+| [`BowAimEvent`](#bowaimevent) | when how a player aims a bow is needed | change the draw time and the spread |
 | [`DodgeEvent`](#dodgeevent) | before a player dodges | change its direction, strength or lift, or deny it, with a reason the player reads |
 | [`DodgedEvent`](#dodgedevent) | after a player dodged | take a cost, play an effect |
 
 A hit that only resets the timer of combat mode fires none of them.
+
+### BowAimEvent
+
+How `player` aims a bow now. Fired when what they hold changes, at `Combat.refreshBows` and at every shot.
+
+| Property | What it is |
+|---|---|
+| `player` | whose bow |
+| `drawTime` | the seconds a full draw takes, `bow.draw-time` before any handler; changeable |
+| `spread` | the standard deviation in degrees of an arrow's stray, `bow.spread` before any handler; changeable |
 
 ### CombatStartEvent
 

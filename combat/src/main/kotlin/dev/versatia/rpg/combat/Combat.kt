@@ -47,4 +47,10 @@ interface Combat {
      * a flagged blow shows as critical by [critical] alone, never by vanilla's (an arrow of a full draw is one).
      */
     fun flagBlow(event: EntityDamageByEntityEvent, critical: Boolean, piercing: Boolean)
+
+    /**
+     * Works out again, a tick from now, how [player] aims a bow (`BowAimEvent`) and marks the bows they hold with the
+     * draw time: call it when something your handler of that event reads has changed.
+     */
+    fun refreshBows(player: Player)
 }

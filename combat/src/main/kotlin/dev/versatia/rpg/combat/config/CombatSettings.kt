@@ -58,6 +58,18 @@ internal class CombatSettings {
     @Value("dodge.cooldown", mapper = NonNegativeDuration::class)
     var dodgeCooldown = 1.seconds
 
+    /** The seconds a full draw of a bow takes; vanilla's is 1. */
+    @Value("bow.draw-time", mapper = PositiveDouble::class)
+    var bowDrawTime = 1.0
+
+    /** The standard deviation in degrees of an arrow's stray along each axis; 0 for none. */
+    @Value("bow.spread", mapper = NonNegative::class)
+    var bowSpread = 0.0
+
+    /** What the draw time follows in the custom model data of a held bow, which a resource pack reads. */
+    @Value("bow.draw-tag")
+    var bowDrawTag = "bow_draw_"
+
     @Value("indicators.enabled")
     var indicators = true
 
@@ -98,7 +110,7 @@ internal object NonNegative : ValueMapper<Double> {
 /** A number above zero, such as the factor an indicator multiplies the damage by. */
 internal object PositiveDouble : ValueMapper<Double> {
     override fun map(section: ConfigurationSection, key: String) = section.getDoubleOrThrow(key).also {
-        if (it <= 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be above 0, got $it; 1.0 shows the damage as it is")
+        if (it <= 0) throw ConfigurationValueException("Value at \"${section.pathOf(key)}\" must be above 0, got $it")
     }
 }
 
