@@ -1,5 +1,6 @@
 package dev.versatia.rpg.shops.config
 
+import dev.versatia.rpg.shops.trade.SellPricing
 import dev.versatia.util.config.ConfigurationValueException
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
@@ -11,6 +12,8 @@ import org.bukkit.inventory.ItemStack
  * (such as upgradeLevel 0). MaRPG items do not stack, so an item entry is always one item. Parsing only checks the
  * names, so the rules test without Bukkit or VersatiaRpg-Items. [slot] is the slot of the window the entry stands in,
  * null for one placed after the others, see WareLayout. An entry [once] is bought a single time by each character.
+ * An entry without [sell] is still bought back, at a price worked out from [buy] (SellPricing), unless it says
+ * `sell: none` ([noSell]); [sellParameters] name the only tier or upgrade it buys.
  */
 data class ShopEntry(
     val material: String?,
@@ -21,14 +24,16 @@ data class ShopEntry(
     val parameters: Map<String, String> = emptyMap(),
     val slot: Int? = null,
     val once: Boolean = false,
+    val noSell: Boolean = false,
+    val sellParameters: Map<String, String> = emptyMap(),
 ) {
     init {
         require((material == null) != (item == null)) { "an entry names a material or an item of VersatiaRpg-Items, not both or neither" }
-        require(item != null || parameters.isEmpty()) { "only an item of VersatiaRpg-Items has parameters" }
+        require(item != null || parameters.isEmpty() && sellParameters.isEmpty()) { "only an item of VersatiaRpg-Items has parameters" }
     }
 
     val forSale = buy != null
-    val bought = sell != null
+    val bought = sell != null || buy != null && !noSell
 
     /**
      * What tells the stacks of this entry apart, in the shop and in a player's inventory: the material, or the type of an
@@ -62,11 +67,15 @@ internal fun interface MaterialLookup {
 
 /**
  * Entries of a shop or an archetype: `[{material, amount?, buy?, sell?, slot?, once?}]` or
- * `[{item, parameters?, buy?, sell?, slot?, once?}]`, each with a price; `once: true` needs `buy`.
+ * `[{item, parameters?, buy?, sell?, sell-parameters?, slot?, once?}]`, each with a price; `once: true` needs `buy`,
+ * and so does `sell: none`.
  */
 internal object ShopEntries {
     private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell", "slot", "once")
-    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "slot", "once")
+    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "sell-parameters", "slot", "once")
+    /** What `sell` names for an entry the shop does not buy back. */
+    const val NO_PRICE = "none"
+    private val SELL_PARAMETERS = mapOf(SellPricing.TIER to 1..6, SellPricing.UPGRADE to 0..SellPricing.STEPS_PER_TIER)
     private val ITEM_ID = Regex("[a-z0-9][a-z0-9_-]*")
     private val PARAMETER_VALUE = Regex("[a-z0-9_.-]{1,64}")
 
@@ -130,7 +139,10 @@ internal object ShopEntries {
             throw ConfigurationValueException("Value at \"$path\" has an amount of $amount, outside 1 to ${info.maxStackSize} for $materialName")
         }
         val (buy, sell) = prices(path, map)
-        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell, slot = slotOf(path, map), once = onceOf(path, map, buy))
+        return ShopEntry(
+            keyOf(materialName), amount.toInt(), buy, sell, slot = slotOf(path, map), once = onceOf(path, map, buy),
+            noSell = map["sell"] == NO_PRICE,
+        )
     }
 
     private fun parseItem(path: String, map: Map<*, *>): ShopEntry {
@@ -149,9 +161,14 @@ internal object ShopEntries {
         }
         val parameters = parameters("$path.parameters", map["parameters"])
         val (buy, sell) = prices(path, map)
+        val noSell = map["sell"] == NO_PRICE
+        val sellParameters = sellParameters("$path.sell-parameters", map["sell-parameters"])
+        if (noSell && sellParameters.isNotEmpty()) {
+            throw ConfigurationValueException("Value at \"$path\" has sell-parameters but sell: none; leave one of the two out")
+        }
         return ShopEntry(
             null, 1, buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map),
-            once = onceOf(path, map, buy),
+            once = onceOf(path, map, buy), noSell = noSell, sellParameters = sellParameters,
         )
     }
 
@@ -188,10 +205,19 @@ internal object ShopEntries {
         }
     }
 
-    /** The buy and sell of an entry: at least one, each a positive whole number. */
+    /** The only tier or upgrade an entry buys: `{itemTier: 2, upgradeLevel: 3}`, either or both. */
+    private fun sellParameters(path: String, raw: Any?): Map<String, String> = parameters(path, raw).onEach { (name, value) ->
+        val range = SELL_PARAMETERS[name]
+            ?: throw ConfigurationValueException("Value at \"$path\" names $name; what an entry buys is narrowed only by ${SELL_PARAMETERS.keys}")
+        if (value.toIntOrNull() !in range) {
+            throw ConfigurationValueException("Value at \"$path.$name\" is $value, outside ${range.first} to ${range.last}")
+        }
+    }
+
+    /** The buy and sell of an entry: at least one, each a positive whole number; `sell: none` is no sell. */
     private fun prices(path: String, map: Map<*, *>): Pair<Long?, Long?> {
         val buy = map["buy"]?.let { number(it, "$path.buy") }
-        val sell = map["sell"]?.let { number(it, "$path.sell") }
+        val sell = map["sell"]?.takeUnless { it == NO_PRICE }?.let { number(it, "$path.sell") }
         if (buy != null && buy <= 0) throw ConfigurationValueException("Value at \"$path\" has a buy of $buy, which is not positive")
         if (sell != null && sell <= 0) throw ConfigurationValueException("Value at \"$path\" has a sell of $sell, which is not positive")
         if (buy == null && sell == null) {
