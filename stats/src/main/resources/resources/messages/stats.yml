@@ -30,6 +30,7 @@ points:
   deficit: "<negative>Brakuje {points} — odejmij punkty minusem, żeby wyrównać.</negative>"
   saved: "<positive>Zapisano.</positive>"
   confirm: "<positive>Zatwierdź</positive>"
+  close: "<neutral>Zamknij</neutral>"
   minus: "<negative>−</negative>"
   minus-off: "<hint>−</hint>"
   plus: "<positive>+</positive>"
