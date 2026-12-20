@@ -47,6 +47,19 @@ class ShopDefinitionsTest {
     }
 
     @Test
+    fun `an entry sold once says so, and the rest are sold again and again`() {
+        val parsed = shops("s:\n  title: S\n  entries:\n    - {material: iron_sword, buy: 90, once: true}\n    - {material: bread, buy: 8, once: false}\n    - {item: sword_1, buy: 120, sell: 10, once: true}\n")
+        assertEquals(listOf(true, false, true), parsed.getValue("s").entries.map { it.once })
+    }
+
+    @Test
+    fun `once without a price to buy, or that is no yes or no, is refused`() {
+        for (entry in listOf("{material: bread, sell: 1, once: true}", "{material: bread, buy: 1, once: tak}")) {
+            assertFailsWith<ConfigurationValueException>(entry) { shops("s:\n  title: S\n  entries:\n    - $entry\n") }
+        }
+    }
+
+    @Test
     fun `missing lists default to empty`() {
         val parsed = shops("s:\n  title: S\n")
         assertEquals(ShopRaw("s", "S", emptyList(), emptyList(), emptyList(), emptyMap()), parsed.getValue("s"))
