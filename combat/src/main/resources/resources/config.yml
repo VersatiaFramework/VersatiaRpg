@@ -32,6 +32,33 @@ dodge:
   lift: 0.25
   cooldown: 1s
 
+# The bows of players. draw-time is the seconds a full draw takes (vanilla's is 1; rounded to 0.05, within 0.25 to 3): the
+# arrow's power, and with it its speed and damage, follows vanilla's curve over that time, and only a full draw is
+# critical. spread is how far arrows stray from the aim, as the standard deviation in degrees along each axis: about 39%
+# land within 1 of it, 86% within 2, none beyond 3; 0 for none (players in creative mode keep vanilla's aim). The client
+# pulls a bow in another time than vanilla's only with a resource pack, whose items/bow.json picks a pull speed by the
+# string <draw-tag><hundredths> of the bow's custom model data, such as bow_draw_150. Another plugin may change both
+# numbers for a player (BowAimEvent). With require-full-draw, a bow let go before its full draw shoots nothing and uses
+# no arrow. arrow-pickup false keeps the arrows players shoot (bows and crossbows alike) from being picked up again
+bow:
+  draw-time: 1.0
+  spread: 0.0
+  draw-tag: bow_draw_
+  require-full-draw: false
+  arrow-pickup: true
+  # Four small white dashes around the aim of a player whose bow is fully drawn, seen by them alone, gone with the shot
+  # or however else the draw ends. They are glyphs of a resource pack shown as a subtitle: font names a font that has at
+  # U+E000 + n the four dashes with their inner ends n pixels of the interface from the middle, for n up to max-offset.
+  # gap-spread is where the dashes start, as a multiple of the player's spread (spread above, as BowAimEvent leaves it):
+  # 3, as far as any arrow strays. pixels-per-degree turns that angle into pixels: the server knows neither the window
+  # nor the field of view of a player, so it is one value for all (5.5 fits 1080p at interface scale 3, field of view 70)
+  full-draw-mark:
+    enabled: false
+    font: rpg:bow_mark
+    gap-spread: 3.0
+    pixels-per-degree: 5.5
+    max-offset: 80
+
 # The damage a player deals a creature or another player floats up from it and fades, as 4 (more on a blow that is
 # critical, or ignores armour, in another colour: messages/combat.yml, styles.yml). decimals is the places after the
 # point it shows, 0 to 4; scale what the damage is multiplied by before it shows (10 shows 4.6 as 46, 1.0 as it

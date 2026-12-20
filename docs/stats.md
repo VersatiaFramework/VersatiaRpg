@@ -24,7 +24,7 @@ The operations are vanilla's: (base + adds) × (1 + fractions) × the total fact
 source's part as transient modifiers, one per operation, keyed `versatiarpg-stats:<source>/<operation>`,
 so that vanilla gives the effect and nothing goes into a save; reading it gives the attribute's value
 with every modifier. `stats[player].without("items")` reads the stats as they would be without a source's
-part, such as the stats an item requires; `stats.nameOf(stat)` is the name players read. A part giving nothing removes the source's part, and a stat that is neither
+part, such as the stats an item requires; `stats.nameOf(stat)` is the name players read. `stats.maxOf(stat)` is the `max` of stats.yml, infinity without one. A part giving nothing removes the source's part, and a stat that is neither
 vanilla's nor in `stats.yml` fails `contribute`, naming it.
 
 ## When parts go
