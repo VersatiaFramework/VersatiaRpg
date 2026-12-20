@@ -15,7 +15,7 @@ class ShippedFilesTest {
     @Test
     fun `the messages hold every key the code names`() {
         val messages = yaml("/resources/messages/stats.yml")
-        val key = Regex("messages\\[\"((?:sheet|points)(?:\\.[a-z-]+)+)\"\\]")
+        val key = Regex("messages\\[\"((?:sheet|points|charstats)(?:\\.[a-z-]+)+)\"\\]")
         val named = File("src/main/kotlin").walk().filter { it.extension == "kt" }.flatMap { file -> key.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(named.size >= 10, "found only $named in the sources")
         for (name in named) assertTrue(messages.isString(name), "messages/stats.yml lacks $name")
