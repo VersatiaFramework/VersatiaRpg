@@ -8,9 +8,10 @@ import org.bukkit.inventory.ItemStack
 /**
  * One line of an offer that changes hands for [buy] (the player pays) or [sell] (the shop pays). It names either a
  * stack of [material] (a Bukkit material name, such as iron_sword, resolved to a material when the entry trades, on the
- * server) or one item of VersatiaRpg-Items: its type [item] (an id of items.yml, such as sword_1) made with [parameters]
- * (such as upgradeLevel 0). MaRPG items do not stack, so an item entry is always one item. Parsing only checks the
- * names, so the rules test without Bukkit or VersatiaRpg-Items. [slot] is the slot of the window the entry stands in,
+ * server) or of an item of VersatiaRpg-Items: its type [item] (an id of items.yml, such as sword_1) made with
+ * [parameters] (such as upgradeLevel 0). [amount] is how many the shop sells at once, for [buy]; [sell] is paid for
+ * each single item. Whether an item type stacks that high only the server knows, see ShopService. Parsing only checks
+ * the names, so the rules test without Bukkit or VersatiaRpg-Items. [slot] is the slot of the window the entry stands in,
  * null for one placed after the others, see WareLayout. An entry [once] is bought a single time by each character.
  * An entry without [sell] is still bought back, at a price worked out from [buy] (SellPricing), unless it says
  * `sell: none` ([noSell]); [sellParameters] name the only tier or upgrade it buys.
@@ -71,6 +72,8 @@ internal fun interface MaterialLookup {
  * and so does `sell: none`.
  */
 internal object ShopEntries {
+    /** The largest stack vanilla lets any item have, the most an entry of an item may name. */
+    private const val MOST_STACKED = 99
     private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell", "slot", "once")
     private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "sell-parameters", "slot", "once")
     /** What `sell` names for an entry the shop does not buy back. */
@@ -156,8 +159,8 @@ internal object ShopEntries {
             throw ConfigurationValueException("Value at \"$path\" names \"$itemId\", which is no type id; a type of VersatiaRpg-Items is lowercase letters, digits, _ and -, such as sword_1")
         }
         val amount = number(map["amount"], "$path.amount", default = 1)
-        if (amount != 1L) {
-            throw ConfigurationValueException("Value at \"$path\" has an amount of $amount for item $itemId; an item of VersatiaRpg-Items makes one, so leave amount out or give 1")
+        if (amount < 1 || amount > MOST_STACKED) {
+            throw ConfigurationValueException("Value at \"$path\" has an amount of $amount for item $itemId, outside 1 to $MOST_STACKED")
         }
         val parameters = parameters("$path.parameters", map["parameters"])
         val (buy, sell) = prices(path, map)
@@ -167,7 +170,7 @@ internal object ShopEntries {
             throw ConfigurationValueException("Value at \"$path\" has sell-parameters but sell: none; leave one of the two out")
         }
         return ShopEntry(
-            null, 1, buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map),
+            null, amount.toInt(), buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map),
             once = onceOf(path, map, buy), noSell = noSell, sellParameters = sellParameters,
         )
     }

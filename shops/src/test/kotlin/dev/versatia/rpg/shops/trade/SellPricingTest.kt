@@ -36,6 +36,14 @@ class SellPricingTest {
     }
 
     @Test
+    fun `a price to sell is for one item, and the share of a price to buy is split over the stack bought`() {
+        fun arrows(buy: Long, sell: Long? = null) = ShopEntry(null, 16, buy, sell, item = "arrow_quiver")
+        assertEquals(3L, paid(arrows(buy = 80, sell = 3), 1, 0))
+        assertEquals(2L, paid(arrows(buy = 80), 1, 0))
+        assertNull(paid(arrows(buy = 10), 1, 0))
+    }
+
+    @Test
     fun `a ware's parameters narrow nothing, those of an entry only bought by and sell-parameters do`() {
         assertEquals(100L, paid(ware(parameters = mapOf("upgradeLevel" to "0")), 1, 3))
         val tierOnly = ware(buy = null, parameters = mapOf("itemTier" to "2"))
