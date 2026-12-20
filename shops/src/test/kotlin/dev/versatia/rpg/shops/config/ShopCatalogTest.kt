@@ -23,6 +23,16 @@ class ShopCatalogTest {
     ) = ShopRaw("s", "S", archetypes, entries, remove, prices, slots)
 
     @Test
+    fun `a repriced entry is still sold once`() {
+        val once = listOf(ShopEntry("bow", 1, buy = 80, sell = 30, once = true))
+        val shop = catalog.resolve(
+            raw(archetypes = listOf("bows"), prices = mapOf("bow" to PriceChange(90, null, hasBuy = true, hasSell = false))),
+            mapOf("bows" to once),
+        )
+        assertEquals(listOf(ShopEntry("bow", 1, buy = 90, sell = 30, once = true)), shop.entries)
+    }
+
+    @Test
     fun `pulled archetypes merge with later ones winning`() {
         val other = listOf(ShopEntry("bow", 1, buy = 90, sell = null))
         val shop = catalog.resolve(raw(archetypes = listOf("swords", "bows")), mapOf("swords" to swords, "bows" to other))

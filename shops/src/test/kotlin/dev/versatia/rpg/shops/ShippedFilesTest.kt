@@ -19,6 +19,7 @@ class ShippedFilesTest {
         val styles = yaml("/styles.yml")
         assertTrue(styles.isString("shopTitle"), "styles.yml lacks shopTitle")
         assertTrue(styles.isString("shopMoney"), "styles.yml lacks shopMoney")
+        assertTrue(styles.isString("shopSold"), "styles.yml lacks shopSold")
     }
 
     @Test

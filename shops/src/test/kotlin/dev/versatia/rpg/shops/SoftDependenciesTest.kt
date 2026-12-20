@@ -24,7 +24,7 @@ class SoftDependenciesTest {
         assertEquals(setOf("CommandAPI"), conditionsOf("ShopCommand"))
         assertEquals(setOf("MaRPG-Quests"), conditionsOf("ShopHooks"))
         assertEquals(setOf("VersatiaRpg-Items"), conditionsOf("ItemsBridge"))
-        for (name in listOf("Shops", "ShopService", "ShopWindows", "ShopSettings", "ShopCatalog", "Archetypes")) {
+        for (name in listOf("Shops", "ShopService", "ShopWindows", "ShopSettings", "ShopCatalog", "Archetypes", "Purchases", "PurchaseLifecycle")) {
             assertEquals(emptySet(), conditionsOf(name), name)
         }
     }
