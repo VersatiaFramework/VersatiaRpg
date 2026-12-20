@@ -22,7 +22,8 @@ An entry is `{material: bread, amount: 5, buy: 8, sell: 2, slot: 0}` or, for an 
 both; `amount`, `slot` and `once` are optional. `amount` (1 by default) is how many the player gets at once, for `buy`,
 for a material and an item alike, up to what one stack of it holds (such as 99 potions); `sell` is paid for **one**
 item. `remove`, `prices` and `slots` name an entry by its material, or an item with its
-parameters: `"item:sword_1/upgradeLevel=0"`.
+parameters: `"item:sword_1/upgradeLevel=0"`. An entry with an `amount` above 1 adds it, `"item:health_potion_weak*10"`,
+`bread*5`: so one shop sells a potion singly and by the ten, as two entries.
 
 ## The window
 
@@ -54,7 +55,9 @@ An entry of an item buys **every tier and upgrade** of its type. The price grows
 To buy only some variants, name them: `sell-parameters: {itemTier: 2}` (every upgrade of tier 2),
 `sell-parameters: {itemTier: 2, upgradeLevel: 3}` (that one). In an entry without `buy`, `itemTier` and `upgradeLevel` of
 `parameters` do the same. The `parameters` of a ware the shop sells say only what is sold. When several entries of one
-item buy a stack, the one narrowed the most wins.
+item buy a stack, the one narrowed the most wins. Among the stacks of one ware (the same item and parameters, another
+`amount`) a written `sell` wins, and without one the smallest stack alone says what is paid, or with `sell: none` that
+nothing is.
 
 A left click sells exactly the clicked stack, for the price of one times its size; with Shift every item of that very
 variant. The stack's lore shows the sum and, for more than one item, the price of one below it. Other clicks do

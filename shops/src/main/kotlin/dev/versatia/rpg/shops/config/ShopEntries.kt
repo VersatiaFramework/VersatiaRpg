@@ -36,14 +36,18 @@ data class ShopEntry(
     val forSale = buy != null
     val bought = sell != null || buy != null && !noSell
 
-    /**
-     * What tells the stacks of this entry apart, in the shop and in a player's inventory: the material, or the type of an
-     * item with its parameters, `item:sword_1/upgradeLevel=0`.
-     */
-    val key: String
+    /** What the entry trades: the material, or the type of an item with its parameters, `item:sword_1/upgradeLevel=0`. */
+    val ware: String
         get() = item?.let { id ->
             ITEM_PREFIX + id + parameters.toSortedMap().map { (name, value) -> "/$name=$value" }.joinToString("")
         } ?: checkNotNull(material)
+
+    /**
+     * What tells the entries of a shop apart: the [ware], and for a stack of more than one its [amount], `bread*5`, so
+     * that a ware can be sold singly and by the stack side by side.
+     */
+    val key: String
+        get() = if (amount == 1) ware else "$ware*$amount"
 
     /** The stack of a material entry; an item of VersatiaRpg-Items is made by that plugin, see ShopService. */
     fun stack(): ItemStack {

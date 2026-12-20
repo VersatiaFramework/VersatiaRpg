@@ -38,12 +38,24 @@ internal object SellPricing {
     fun steps(variant: Variant) = 1 + (variant.tier - 1) * STEPS_PER_TIER + variant.upgrade
 
     /**
-     * The entry of [candidates], all of the same item, that buys [variant], and what it pays; null when none does. The
-     * entry narrowed the most wins, then the ware sold as this very variant, then the first.
+     * The entry of [candidates], all of the same item, that buys [variant], and what it pays for one item; null when none
+     * does. Entries that differ in their amount alone are stacks of one ware: of those without `sell`, only the smallest
+     * says what is paid, or that nothing is. Then the entry narrowed the most wins, then the ware sold as this very
+     * variant, then a `sell` written down, then the smallest stack, then the first.
      */
     fun offer(candidates: List<ShopEntry>, variant: Variant): SellOffer? = candidates
+        .filterNot { entry ->
+            entry.sell == null && candidates.any {
+                it.sell == null && it.amount < entry.amount && it.ware == entry.ware && narrowing(it) == narrowing(entry)
+            }
+        }
         .mapNotNull { entry -> price(entry, variant)?.let { SellOffer(entry, it) } }
-        .maxWithOrNull(compareBy<SellOffer> { narrowing(it.entry).size }.thenBy { it.entry.forSale && wareVariant(it.entry) == variant })
+        .maxWithOrNull(
+            compareBy<SellOffer> { narrowing(it.entry).size }
+                .thenBy { it.entry.forSale && wareVariant(it.entry) == variant }
+                .thenBy { it.entry.sell != null }
+                .thenByDescending { it.entry.amount },
+        )
 
     /** What [entry] pays for one item of [variant], null when it does not buy that variant. */
     fun price(entry: ShopEntry, variant: Variant): Long? {

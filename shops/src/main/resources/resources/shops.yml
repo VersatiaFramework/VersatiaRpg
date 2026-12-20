@@ -15,7 +15,9 @@
 # Okno ma 4 rzędy po 9 miejsc. Towary zapełniają je same: kolumna po kolumnie, w każdej od góry do dołu. `slot` we wpisie
 # (też w archetypie) stawia towar w wybranym miejscu: 0-8 to pierwszy rząd, 9-17 drugi, 18-26 trzeci, 27-35 czwarty. Sklep
 # ustawia inaczej towary z archetypów przez `slots: {iron_sword: 12}`. Towary bez miejsca zapełniają te, które zostały wolne.
-# W remove, prices i slots przedmiot MaRPG nazywa się z parametrami: "item:sword_1/upgradeLevel=0".
+# W remove, prices i slots przedmiot MaRPG nazywa się z parametrami: "item:sword_1/upgradeLevel=0", a wpis o amount
+# większym niż 1 z dopiskiem *ilość: "item:health_potion_weak*10", bread*5. Ten sam przedmiot może więc być w sklepie
+# i na sztuki, i w paczkach.
 shops: {}
 #shops:
 #  kowal-talmeria:
