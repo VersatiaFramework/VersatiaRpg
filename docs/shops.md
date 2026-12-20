@@ -19,7 +19,7 @@ Shops an NPC opens from a dialogue (the `open-shop` hook of MaRPG-Quests, `data:
 
 An entry is `{material: bread, amount: 5, buy: 8, sell: 2, slot: 0}` or, for an item of VersatiaRpg-Items,
 `{item: sword_1, parameters: {upgradeLevel: 0}, buy: 120}`. It needs `buy` (the player pays), `sell` (the shop pays) or
-both; `amount` and `slot` are optional. `remove`, `prices` and `slots` name an entry by its material, or an item with its
+both; `amount`, `slot` and `once` are optional. `remove`, `prices` and `slots` name an entry by its material, or an item with its
 parameters: `"item:sword_1/upgradeLevel=0"`.
 
 ## The window
@@ -29,3 +29,20 @@ themselves, down the first column and then down the next one. An entry with a `s
 others fill the slots left. A slot the shop gives (`slots`, or the `slot` of its own entry) wins over one of an
 archetype, and a later archetype's over an earlier one's; the entry that loses its slot is placed like one without any.
 A shop that puts two entries in one slot does not open, and neither does one with more than 36 entries.
+
+## Prices under items of VersatiaRpg-Items
+
+With VersatiaModule-ItemViews the lore of an item of VersatiaRpg-Items is rendered for each player, and a lore written
+on it does not reach the client. The shop therefore gives its lines (the prices, “Wyprzedane”) to Items as the lore
+part `shop`: **`lore.order` in `plugins/VersatiaRpg-Items/config.yml` has to name it**, such as
+`[..., requirements, space, shop]`. New installs have it; add it by hand to an older config, or the items of Items
+show no price. Other items need nothing.
+
+## Sold once
+
+An entry with `once: true` is bought a single time by each character (it needs `buy`): one unit, its `amount` items.
+The limit counts per shop and entry, so the same entry in another shop can be bought there too. Once bought, the ware is
+shown as sold out: its picture under the white veil of an item on cooldown, its name struck through, “Wyprzedane”
+instead of a price. Selling to the shop stays open. Purchases are kept in the table `purchases` of
+VersatiaModule-Database and deleted with the character; changing the entry's price or slot keeps them, changing its
+material, item, parameters or the shop's id starts afresh.

@@ -5,3 +5,5 @@
 shopTitle: "<dark_gray>"
 # The purse at the right of the title: its bar and its poteflons, dark green
 shopMoney: "<dark_green>"
+# The name of a ware sold out to the player: gray and struck through
+shopSold: "<gray><st>"

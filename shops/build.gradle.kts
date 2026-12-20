@@ -14,6 +14,8 @@ dependencies {
     implementation(libs.invui)
     // VersatiaEconomy is a required dependency on the server: the wallets shops pay into and take from
     compileOnly(files(rootProject.file("../VersatiaEconomy/build/libs/VersatiaEconomy.jar")))
+    // VersatiaRpg-Characters is a required dependency on the server: purchases are kept per character
+    compileOnly(project(":characters"))
     // MaRPG-Quests is a soft dependency on the server: its dialogues open shops with the open-shop hook;
     // Citizens comes along for the NPC type the hook event carries
     compileOnly(files(rootProject.file("../MaRPG-Quests/build/libs/MaRPG-Quests.jar")))
@@ -30,6 +32,8 @@ dependencies {
     // MockBukkit leaves the Paper API to the test runtime classpath
     testImplementation(libs.paper.api)
     testImplementation(libs.mockbukkit)
+    // The migrations run against a real SQLite file in the tests
+    testRuntimeOnly(libs.sqlite.jdbc)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
