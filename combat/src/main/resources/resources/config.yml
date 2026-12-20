@@ -45,14 +45,15 @@ bow:
   draw-tag: bow_draw_
   # Four small white dashes around the aim of a player whose bow is fully drawn, seen by them alone, gone with the shot
   # or however else the draw ends. distance is how far ahead they are, in blocks, unless a block is nearer (the farther,
-  # the smaller their dots); gap the degrees from the aim to where a dash starts; length how many degrees it is long;
-  # points the particles of a dash
+  # the smaller their dots); gap-spread where a dash starts, as a multiple of the player's spread (spread above, as
+  # BowAimEvent leaves it): 3, as far as any arrow strays; length how many degrees a dash is long; points the particles
+  # of a dash
   full-draw-mark:
     enabled: false
     distance: 6.0
-    gap: 6.0
-    length: 3.0
-    points: 4
+    gap-spread: 3.0
+    length: 1.0
+    points: 2
 
 # The damage a player deals a creature or another player floats up from it and fades, as 4 (more on a blow that is
 # critical, or ignores armour, in another colour: messages/combat.yml, styles.yml). decimals is the places after the

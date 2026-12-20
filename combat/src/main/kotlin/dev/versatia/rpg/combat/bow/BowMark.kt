@@ -10,6 +10,7 @@ import kotlin.math.tan
 import kotlin.time.Duration.Companion.milliseconds
 import org.bukkit.Color
 import org.bukkit.FluidCollisionMode
+import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.Particle
 import org.bukkit.entity.Player
@@ -45,17 +46,17 @@ internal class BowMark(private val bows: Bows, private val settings: CombatSetti
         every(50.milliseconds) {
             if (!settings.bowMark) return@every
             for (player in VersatiaEngine.onlinePlayers) {
-                if (isFullyDrawn(player)) show(player)
+                if (!player.hasActiveItem() || player.activeItem.type != Material.BOW) continue
+                val aim = bows.aimOf(player)
+                if (player.activeItemUsedTime < BowDraws.variantOf(aim.drawTime) * 20 / 100) continue
+                // The dashes start where the arrow may stray to; a player in creative mode shoots straight
+                val spread = if (player.gameMode == GameMode.CREATIVE) 0.0 else aim.spread
+                show(player, spread * settings.bowMarkGapSpread)
             }
         }
     }
 
-    private fun isFullyDrawn(player: Player): Boolean {
-        if (!player.hasActiveItem() || player.activeItem.type != Material.BOW) return false
-        return player.activeItemUsedTime >= bows.drawTicksOf(player)
-    }
-
-    private fun show(player: Player) {
+    private fun show(player: Player, gap: Double) {
         val eye = player.eyeLocation
         val forward = eye.direction
         val yaw = Math.toRadians(eye.yaw.toDouble())
@@ -65,7 +66,7 @@ internal class BowMark(private val bows: Bows, private val settings: CombatSetti
         // In front of what the player looks at, or the wall would hide the mark
         val hit = player.world.rayTraceBlocks(eye, forward, settings.bowMarkDistance, FluidCollisionMode.NEVER, true)
         val distance = hit?.let { (it.hitPosition.distance(eye.toVector()) * IN_FRONT).coerceAtLeast(NEAREST) } ?: settings.bowMarkDistance
-        for (offset in BowMarks.offsets(forward, right, up, distance, settings.bowMarkGap, settings.bowMarkLength, settings.bowMarkPoints)) {
+        for (offset in BowMarks.offsets(forward, right, up, distance, gap, settings.bowMarkLength, settings.bowMarkPoints)) {
             val at = eye.clone().add(offset)
             player.spawnParticle(Particle.TRAIL, at, 1, 0.0, 0.0, 0.0, 0.0, Particle.Trail(at, Color.WHITE, LIFETIME), true)
         }

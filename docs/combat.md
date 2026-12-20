@@ -35,9 +35,9 @@ bow:
   full-draw-mark:
     enabled: false
     distance: 6.0
-    gap: 6.0
-    length: 3.0
-    points: 4
+    gap-spread: 3.0
+    length: 1.0
+    points: 2
 indicators:
   enabled: true
   scale: 1.0
@@ -64,7 +64,7 @@ indicators:
 | `bow.draw-tag` | what the draw time follows in the custom model data of a held bow |
 | `bow.full-draw-mark.enabled` | whether a player sees four white dashes around their aim while their bow is fully drawn |
 | `bow.full-draw-mark.distance` | how far ahead the dashes are, in blocks, unless a block is nearer; the farther, the smaller their dots |
-| `bow.full-draw-mark.gap` | the degrees from the aim to where a dash starts |
+| `bow.full-draw-mark.gap-spread` | where a dash starts, as a multiple of the player's spread; 3 is as far as any arrow strays, 0 at the aim |
 | `bow.full-draw-mark.length` | how many degrees a dash is long |
 | `bow.full-draw-mark.points` | the particles of a dash |
 | `indicators.enabled` | whether the damage a player deals floats up from what it hit |
@@ -86,7 +86,8 @@ monsters and arrows that plugins launch are never touched.
 pulls in one second while the server counts the configured time. A bow with custom model data of another kind is left
 as it is.
 
-With `bow.full-draw-mark.enabled`, a fully drawn bow shows its player four small white dashes around the aim. They are
+With `bow.full-draw-mark.enabled`, a fully drawn bow shows its player four small white dashes around the aim, starting as
+far from it as their arrows may stray (`gap-spread` times their spread, `BowAimEvent` included). They are
 particles in the world sent to that player alone, so they follow a turning view a moment late, and are gone within two
 ticks of the shot or of the draw ending any other way.
 

@@ -77,15 +77,17 @@ internal class CombatSettings {
     @Value("bow.full-draw-mark.distance", mapper = PositiveDouble::class)
     var bowMarkDistance = 6.0
 
-    /** The degrees from the aim to where a dash of the mark starts, and how many it is long. */
-    @Value("bow.full-draw-mark.gap", mapper = NonNegative::class)
-    var bowMarkGap = 6.0
+    /** Where a dash of the mark starts, in standard deviations of the player's spread; 3 is as far as an arrow strays. */
+    @Value("bow.full-draw-mark.gap-spread", mapper = NonNegative::class)
+    var bowMarkGapSpread = 3.0
+
+    /** The degrees a dash of the mark is long. */
 
     @Value("bow.full-draw-mark.length", mapper = NonNegative::class)
-    var bowMarkLength = 3.0
+    var bowMarkLength = 1.0
 
     @Value("bow.full-draw-mark.points", mapper = PositiveInt::class)
-    var bowMarkPoints = 4
+    var bowMarkPoints = 2
 
     @Value("indicators.enabled")
     var indicators = true
