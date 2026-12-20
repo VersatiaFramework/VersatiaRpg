@@ -36,6 +36,28 @@ class SellPricingTest {
     }
 
     @Test
+    fun `a price to sell is for one item, and the share of a price to buy is split over the stack bought`() {
+        fun arrows(buy: Long, sell: Long? = null) = ShopEntry(null, 16, buy, sell, item = "arrow_quiver")
+        assertEquals(3L, paid(arrows(buy = 80, sell = 3), 1, 0))
+        assertEquals(2L, paid(arrows(buy = 80), 1, 0))
+        assertNull(paid(arrows(buy = 10), 1, 0))
+    }
+
+    @Test
+    fun `of the stacks of one ware the smallest one says what is paid, unless a price to sell is written down`() {
+        fun potion(amount: Int, buy: Long, sell: Long? = null, noSell: Boolean = false) =
+            ShopEntry(null, amount, buy, sell, item = "health_potion_weak", noSell = noSell)
+        val single = potion(1, buy = 50)
+        val pack = potion(10, buy = 400)
+        assertEquals(SellOffer(single, 20), SellPricing.offer(listOf(pack, single), Variant(1, 0)))
+        assertNull(SellPricing.offer(listOf(pack, potion(1, buy = 50, noSell = true)), Variant(1, 0)))
+        val priced = potion(10, buy = 400, sell = 12)
+        assertEquals(SellOffer(priced, 12), SellPricing.offer(listOf(single, priced), Variant(1, 0)))
+        val both = potion(1, buy = 50, sell = 15)
+        assertEquals(SellOffer(both, 15), SellPricing.offer(listOf(priced, both), Variant(1, 0)))
+    }
+
+    @Test
     fun `a ware's parameters narrow nothing, those of an entry only bought by and sell-parameters do`() {
         assertEquals(100L, paid(ware(parameters = mapOf("upgradeLevel" to "0")), 1, 3))
         val tierOnly = ware(buy = null, parameters = mapOf("itemTier" to "2"))

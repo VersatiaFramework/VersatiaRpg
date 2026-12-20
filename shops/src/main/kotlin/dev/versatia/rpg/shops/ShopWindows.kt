@@ -30,10 +30,9 @@ import xyz.xenondevs.invui.window.Window
 
 /**
  * The shop window: a chest whose upper part shows what the shop trades, each with its price to buy, and whose lower
- * part shows a copy of the player's inventory, with the price the shop pays for each stack it buys, by its tier and
- * upgrade. A left click moves items:
- * on a ware buys one, on one's own stack sells (one unit, all of it with Shift), when the wallet and the room allow;
- * anything else only redraws. Everything shown is a copy with the price written into its lore, so the real items
+ * part shows a copy of the player's inventory, with what the shop pays for each stack it buys, by its tier and
+ * upgrade, and for one item of it. A left click moves items: on a ware buys its stack, on one's own stack sells that
+ * stack (with Shift all of the same), when the wallet and the room allow; anything else does nothing. Everything shown is a copy with the price written into its lore, so the real items
  * never change and closing the window restores every lore. Nothing is said in the chat. Server thread only.
  *
  * A ware sold once that the character bought is shown as sold out: its picture under the white veil the client draws
@@ -103,7 +102,8 @@ internal class ShopWindows(
                 messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!))),
                 if (entry.once) messages["shop.lore-once"].get() else null,
             )
-            else -> listOfNotNull(SellPricing.price(entry, SellPricing.variantOf(stack, entry.parameters + entry.sellParameters))?.let(::sellLine))
+            else -> SellPricing.price(entry, SellPricing.variantOf(stack, entry.parameters + entry.sellParameters))
+                ?.let { sellLines(it, stack.amount) }.orEmpty()
         }
         return withLore(stack, lines)
     }
@@ -132,10 +132,14 @@ internal class ShopWindows(
     private fun inventoryStack(view: View, index: Int): ItemStack? {
         val stack = view.inventory[storageSlot(index)]?.clone() ?: return null
         val offer = service.offerFor(view.shop, stack) ?: return stack
-        return withLore(stack, listOf(sellLine(offer.price)))
+        return withLore(stack, sellLines(offer.price, stack.amount))
     }
 
-    private fun sellLine(price: Long) = messages["shop.lore-sell"].get(arg("price", economy.format(price)))
+    /** What the shop pays for [count] items at [each] apiece: the sum, and below it the price of one when there are several. */
+    private fun sellLines(each: Long, count: Int) = listOfNotNull(
+        messages["shop.lore-sell"].get(arg("price", economy.format(each * count))),
+        if (count > 1) messages["shop.lore-sell-each"].get(arg("price", economy.format(each))) else null,
+    )
 
     private fun buyWare(view: View, entry: ShopEntry, click: ClickType) {
         if (!click.isLeftClick) return

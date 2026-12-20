@@ -1,10 +1,11 @@
 # Sklepy VersatiaRpg-Shops, każdy pod własnym id. Sklep otwiera hook dialogu MaRPG-Quests
 # (on-select: [{hook: open-shop, data: {shop: <id>}}]) albo komenda /shop open <id>.
-# Wpis to stos przedmiotu albo jeden przedmiot VersatiaRpg-Items: material to id Bukkit (minecraft:iron_sword) z amount
-# (wielkość sprzedawanego stosu), a item to typ z items.yml (sword_1) z parameters (np. {upgradeLevel: 0}); przedmiot
-# MaRPG to zawsze jedna sztuka, a jego sklep wymaga VersatiaRpg-Items. buy to cena kupna (gracz płaci), sell to cena
-# sprzedaży (sklep płaci graczowi). Brak buy znaczy, że tego nie kupisz. Brak sell przy buy: sklep płaci 40% ceny
-# kupna; sell: none, że tego nie sprzedasz. sell to cena za Tier 1 +0 i rośnie o siebie z każdym ulepszeniem
+# Wpis to stos przedmiotu Minecrafta albo przedmiotu VersatiaRpg-Items: material to id Bukkit (minecraft:iron_sword),
+# a item to typ z items.yml (sword_1) z parameters (np. {upgradeLevel: 0}); jego sklep wymaga VersatiaRpg-Items. amount
+# to liczba sztuk kupowanych naraz (domyślnie 1, najwyżej tyle, ile przedmiot mieści w stosie), buy to cena kupna całego
+# takiego stosu (gracz płaci), sell to cena sprzedaży jednej sztuki (sklep płaci graczowi). Brak buy znaczy, że tego nie
+# kupisz. Brak sell przy buy: sklep płaci za sztukę 40% jej ceny kupna (a gdy wychodzi mniej niż 1, nie odkupuje);
+# sell: none, że tego nie sprzedasz. sell to cena za Tier 1 +0 i rośnie o siebie z każdym ulepszeniem
 # (+1 to dwa razy tyle, Tier 2 +0 tyle co Tier 1 +9). Sklep odkupuje każdy tier i ulepszenie przedmiotu; wyjątek:
 # sell-parameters: {itemTier: 2, upgradeLevel: 3} albo parameters we wpisie bez buy. Ceny to całe
 # poteflony sakiewki postaci (VersatiaEconomy).
@@ -14,7 +15,9 @@
 # Okno ma 4 rzędy po 9 miejsc. Towary zapełniają je same: kolumna po kolumnie, w każdej od góry do dołu. `slot` we wpisie
 # (też w archetypie) stawia towar w wybranym miejscu: 0-8 to pierwszy rząd, 9-17 drugi, 18-26 trzeci, 27-35 czwarty. Sklep
 # ustawia inaczej towary z archetypów przez `slots: {iron_sword: 12}`. Towary bez miejsca zapełniają te, które zostały wolne.
-# W remove, prices i slots przedmiot MaRPG nazywa się z parametrami: "item:sword_1/upgradeLevel=0".
+# W remove, prices i slots przedmiot MaRPG nazywa się z parametrami: "item:sword_1/upgradeLevel=0", a wpis o amount
+# większym niż 1 z dopiskiem *ilość: "item:health_potion_weak*10", bread*5. Ten sam przedmiot może więc być w sklepie
+# i na sztuki, i w paczkach.
 shops: {}
 #shops:
 #  kowal-talmeria:

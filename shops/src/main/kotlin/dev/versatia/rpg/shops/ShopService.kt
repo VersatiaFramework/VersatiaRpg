@@ -31,9 +31,10 @@ import org.bukkit.inventory.ItemStack
  * with nothing in between, so a buy or a sell moves everything or nothing. A trade that does not go through says
  * nothing in the chat; only the log tells of a failed withdrawal or deposit.
  *
- * An entry of a material buys a stack of that material (Bukkit-similar); an entry of an item of VersatiaRpg-Items
- * buys any item of its type, whatever its tier and upgrade unless the entry narrows them, for a price that grows with
- * both (see SellPricing). The type's other parameters are those the item stores for the entry (the defaults of
+ * A buy gets the stack of the entry. A sale takes whole stacks of the player's and pays for every item of them: an
+ * entry of a material buys that material (Bukkit-similar), an entry of an item of VersatiaRpg-Items any item of its
+ * type, whatever its tier and upgrade unless the entry narrows them, for a price that grows with both (see
+ * SellPricing). The type's other parameters are those the item stores for the entry (the defaults of
  * config.yml filled in, see ItemParameters).
  *
  * An entry sold once is bought a single time by each character at each shop, see [Purchases]; selling it stays open.
@@ -66,6 +67,11 @@ internal class ShopService(
                 val typeId = entry.item ?: continue
                 items.problemOf(typeId, madeWith(entry))?.let { problem ->
                     throw ConfigurationValueException("Shop $id trades the item $typeId: $problem")
+                }
+                if (entry.amount == 1) continue
+                val most = items.create(typeId, madeWith(entry)).maxStackSize
+                if (entry.amount > most) {
+                    throw ConfigurationValueException("Shop $id trades ${entry.amount} of the item $typeId at once, which stacks to $most")
                 }
             }
             shop
@@ -118,17 +124,18 @@ internal class ShopService(
     }
 
     /**
-     * The stack one unit of [entry] is: a stack of its material, or one item of VersatiaRpg-Items; of an entry the shop
-     * only buys by, the variant it buys.
+     * The stack one unit of [entry] is, its amount of its material or of the item of VersatiaRpg-Items; of an entry the
+     * shop only buys by, the variant it buys.
      */
     fun stackOf(entry: ShopEntry): ItemStack {
         val typeId = entry.item ?: return entry.stack()
-        return items.create(typeId, madeWith(entry))
+        // Items makes one and MaRPG may let it stack higher than its material does, so the amount is set afterwards.
+        return items.create(typeId, madeWith(entry)).apply { amount = entry.amount }
     }
 
     private fun madeWith(entry: ShopEntry) = if (entry.forSale) entry.parameters else entry.parameters + entry.sellParameters
 
-    /** What [shop] pays for one unit of [stack], a stack of the player's own, and by which entry; null when it does not buy it. */
+    /** What [shop] pays for one item of [stack], a stack of the player's own, and by which entry; null when it does not buy it. */
     fun offerFor(shop: Shop, stack: ItemStack): SellOffer? {
         val typeId = items.typeIdOf(stack)
         val parameters = items.parametersOf(stack)
@@ -178,24 +185,21 @@ internal class ShopService(
     }
 
     /**
-     * Sells one unit of the stack in the player's storage slot [slot], or with [all] every unit they hold of that very
-     * variant; the stack of the slot goes first. Nothing changes when the shop does not buy it or they hold no unit.
+     * Sells the stack in the player's storage slot [slot], or with [all] every item they hold of that very variant, the
+     * price of one times their number. Nothing changes when the shop does not buy it.
      */
     fun sell(player: Player, shop: Shop, slot: Int, all: Boolean) {
         if (economy.balance(player) == null) return
         val clicked = player.inventory.storageContents.getOrNull(slot)?.clone() ?: return
         val offer = offerFor(shop, clicked) ?: return
-        val unit = if (offer.entry.item == null) offer.entry.amount else 1
         val matches = sameVariant(clicked)
         val slots = slotsOf(player)
-        val held = ShopTransactions.count(slots, matches) / unit
-        if (held == 0) return
-        val units = if (all) held else 1
+        val sold = if (all) ShopTransactions.count(slots, matches) else clicked.amount
         // The stacks as they were before the sale: when the payment fails, these very items go back, not copies of the entry.
         val before = player.storageSnapshot()
-        ShopTransactions.takeFirst(slots, slot, units * unit, matches)
+        if (!ShopTransactions.takeFirst(slots, slot, sold, matches)) return
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
-        val total = offer.price * units
+        val total = offer.price * sold
         if (economy.deposit(player, total) != EconomyResult.DONE) {
             logger.log(Level.SEVERE, "Could not pay $total to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
             player.inventory.storageContents = before
