@@ -7,7 +7,7 @@ lore:
   # two parts with lines, and force-space for an empty line that always shows. A part's header from messages/items.yml
   # shows over it only while it has lines. Items' part unusable, not in this order, is the line lore.unusable-notice of the
   # messages, for a player who misses a requirement alone (with VersatiaModule-ItemViews).
-  order: [description, space, stats, space, requirements]
+  order: [description, space, stats, space, requirements, space, shop]
   # Stats items give that their lore leaves out, such as minecraft:attack_speed
   hidden-stats: []
   # With VersatiaModule-ItemViews, how an item looks to a player who misses one of its requirements: item, the whole

@@ -6,6 +6,7 @@ import dev.versatia.messages.Messages
 import dev.versatia.rpg.shops.config.Shop
 import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.rpg.shops.config.WareLayout
+import dev.versatia.rpg.shops.items.ShopLore
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -42,6 +43,7 @@ internal class ShopWindows(
     private val service: ShopService,
     private val economy: CharacterEconomy,
     private val messages: Messages,
+    private val shopLore: ShopLore,
     private val logger: Logger,
 ) {
     /** The view each player has open, so that closing an older window does not lift the veil of a newer one. */
@@ -148,12 +150,15 @@ internal class ShopWindows(
         view.redraw()
     }
 
-    /** A copy of [stack] with [extra] lore lines appended after its own; the real item never changes. */
+    /**
+     * A copy of [stack] with [extra] lore lines appended after its own; the real item never changes. The lines are
+     * also kept in the copy's data, for the items whose lore VersatiaModule-ItemViews renders for each player.
+     */
     private fun withLore(stack: ItemStack, extra: List<Component>) = stack.clone().apply {
-        if (extra.isNotEmpty()) setData(
-            DataComponentTypes.LORE,
-            ItemLore.lore(getData(DataComponentTypes.LORE)?.lines().orEmpty() + extra.map(::upright)),
-        )
+        if (extra.isEmpty()) return@apply
+        val lines = extra.map(::upright)
+        setData(DataComponentTypes.LORE, ItemLore.lore(getData(DataComponentTypes.LORE)?.lines().orEmpty() + lines))
+        shopLore.write(this, lines)
     }
 
     private fun upright(line: Component) = line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)

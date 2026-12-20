@@ -30,6 +30,14 @@ others fill the slots left. A slot the shop gives (`slots`, or the `slot` of its
 archetype, and a later archetype's over an earlier one's; the entry that loses its slot is placed like one without any.
 A shop that puts two entries in one slot does not open, and neither does one with more than 36 entries.
 
+## Prices under items of VersatiaRpg-Items
+
+With VersatiaModule-ItemViews the lore of an item of VersatiaRpg-Items is rendered for each player, and a lore written
+on it does not reach the client. The shop therefore gives its lines (the prices, “Wyprzedane”) to Items as the lore
+part `shop`: **`lore.order` in `plugins/VersatiaRpg-Items/config.yml` has to name it**, such as
+`[..., requirements, space, shop]`. New installs have it; add it by hand to an older config, or the items of Items
+show no price. Other items need nothing.
+
 ## Sold once
 
 An entry with `once: true` is bought a single time by each character (it needs `buy`): one unit, its `amount` items.

@@ -20,11 +20,12 @@ class SoftDependenciesTest {
     }
 
     @Test
-    fun `the command needs CommandAPI, the hook MaRPG-Quests, the items bridge VersatiaRpg-Items, the rest nothing`() {
+    fun `the command needs CommandAPI, the hook MaRPG-Quests, the items bridge and lore part VersatiaRpg-Items, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("ShopCommand"))
         assertEquals(setOf("MaRPG-Quests"), conditionsOf("ShopHooks"))
         assertEquals(setOf("VersatiaRpg-Items"), conditionsOf("ItemsBridge"))
-        for (name in listOf("Shops", "ShopService", "ShopWindows", "ShopSettings", "ShopCatalog", "Archetypes", "Purchases", "PurchaseLifecycle")) {
+        assertEquals(setOf("VersatiaRpg-Items"), conditionsOf("ShopLorePart"))
+        for (name in listOf("Shops", "ShopService", "ShopWindows", "ShopSettings", "ShopCatalog", "Archetypes", "Purchases", "PurchaseLifecycle", "ShopLore")) {
             assertEquals(emptySet(), conditionsOf(name), name)
         }
     }
