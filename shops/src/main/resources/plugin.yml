@@ -6,9 +6,12 @@ author: Versatia
 website: https://versatia.dev/
 description: "Sklepy u NPC: kupno i sprzedaż przedmiotów za sakiewkę postaci, otwierane hookiem z dialogów."
 # Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+# The database keeps what each character bought of what is sold once
 depend:
   - VersatiaCore
   - VersatiaEconomy
+  - VersatiaModule-Database
+  - VersatiaRpg-Characters
 # Optional: CommandAPI registers /shop; with MaRPG-Quests, its dialogues open shops with the open-shop hook;
 # with VersatiaRpg-Items, entries may sell its items (without it, such shops say they are broken in the log)
 softdepend:

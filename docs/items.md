@@ -134,7 +134,7 @@ an item gives from its data, such as a tier's multiplier or bonuses, in `stats` 
 ```yaml
 # plugins/VersatiaRpg-Items/config.yml
 lore:
-  order: [description, space, stats, space, requirements]
+  order: [description, space, stats, space, requirements, space, shop]
   hidden-stats: [minecraft:attack_speed]
   decimal-separator: ','
   decimals:

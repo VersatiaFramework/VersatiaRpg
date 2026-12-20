@@ -78,7 +78,7 @@ internal object LoreOrder : ValueMapper<List<LoreEntry>> {
     /** The names of Items itself, which no other plugin may give a part. */
     val OWN = setOf(DESCRIPTION, STATS, REQUIREMENTS, UNUSABLE, SPACE, FORCE_SPACE)
 
-    val DEFAULT = listOf(LoreEntry.Part(DESCRIPTION), LoreEntry.Space, LoreEntry.Part(STATS), LoreEntry.Space, LoreEntry.Part(REQUIREMENTS))
+    val DEFAULT = listOf(LoreEntry.Part(DESCRIPTION), LoreEntry.Space, LoreEntry.Part(STATS), LoreEntry.Space, LoreEntry.Part(REQUIREMENTS), LoreEntry.Space, LoreEntry.Part("shop"))
 
     override fun map(section: ConfigurationSection, key: String): List<LoreEntry> {
         val names = section.getStringListOrThrow(key)

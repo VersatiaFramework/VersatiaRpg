@@ -10,7 +10,7 @@ import org.bukkit.inventory.ItemStack
  * server) or one item of VersatiaRpg-Items: its type [item] (an id of items.yml, such as sword_1) made with [parameters]
  * (such as upgradeLevel 0). MaRPG items do not stack, so an item entry is always one item. Parsing only checks the
  * names, so the rules test without Bukkit or VersatiaRpg-Items. [slot] is the slot of the window the entry stands in,
- * null for one placed after the others, see WareLayout.
+ * null for one placed after the others, see WareLayout. An entry [once] is bought a single time by each character.
  */
 data class ShopEntry(
     val material: String?,
@@ -20,6 +20,7 @@ data class ShopEntry(
     val item: String? = null,
     val parameters: Map<String, String> = emptyMap(),
     val slot: Int? = null,
+    val once: Boolean = false,
 ) {
     init {
         require((material == null) != (item == null)) { "an entry names a material or an item of VersatiaRpg-Items, not both or neither" }
@@ -59,10 +60,13 @@ internal fun interface MaterialLookup {
     fun lookup(name: String): MaterialInfo?
 }
 
-/** Entries of a shop or an archetype: `[{material, amount?, buy?, sell?, slot?}]` or `[{item, parameters?, buy?, sell?, slot?}]`, each with a price. */
+/**
+ * Entries of a shop or an archetype: `[{material, amount?, buy?, sell?, slot?, once?}]` or
+ * `[{item, parameters?, buy?, sell?, slot?, once?}]`, each with a price; `once: true` needs `buy`.
+ */
 internal object ShopEntries {
-    private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell", "slot")
-    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "slot")
+    private val MATERIAL_KEYS = setOf("material", "amount", "buy", "sell", "slot", "once")
+    private val ITEM_KEYS = setOf("item", "parameters", "amount", "buy", "sell", "slot", "once")
     private val ITEM_ID = Regex("[a-z0-9][a-z0-9_-]*")
     private val PARAMETER_VALUE = Regex("[a-z0-9_.-]{1,64}")
 
@@ -126,7 +130,7 @@ internal object ShopEntries {
             throw ConfigurationValueException("Value at \"$path\" has an amount of $amount, outside 1 to ${info.maxStackSize} for $materialName")
         }
         val (buy, sell) = prices(path, map)
-        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell, slot = slotOf(path, map))
+        return ShopEntry(keyOf(materialName), amount.toInt(), buy, sell, slot = slotOf(path, map), once = onceOf(path, map, buy))
     }
 
     private fun parseItem(path: String, map: Map<*, *>): ShopEntry {
@@ -145,10 +149,24 @@ internal object ShopEntries {
         }
         val parameters = parameters("$path.parameters", map["parameters"])
         val (buy, sell) = prices(path, map)
-        return ShopEntry(null, 1, buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map))
+        return ShopEntry(
+            null, 1, buy, sell, item = itemId, parameters = parameters, slot = slotOf(path, map),
+            once = onceOf(path, map, buy),
+        )
     }
 
     private fun slotOf(path: String, map: Map<*, *>) = map["slot"]?.let { slot("$path.slot", it) }
+
+    /** Whether each character buys the entry only once: `true` or `false`, and `true` only with a price to buy. */
+    private fun onceOf(path: String, map: Map<*, *>, buy: Long?): Boolean {
+        val raw = map["once"] ?: return false
+        val once = raw as? Boolean
+            ?: throw ConfigurationValueException("Value at \"$path.once\" is $raw, which is neither true nor false")
+        if (once && buy == null) {
+            throw ConfigurationValueException("Value at \"$path\" is sold once but has no buy; give it a price to buy or leave once out")
+        }
+        return once
+    }
 
     /** The parameters of an item entry, as its item takes them: each value a whole number or a short word, such as 0 or 8. */
     private fun parameters(path: String, raw: Any?): Map<String, String> {

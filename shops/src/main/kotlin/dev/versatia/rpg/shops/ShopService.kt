@@ -4,6 +4,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.economy.CharacterEconomy
 import dev.versatia.economy.EconomyResult
 import dev.versatia.messages.Messages
+import dev.versatia.rpg.characters.Characters
 import dev.versatia.rpg.shops.config.Archetypes
 import dev.versatia.rpg.shops.config.Shop
 import dev.versatia.rpg.shops.config.ShopCatalog
@@ -11,6 +12,8 @@ import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.rpg.shops.config.ShopSettings
 import dev.versatia.rpg.shops.items.ItemsLink
 import dev.versatia.rpg.shops.items.NoItems
+import dev.versatia.rpg.shops.purchases.Purchase
+import dev.versatia.rpg.shops.purchases.Purchases
 import dev.versatia.rpg.shops.trade.ShopTransactions
 import dev.versatia.rpg.shops.trade.TradedStack
 import dev.versatia.text.arg
@@ -29,6 +32,8 @@ import org.bukkit.inventory.ItemStack
  * An entry of a material is the same item as a stack of that material (Bukkit-similar); an entry of an item of
  * VersatiaRpg-Items is the same item as one of its type with exactly the parameters the item stores for the entry
  * (the defaults of config.yml filled in, see ItemParameters), whatever its material.
+ *
+ * An entry sold once is bought a single time by each character at each shop, see [Purchases]; selling it stays open.
  */
 @LocalBean
 internal class ShopService(
@@ -36,6 +41,8 @@ internal class ShopService(
     private val archetypes: Archetypes,
     private val catalog: ShopCatalog,
     private val economy: CharacterEconomy,
+    private val characters: Characters,
+    private val purchases: Purchases,
     private val messages: Messages,
     private val logger: Logger,
     private val items: ItemsLink = NoItems,
@@ -87,7 +94,24 @@ internal class ShopService(
             messages["shop.empty"].send(player)
             return null
         }
+        val character = characters.get(player)?.id
+        if (character != null && resolved.entries.any { it.once } && !purchases.isRead(character)) {
+            // Read when the character was selected; asked again in case that read failed or has not answered yet
+            purchases.load(character)
+            messages["open.loading"].send(player)
+            return null
+        }
         return resolved
+    }
+
+    /**
+     * Whether [entry] of [shop] is sold out for the character [player] plays: sold once and bought by them already.
+     * Also while that is not known, so that nothing is sold twice.
+     */
+    fun isSoldOut(player: Player, shop: Shop, entry: ShopEntry): Boolean {
+        if (!entry.once || !entry.forSale) return false
+        val character = characters.get(player)?.id ?: return true
+        return purchases.has(character, Purchase(shop.id, entry.key)) != false
     }
 
     /** The stack one unit of [entry] is: a stack of its material, or one item of VersatiaRpg-Items. */
@@ -116,9 +140,14 @@ internal class ShopService(
         return ShopTransactions.count(slotsOf(player), matcherOf(entry)) / template.amount
     }
 
-    /** Buys [units] of [entry] when the wallet and the room allow; otherwise nothing changes and nothing is said. */
+    /**
+     * Buys [units] of [entry] when the wallet and the room allow, and of an entry sold once one unit, while it is not sold
+     * out; otherwise nothing changes and nothing is said.
+     */
     fun buy(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
         val price = entry.buy ?: return
+        if (entry.once && (units != 1 || isSoldOut(player, shop, entry))) return
+        val character = characters.get(player)?.id ?: return
         val total = price * units
         val balance = economy.balance(player) ?: return
         if (balance < total) return
@@ -140,7 +169,9 @@ internal class ShopService(
             if (economy.deposit(player, total) != EconomyResult.DONE) {
                 logger.log(Level.SEVERE, "Could not give $total back to player ${player.uniqueId} after shop ${shop.id} failed to fit the items.")
             }
+            return
         }
+        if (entry.once) purchases.record(character, Purchase(shop.id, entry.key))
     }
 
     /** Sells [units] of [entry] from the player's inventory when they hold them; otherwise nothing changes. */

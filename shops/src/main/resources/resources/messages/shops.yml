@@ -6,6 +6,7 @@ open:
   unknown: "<negative>Nie ma sklepu {shop}.</negative>"
   no-permission: "<negative>Nie możesz korzystać ze sklepów.</negative>"
   no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
+  loading: "<negative>Sklep jeszcze się otwiera, spróbuj za chwilę.</negative>"
 
 # Okno skrzyni i /shop: {shop} to tytuł albo id sklepu, {price} cena wpisu.
 # Tytuł okna: nazwa sklepu po lewej, sakiewka po prawej; {gap} to spacje wyliczone w kodzie, {purse} to shop.purse.
@@ -17,6 +18,11 @@ shop:
   broken: "<negative>Sklep {shop} jest zepsuty, zgłoś to obsłudze.</negative>"
   lore-buy: "<gold>Kupno: {price}</gold>"
   lore-sell: "<gold>Skup: {price}</gold>"
+  # Przedmiot sprzedawany raz na postać (once: true): lore-once pod ceną, a po kupnie nazwa {name} jako sold-name
+  # i zamiast ceny lore-sold z lore-once
+  lore-once: "<hint>Kupisz tylko raz na postać.</hint>"
+  lore-sold: "<negative>Wyprzedane</negative>"
+  sold-name: "<shopSold>{name}</shopSold>"
   who: "<negative>Tylko gracz otworzy sklep.</negative>"
   list-heading: "<heading>Sklepy:</heading>"
   list-line: "<neutral><label>•</label> {shop}</neutral>"
