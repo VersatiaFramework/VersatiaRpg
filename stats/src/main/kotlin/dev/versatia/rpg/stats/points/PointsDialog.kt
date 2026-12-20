@@ -67,7 +67,7 @@ internal class PointsDialog(
                     { _, audience ->
                         val clicker = audience as? Player ?: return@customClick
                         if (clicker.uniqueId != player.uniqueId) return@customClick
-                        safely(clicker) { confirm(clicker, characterId, staged) }
+                        safely(clicker) { confirm(clicker, characterId, base, staged) }
                     },
                     ClickCallback.Options.builder().uses(1).build(),
                 ),
@@ -121,7 +121,7 @@ internal class PointsDialog(
             return messages["points.minus-off"].get()
         }
         return messages["points.minus"].get()
-            .clickEvent(callback(player, characterId, base, staged) { it.with(stat, it[stat] - 1) })
+            .clickEvent(callback(player, characterId, base, staged, stat, -1))
     }
 
     private fun plus(
@@ -136,39 +136,77 @@ internal class PointsDialog(
             return messages["points.plus-off"].get()
         }
         return messages["points.plus"].get()
-            .clickEvent(callback(player, characterId, base, staged) { it.with(stat, it[stat] + 1) })
+            .clickEvent(callback(player, characterId, base, staged, stat, 1))
     }
 
-    private fun confirm(clicker: Player, characterId: UUID, staged: CharacterPoints) {
-        if (characters[clicker]?.id != characterId) return
+    private fun confirm(clicker: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints) {
+        if (characters[clicker]?.id != characterId) {
+            messages["points.no-character"].send(clicker)
+            return
+        }
+        val fresh = points[clicker]
+        if (fresh == null) {
+            messages["points.not-loaded"].send(clicker)
+            return
+        }
+        // Changed elsewhere since drawn: restart from the saved points instead of overwriting them.
+        if (fresh != base) {
+            show(clicker, characterId, fresh, fresh, saved = false)
+            return
+        }
         if (points.save(clicker, staged)) {
             show(clicker, characterId, staged, staged, saved = true)
         } else if (Allocation.canConfirm(clicker.level, staged, settings.starting, settings.perLevel)) {
             messages["points.not-loaded"].send(clicker)
         } else {
             // Below what the level earned: reopen with the deficit spelled out, nothing saved.
-            show(clicker, characterId, points[clicker] ?: staged, staged, saved = false)
+            show(clicker, characterId, base, staged, saved = false)
         }
     }
 
     /**
-     * A staged change's click: back to the window with [change] of [staged], the points the window was drawn with.
-     * Every click is single-use and redraws the window, so the captured [staged] is never stale.
+     * A staged change's click: [delta] of [stat] on [staged], the points the window was drawn with, rechecked at the
+     * click against the saved points, the current level and the pool rules — a window left open long can be stale in
+     * all three. Every click is single-use and redraws the window.
      */
     private fun callback(
         player: Player,
         characterId: UUID,
         base: CharacterPoints,
         staged: CharacterPoints,
-        change: (CharacterPoints) -> CharacterPoints,
+        stat: PointStat,
+        delta: Int,
     ) =
         ClickEvent.callback(
             ClickCallback<Audience> { audience ->
                 val clicker = audience as? Player ?: return@ClickCallback
                 if (clicker.uniqueId != player.uniqueId) return@ClickCallback
                 safely(clicker) {
-                    if (characters[clicker]?.id != characterId) return@safely
-                    show(player, characterId, base, change(staged), saved = false)
+                    if (characters[clicker]?.id != characterId) {
+                        messages["points.no-character"].send(clicker)
+                        return@safely
+                    }
+                    val fresh = points[clicker]
+                    if (fresh == null) {
+                        messages["points.not-loaded"].send(clicker)
+                        return@safely
+                    }
+                    // Changed elsewhere since drawn: restart staging from the saved points, drop the click.
+                    if (fresh != base) {
+                        show(player, characterId, fresh, fresh, saved = false)
+                        return@safely
+                    }
+                    val level = clicker.level
+                    val allowed = if (delta > 0) {
+                        Allocation.canPlus(level, staged, settings.starting, settings.perLevel)
+                    } else {
+                        Allocation.canMinus(base, staged, stat, level, settings.starting, settings.perLevel)
+                    }
+                    if (!allowed) {
+                        show(player, characterId, base, staged, saved = false)
+                        return@safely
+                    }
+                    show(player, characterId, base, staged.with(stat, staged[stat] + delta), saved = false)
                 }
             },
             ClickCallback.Options.builder().uses(1).build(),

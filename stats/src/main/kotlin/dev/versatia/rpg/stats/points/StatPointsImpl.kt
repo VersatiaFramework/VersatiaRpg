@@ -12,6 +12,7 @@ import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.config.PointSettings
+import dev.versatia.rpg.stats.icon.StatsIconSlot
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -29,6 +30,7 @@ internal class StatPointsImpl(
     private val characters: Characters,
     private val stats: Stats,
     private val settings: PointSettings,
+    private val icon: StatsIconSlot,
 ) : StatPoints, Listener {
     override fun get(player: Player) = characters[player]?.let { points[it.id] }
 
@@ -49,8 +51,9 @@ internal class StatPointsImpl(
     override fun save(player: Player, value: CharacterPoints): Boolean {
         val character = characters[player] ?: return false
         if (character.id !in points) return false
-        if (!Allocation.canConfirm(player.level, value, settings.starting, settings.perLevel)) return false
-        points.update(character.id) { value.copy(id = character.id) }
+        val cleaned = value.copy(id = character.id).clamped()
+        if (!Allocation.canConfirm(player.level, cleaned, settings.starting, settings.perLevel)) return false
+        points.update(character.id) { cleaned }
         points.save(character.id)
         apply(player)
         return true
@@ -84,7 +87,12 @@ internal class StatPointsImpl(
     }
 
     private fun apply(player: Player) {
-        val own = get(player) ?: return stats.remove(player, SOURCE)
+        val own = get(player)
+        if (own == null) {
+            stats.remove(player, SOURCE)
+            icon.refresh(player)
+            return
+        }
         stats.contribute(player, SOURCE) {
             PointStat.entries.forEach { stat ->
                 val amount = own[stat]
@@ -92,6 +100,7 @@ internal class StatPointsImpl(
                 if (amount != 0 && key in stats) add(key, amount.toDouble())
             }
         }
+        icon.refresh(player)
     }
 
     private companion object {

@@ -7,6 +7,7 @@ import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.onlinePlayers
 import dev.versatia.rpg.characters.Characters
+import dev.versatia.rpg.characters.event.CharacterDeselectedEvent
 import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.points.PointsDialog
 import dev.versatia.task.PluginScope
@@ -52,6 +53,9 @@ internal class StatsIconListener(
 
     @EventHandler
     fun onSelected(event: CharacterSelectedEvent) = icon.ensure(event.player)
+
+    @EventHandler
+    fun onDeselected(event: CharacterDeselectedEvent) = icon.remove(event.player)
 
     @EventHandler
     fun onLevel(event: PlayerLevelChangeEvent) = icon.refresh(event.player)
