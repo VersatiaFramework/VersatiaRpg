@@ -136,10 +136,13 @@ class ShopDefinitionsTest {
     }
 
     @Test
-    fun `an item entry of more than one is refused`() {
-        assertFailsWith<ConfigurationValueException> {
-            shops("s:\n  title: S\n  entries:\n    - {item: sword_1, amount: 2, buy: 1}\n")
+    fun `an item entry names an amount from 1 to 99`() {
+        for (amount in listOf(0, 100)) {
+            assertFailsWith<ConfigurationValueException> {
+                shops("s:\n  title: S\n  entries:\n    - {item: arrow_quiver, amount: $amount, buy: 1}\n")
+            }
         }
+        shops("s:\n  title: S\n  entries:\n    - {item: arrow_quiver, amount: 16, buy: 1}\n")
     }
 
     @Test

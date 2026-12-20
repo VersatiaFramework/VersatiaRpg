@@ -19,8 +19,11 @@ Shops an NPC opens from a dialogue (the `open-shop` hook of MaRPG-Quests, `data:
 
 An entry is `{material: bread, amount: 5, buy: 8, sell: 2, slot: 0}` or, for an item of VersatiaRpg-Items,
 `{item: sword_1, parameters: {upgradeLevel: 0}, buy: 120}`. It needs `buy` (the player pays), `sell` (the shop pays) or
-both; `amount`, `slot` and `once` are optional. `remove`, `prices` and `slots` name an entry by its material, or an item with its
-parameters: `"item:sword_1/upgradeLevel=0"`.
+both; `amount`, `slot` and `once` are optional. `amount` (1 by default) is how many the player gets at once, for `buy`,
+for a material and an item alike, up to what one stack of it holds (such as 99 potions); `sell` is paid for **one**
+item. `remove`, `prices` and `slots` name an entry by its material, or an item with its
+parameters: `"item:sword_1/upgradeLevel=0"`. An entry with an `amount` above 1 adds it, `"item:health_potion_weak*10"`,
+`bread*5`: so one shop sells a potion singly and by the ten, as two entries.
 
 ## The window
 
@@ -43,17 +46,22 @@ show no price. Other items need nothing.
 An entry of an item buys **every tier and upgrade** of its type. The price grows with both, by the simplest rule, kept in
 `trade/SellPricing.kt` alone so that it can be replaced:
 
-- a price to sell is that of **tier 1, +0**, and every step adds it once more: with 25, +1 pays 50, +9 pays 250,
+- a price to sell is that of **one item of tier 1, +0**, and every step adds it once more: with 25, +1 pays 50, +9 pays 250,
 - tier n +0 pays as much as tier n-1 +9 (tier 2 +0 is 250, tier 2 +9 is 475); tiers are MaRPG's `itemTier`, read from
   the item's `marpg:tier`; an item without tiers or upgrades is tier 1, +0,
-- an entry with `buy` and no `sell` is bought back at 40% of `buy` (of the ware as the shop sells it); `sell: none` turns
-  that off.
+- an entry with `buy` and no `sell` is bought back at 40% of what one item of the ware costs (`buy` divided by
+  `amount`), and not at all when that comes out below 1; `sell: none` turns buying back off.
 
 To buy only some variants, name them: `sell-parameters: {itemTier: 2}` (every upgrade of tier 2),
 `sell-parameters: {itemTier: 2, upgradeLevel: 3}` (that one). In an entry without `buy`, `itemTier` and `upgradeLevel` of
 `parameters` do the same. The `parameters` of a ware the shop sells say only what is sold. When several entries of one
-item buy a stack, the one narrowed the most wins. A click sells the clicked stack, with Shift every unit of that very
-variant.
+item buy a stack, the one narrowed the most wins. Among the stacks of one ware (the same item and parameters, another
+`amount`) a written `sell` wins, and without one the smallest stack alone says what is paid, or with `sell: none` that
+nothing is.
+
+A left click sells exactly the clicked stack, for the price of one times its size; with Shift every item of that very
+variant. The stack's lore shows the sum and, for more than one item, the price of one below it. Other clicks do
+nothing.
 
 ## Sold once
 

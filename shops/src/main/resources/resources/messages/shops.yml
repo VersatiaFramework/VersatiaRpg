@@ -18,6 +18,8 @@ shop:
   broken: "<negative>Sklep {shop} jest zepsuty, zgłoś to obsłudze.</negative>"
   lore-buy: "<gold>Kupno: {price}</gold>"
   lore-sell: "<gold>Sprzedaż: {price}</gold>"
+  # Pod lore-sell przy stosie większym niż jedna sztuka; {price} to cena za sztukę
+  lore-sell-each: "<hint>Za sztukę: {price}</hint>"
   # Przedmiot sprzedawany raz na postać (once: true): lore-once pod ceną, a po kupnie nazwa {name} jako sold-name
   # i zamiast ceny lore-sold z lore-once
   lore-once: "<hint>Kupisz tylko raz na postać.</hint>"

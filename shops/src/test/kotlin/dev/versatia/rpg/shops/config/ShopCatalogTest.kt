@@ -134,6 +134,18 @@ class ShopCatalogTest {
         assertEquals(listOf<ShopEntry>(ShopEntry("sword_1", 1, buy = 10, sell = null), item), shop.entries)
     }
 
+    @Test
+    fun `a ware singly and by the stack are two entries, changed by their own keys`() {
+        val single = ShopEntry(null, 1, buy = 50, sell = null, item = "health_potion_weak")
+        val pack = ShopEntry(null, 10, buy = 400, sell = null, item = "health_potion_weak")
+        val shop = catalog.resolve(
+            raw(entries = listOf(single, pack), prices = mapOf("item:health_potion_weak*10" to PriceChange(350, null, hasBuy = true, hasSell = false))),
+            emptyMap(),
+        )
+        assertEquals(listOf("item:health_potion_weak", "item:health_potion_weak*10"), shop.entries.map { it.key })
+        assertEquals(listOf<Long?>(50, 350), shop.entries.map { it.buy })
+    }
+
     private val placed = listOf(
         ShopEntry("bread", 1, buy = 1, sell = null, slot = 8),
         ShopEntry("apple", 1, buy = 1, sell = null),
