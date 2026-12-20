@@ -45,6 +45,12 @@ pisaniu tego pliku). Ogólne zasady pracy i stack: `../AGENTS.md`; opis sekcji o
   zmiana formatu albo układu okna sklepów wymaga poprawki tam (2026-12-19).
 - Zmiana nazw komend, kluczy config/messages albo eventów wpływa na pluginy serwera; zgłoś kierownikowi.
 
+## Lore przedmiotów (VersatiaRpg-Items)
+
+- Linia lore ma najwyżej **40 znaków** (ze spacjami, bez tagów stylów). Items sam nie zawija, więc łam tekst przy pisaniu:
+  słowo, które przekroczyłoby limit, przenieś do następnej linii; pojedyncze słowo dłuższe niż 40 znaków złam. Szczegóły:
+  `docs/items.md`, sekcja Lore.
+
 ## Dokumentacja
 
 `docs/<plugin>.md` (characters, combat, economy, items, quests, shops, skills, stats, stealth) i `docs/events.md`; zmieniając zachowanie

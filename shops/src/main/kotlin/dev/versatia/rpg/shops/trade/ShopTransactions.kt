@@ -38,6 +38,22 @@ internal object ShopTransactions {
         slots.sumOf { slot -> if (slot != null && isItem(slot)) slot.amount else 0 }
 
     /**
+     * As [take], but from the slot [first] before any other, such as the one the player clicked.
+     */
+    fun takeFirst(slots: MutableList<TradedStack?>, first: Int, amount: Int, isItem: (TradedStack) -> Boolean): Boolean {
+        if (count(slots, isItem) < amount) return false
+        var left = amount
+        val slot = slots[first]
+        if (slot != null && isItem(slot)) {
+            val taken = minOf(left, slot.amount)
+            slot.amount = slot.amount - taken
+            if (slot.amount == 0) slots[first] = null
+            left -= taken
+        }
+        return take(slots, left, isItem)
+    }
+
+    /**
      * Takes [amount] items that [isItem] says are the item of the trade out of [slots], from the last slot backwards.
      * Returns false, taking nothing, when the slots hold fewer. Stacks that are not the item are never touched.
      */

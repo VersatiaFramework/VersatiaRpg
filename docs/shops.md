@@ -38,6 +38,23 @@ part `shop`: **`lore.order` in `plugins/VersatiaRpg-Items/config.yml` has to nam
 `[..., requirements, space, shop]`. New installs have it; add it by hand to an older config, or the items of Items
 show no price. Other items need nothing.
 
+## Selling to the shop
+
+An entry of an item buys **every tier and upgrade** of its type. The price grows with both, by the simplest rule, kept in
+`trade/SellPricing.kt` alone so that it can be replaced:
+
+- a price to sell is that of **tier 1, +0**, and every step adds it once more: with 25, +1 pays 50, +9 pays 250,
+- tier n +0 pays as much as tier n-1 +9 (tier 2 +0 is 250, tier 2 +9 is 475); tiers are MaRPG's `itemTier`, read from
+  the item's `marpg:tier`; an item without tiers or upgrades is tier 1, +0,
+- an entry with `buy` and no `sell` is bought back at 40% of `buy` (of the ware as the shop sells it); `sell: none` turns
+  that off.
+
+To buy only some variants, name them: `sell-parameters: {itemTier: 2}` (every upgrade of tier 2),
+`sell-parameters: {itemTier: 2, upgradeLevel: 3}` (that one). In an entry without `buy`, `itemTier` and `upgradeLevel` of
+`parameters` do the same. The `parameters` of a ware the shop sells say only what is sold. When several entries of one
+item buy a stack, the one narrowed the most wins. A click sells the clicked stack, with Shift every unit of that very
+variant.
+
 ## Sold once
 
 An entry with `once: true` is bought a single time by each character (it needs `buy`): one unit, its `amount` items.

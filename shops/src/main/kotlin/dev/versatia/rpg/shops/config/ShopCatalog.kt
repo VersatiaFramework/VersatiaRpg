@@ -56,7 +56,7 @@ internal class ShopCatalog {
             if (buy == null && sell == null) {
                 throw ConfigurationValueException("Shop ${raw.id} leaves $material with neither buy nor sell; keep at least one price")
             }
-            merged[material] = base.copy(buy = buy, sell = sell)
+            merged[material] = base.copy(buy = buy, sell = sell, noSell = if (change.hasSell) change.sell == null else base.noSell)
         }
         for ((key, slot) in raw.slots) {
             if (key !in merged) throw ConfigurationValueException("Shop ${raw.id} gives a slot to $key, which it does not trade")

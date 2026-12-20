@@ -14,6 +14,8 @@ import dev.versatia.rpg.shops.items.ItemsLink
 import dev.versatia.rpg.shops.items.NoItems
 import dev.versatia.rpg.shops.purchases.Purchase
 import dev.versatia.rpg.shops.purchases.Purchases
+import dev.versatia.rpg.shops.trade.SellOffer
+import dev.versatia.rpg.shops.trade.SellPricing
 import dev.versatia.rpg.shops.trade.ShopTransactions
 import dev.versatia.rpg.shops.trade.TradedStack
 import dev.versatia.text.arg
@@ -29,9 +31,10 @@ import org.bukkit.inventory.ItemStack
  * with nothing in between, so a buy or a sell moves everything or nothing. A trade that does not go through says
  * nothing in the chat; only the log tells of a failed withdrawal or deposit.
  *
- * An entry of a material is the same item as a stack of that material (Bukkit-similar); an entry of an item of
- * VersatiaRpg-Items is the same item as one of its type with exactly the parameters the item stores for the entry
- * (the defaults of config.yml filled in, see ItemParameters), whatever its material.
+ * An entry of a material buys a stack of that material (Bukkit-similar); an entry of an item of VersatiaRpg-Items
+ * buys any item of its type, whatever its tier and upgrade unless the entry narrows them, for a price that grows with
+ * both (see SellPricing). The type's other parameters are those the item stores for the entry (the defaults of
+ * config.yml filled in, see ItemParameters).
  *
  * An entry sold once is bought a single time by each character at each shop, see [Purchases]; selling it stays open.
  */
@@ -61,7 +64,7 @@ internal class ShopService(
             val shop = catalog.resolve(raw, archetypes.ids().associateWith { archetypes.entries(it)!! })
             for (entry in shop.entries) {
                 val typeId = entry.item ?: continue
-                items.problemOf(typeId, entry.parameters)?.let { problem ->
+                items.problemOf(typeId, madeWith(entry))?.let { problem ->
                     throw ConfigurationValueException("Shop $id trades the item $typeId: $problem")
                 }
             }
@@ -114,30 +117,30 @@ internal class ShopService(
         return purchases.has(character, Purchase(shop.id, entry.key)) != false
     }
 
-    /** The stack one unit of [entry] is: a stack of its material, or one item of VersatiaRpg-Items. */
+    /**
+     * The stack one unit of [entry] is: a stack of its material, or one item of VersatiaRpg-Items; of an entry the shop
+     * only buys by, the variant it buys.
+     */
     fun stackOf(entry: ShopEntry): ItemStack {
         val typeId = entry.item ?: return entry.stack()
-        return items.create(typeId, entry.parameters)
+        return items.create(typeId, madeWith(entry))
     }
 
-    /**
-     * The entry a stack of the player's own sells as in [shop], null when the shop does not buy it: an item of
-     * VersatiaRpg-Items by its type and the parameters the entry stores, defaults included; any other stack by its material.
-     */
-    fun sellEntryOf(shop: Shop, stack: ItemStack): ShopEntry? {
+    private fun madeWith(entry: ShopEntry) = if (entry.forSale) entry.parameters else entry.parameters + entry.sellParameters
+
+    /** What [shop] pays for one unit of [stack], a stack of the player's own, and by which entry; null when it does not buy it. */
+    fun offerFor(shop: Shop, stack: ItemStack): SellOffer? {
         val typeId = items.typeIdOf(stack)
-        return shop.entries.firstOrNull { entry ->
-            entry.bought && when (val item = entry.item) {
-                null -> typeId == null && entry.material == stack.type.name.lowercase()
-                else -> typeId == item && items.parametersOf(stack) == items.storedValues(item, entry.parameters)
+        val parameters = items.parametersOf(stack)
+        val candidates = shop.entries.filter { entry ->
+            val item = entry.item
+            if (item == null) {
+                typeId == null && stack.isSimilar(entry.stack())
+            } else {
+                typeId == item && parameters - SellPricing.UPGRADE == items.storedValues(item, entry.parameters) - SellPricing.UPGRADE
             }
         }
-    }
-
-    /** How many whole units of [entry] the player holds. */
-    fun unitsHeld(player: Player, entry: ShopEntry): Int {
-        val template = stackOf(entry)
-        return ShopTransactions.count(slotsOf(player), matcherOf(entry)) / template.amount
+        return SellPricing.offer(candidates, SellPricing.variantOf(stack, parameters))
     }
 
     /**
@@ -174,20 +177,25 @@ internal class ShopService(
         if (entry.once) purchases.record(character, Purchase(shop.id, entry.key))
     }
 
-    /** Sells [units] of [entry] from the player's inventory when they hold them; otherwise nothing changes. */
-    fun sell(player: Player, shop: Shop, entry: ShopEntry, units: Int) {
-        val price = entry.sell ?: return
+    /**
+     * Sells one unit of the stack in the player's storage slot [slot], or with [all] every unit they hold of that very
+     * variant; the stack of the slot goes first. Nothing changes when the shop does not buy it or they hold no unit.
+     */
+    fun sell(player: Player, shop: Shop, slot: Int, all: Boolean) {
         if (economy.balance(player) == null) return
-        val template = stackOf(entry)
-        val wanted = template.amount * units
-        val matches = matcherOf(entry)
+        val clicked = player.inventory.storageContents.getOrNull(slot)?.clone() ?: return
+        val offer = offerFor(shop, clicked) ?: return
+        val unit = if (offer.entry.item == null) offer.entry.amount else 1
+        val matches = sameVariant(clicked)
         val slots = slotsOf(player)
-        if (ShopTransactions.count(slots, matches) < wanted) return
+        val held = ShopTransactions.count(slots, matches) / unit
+        if (held == 0) return
+        val units = if (all) held else 1
         // The stacks as they were before the sale: when the payment fails, these very items go back, not copies of the entry.
         val before = player.storageSnapshot()
-        ShopTransactions.take(slots, wanted, matches)
+        ShopTransactions.takeFirst(slots, slot, units * unit, matches)
         player.inventory.storageContents = slots.map { (it as? LiveStack)?.stack }.toTypedArray()
-        val total = price * units
+        val total = offer.price * units
         if (economy.deposit(player, total) != EconomyResult.DONE) {
             logger.log(Level.SEVERE, "Could not pay $total to player ${player.uniqueId} for shop ${shop.id}; gave the items back.")
             player.inventory.storageContents = before
@@ -195,17 +203,17 @@ internal class ShopService(
     }
 
     /**
-     * Whether a slot holds an item of [entry]: the same material by Bukkit, or the same type and the parameters the
-     * item stores for the entry. A slot that is no live stack holds nothing of it.
+     * Whether a slot holds the same as [stack] for a sale: the same material by Bukkit, or the same type, parameters
+     * and tier, so that one price fits all of them. A slot that is no live stack holds nothing of it.
      */
-    private fun matcherOf(entry: ShopEntry): (TradedStack) -> Boolean {
-        val typeId = entry.item
-        if (typeId == null) {
-            val template = entry.stack()
-            return { slot -> slot is LiveStack && slot.stack.isSimilar(template) }
+    private fun sameVariant(stack: ItemStack): (TradedStack) -> Boolean {
+        val typeId = items.typeIdOf(stack) ?: return { slot -> slot is LiveStack && slot.stack.isSimilar(stack) }
+        val parameters = items.parametersOf(stack)
+        val variant = SellPricing.variantOf(stack, parameters)
+        return { slot ->
+            slot is LiveStack && items.typeIdOf(slot.stack) == typeId && items.parametersOf(slot.stack) == parameters &&
+                SellPricing.variantOf(slot.stack, parameters) == variant
         }
-        val stored = items.storedValues(typeId, entry.parameters)
-        return { slot -> slot is LiveStack && items.typeIdOf(slot.stack) == typeId && items.parametersOf(slot.stack) == stored }
     }
 
     /** The inventory's storage as slots; a slot holds the live stack, so the math writes through. */

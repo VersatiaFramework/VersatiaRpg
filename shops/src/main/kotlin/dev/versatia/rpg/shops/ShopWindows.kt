@@ -7,6 +7,7 @@ import dev.versatia.rpg.shops.config.Shop
 import dev.versatia.rpg.shops.config.ShopEntry
 import dev.versatia.rpg.shops.config.WareLayout
 import dev.versatia.rpg.shops.items.ShopLore
+import dev.versatia.rpg.shops.trade.SellPricing
 import dev.versatia.text.arg
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -29,7 +30,8 @@ import xyz.xenondevs.invui.window.Window
 
 /**
  * The shop window: a chest whose upper part shows what the shop trades, each with its price to buy, and whose lower
- * part shows a copy of the player's inventory, with the price the shop pays for each stack it buys. A left click moves items:
+ * part shows a copy of the player's inventory, with the price the shop pays for each stack it buys, by its tier and
+ * upgrade. A left click moves items:
  * on a ware buys one, on one's own stack sells (one unit, all of it with Shift), when the wallet and the room allow;
  * anything else only redraws. Everything shown is a copy with the price written into its lore, so the real items
  * never change and closing the window restores every lore. Nothing is said in the chat. Server thread only.
@@ -94,16 +96,16 @@ internal class ShopWindows(
 
     /** A ware shows only its price to buy; a ware the shop only buys shows its price to sell. */
     private fun wareStack(view: View, entry: ShopEntry): ItemStack {
-        if (service.isSoldOut(view.viewer, view.shop, entry)) return soldOut(service.stackOf(entry))
+        val stack = service.stackOf(entry)
+        if (service.isSoldOut(view.viewer, view.shop, entry)) return soldOut(stack)
         val lines = when {
             entry.forSale -> listOfNotNull(
                 messages["shop.lore-buy"].get(arg("price", economy.format(entry.buy!!))),
                 if (entry.once) messages["shop.lore-once"].get() else null,
             )
-            entry.bought -> listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!))))
-            else -> emptyList()
+            else -> listOfNotNull(SellPricing.price(entry, SellPricing.variantOf(stack, entry.parameters + entry.sellParameters))?.let(::sellLine))
         }
-        return withLore(service.stackOf(entry), lines)
+        return withLore(stack, lines)
     }
 
     /** A copy of [stack] as a ware sold out: veiled, its name struck through, saying so instead of a price. */
@@ -129,9 +131,11 @@ internal class ShopWindows(
     /** A stack of the player's own inventory shows only its price to sell, when the shop buys it. */
     private fun inventoryStack(view: View, index: Int): ItemStack? {
         val stack = view.inventory[storageSlot(index)]?.clone() ?: return null
-        val entry = service.sellEntryOf(view.shop, stack) ?: return stack
-        return withLore(stack, listOf(messages["shop.lore-sell"].get(arg("price", economy.format(entry.sell!!)))))
+        val offer = service.offerFor(view.shop, stack) ?: return stack
+        return withLore(stack, listOf(sellLine(offer.price)))
     }
+
+    private fun sellLine(price: Long) = messages["shop.lore-sell"].get(arg("price", economy.format(price)))
 
     private fun buyWare(view: View, entry: ShopEntry, click: ClickType) {
         if (!click.isLeftClick) return
@@ -140,13 +144,8 @@ internal class ShopWindows(
     }
 
     private fun sellOwn(view: View, index: Int, click: ClickType) {
-        val stack = view.inventory[storageSlot(index)] ?: return
-        val entry = service.sellEntryOf(view.shop, stack) ?: return
-        when {
-            click.isShiftClick && click.isLeftClick -> service.sell(view.viewer, view.shop, entry, service.unitsHeld(view.viewer, entry))
-            click.isLeftClick -> service.sell(view.viewer, view.shop, entry, 1)
-            else -> return
-        }
+        if (!click.isLeftClick) return
+        service.sell(view.viewer, view.shop, storageSlot(index), all = click.isShiftClick)
         view.redraw()
     }
 

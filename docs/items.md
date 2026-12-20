@@ -160,6 +160,11 @@ one, the hook added last wins. The style is written on the item and, with Versat
 each player. `items.addEquipmentHook` changes the equipment a worn item of a type with an `equipment` shows, such as a copy
 of it decorated for the item's tier, `rpg:plate_rare`; null leaves it, and each hook gets what the one before gave. `items.addModelHook` does the same to the `model` of an item.
 
+**A line of lore is at most 40 characters**, spaces included and the tags of styles not counted. Keep to it in every
+text written for the lore, `item.<id>.lore` of the messages first of all: Items does not wrap lines itself, so the
+writer breaks them. A word that would take the line past 40 characters starts the next line; a single word longer than
+that is broken so that no line passes the limit.
+
 Numbers show up to two decimals after `decimal-separator`; a stat under `decimals` always shows exactly as
 many as it says (`rpg.defense: 0` writes 48.73 as `49`).
 

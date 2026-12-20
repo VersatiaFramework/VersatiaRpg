@@ -3,8 +3,10 @@
 # Wpis to stos przedmiotu albo jeden przedmiot VersatiaRpg-Items: material to id Bukkit (minecraft:iron_sword) z amount
 # (wielkość sprzedawanego stosu), a item to typ z items.yml (sword_1) z parameters (np. {upgradeLevel: 0}); przedmiot
 # MaRPG to zawsze jedna sztuka, a jego sklep wymaga VersatiaRpg-Items. buy to cena kupna (gracz płaci), sell to cena
-# skupu (sklep płaci).
-# Brak buy znaczy, że tego nie kupisz, brak sell, że tego nie sprzedasz. Ceny to całe
+# sprzedaży (sklep płaci graczowi). Brak buy znaczy, że tego nie kupisz. Brak sell przy buy: sklep płaci 40% ceny
+# kupna; sell: none, że tego nie sprzedasz. sell to cena za Tier 1 +0 i rośnie o siebie z każdym ulepszeniem
+# (+1 to dwa razy tyle, Tier 2 +0 tyle co Tier 1 +9). Sklep odkupuje każdy tier i ulepszenie przedmiotu; wyjątek:
+# sell-parameters: {itemTier: 2, upgradeLevel: 3} albo parameters we wpisie bez buy. Ceny to całe
 # poteflony sakiewki postaci (VersatiaEconomy).
 # Sklep wciąga też archetypy z archetypes/ (np. swords.yml): `archetypes: [swords]`,
 # wyrzuca z nich wpisy przez `remove: [stone_sword]` i zmienia ceny przez
