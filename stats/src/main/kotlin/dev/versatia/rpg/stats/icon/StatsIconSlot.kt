@@ -86,8 +86,14 @@ internal class StatsIconSlot(
         if (isIcon(player.itemOnCursor)) {
             player.setItemOnCursor(null)
         }
+        takeFromGrid(player.openInventory)
+    }
 
-        val view = player.openInventory
+    /**
+     * Takes the icon out of the grid of [view] when it is the player's own inventory. Called while the window closes,
+     * it leaves the server nothing to move into the player's slots, which would swap the held item for a tick.
+     */
+    fun takeFromGrid(view: InventoryView) {
         if (view.type != InventoryType.CRAFTING) return
         val crafting = view.topInventory as? CraftingInventory ?: return
         clearSlots(crafting.matrix) {

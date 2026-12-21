@@ -57,10 +57,12 @@ internal class JournalSlot(
         if (on) place(event.view)
     }
 
-    // The grid of the player's own inventory is there again once the window closed
+    // Out of the closing grid, or the server moves it into the player's slots and the held item flickers; the grid
+    // of the player's own inventory is there again once the window closed
     @EventHandler
     fun onClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
+        takeFromGrid(event.view)
         if (on) scope.launch {
             yield()
             if (player.isOnline) place(player.openInventory)
@@ -111,7 +113,11 @@ internal class JournalSlot(
         val inventory = player.inventory
         inventory.storageContents.let { slots -> if (clear(slots)) inventory.storageContents = slots }
         if (isJournal(player.itemOnCursor)) player.setItemOnCursor(null)
-        val grid = gridOf(player.openInventory) ?: return
+        takeFromGrid(player.openInventory)
+    }
+
+    private fun takeFromGrid(view: InventoryView) {
+        val grid = gridOf(view) ?: return
         val matrix = grid.matrix
         if (clear(matrix)) {
             grid.matrix = matrix

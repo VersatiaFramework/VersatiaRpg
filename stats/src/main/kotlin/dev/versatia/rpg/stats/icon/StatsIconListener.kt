@@ -48,6 +48,7 @@ internal class StatsIconListener(
     @EventHandler
     fun onInventoryClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
+        icon.takeFromGrid(event.view)
         scope.launch {
             yield()
             if (player.isOnline && characters[player] != null) icon.ensure(player)
