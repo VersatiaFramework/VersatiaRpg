@@ -18,7 +18,24 @@
 # W remove, prices i slots przedmiot MaRPG nazywa się z parametrami: "item:sword_1/upgradeLevel=0", a wpis o amount
 # większym niż 1 z dopiskiem *ilość: "item:health_potion_weak*10", bread*5. Ten sam przedmiot może więc być w sklepie
 # i na sztuki, i w paczkach.
-shops: {}
+shops:
+  pancerze-t1:
+    title: "Pancerze"
+    archetypes: [pancerze_t1]
+  bronie-t1:
+    title: "Bronie"
+    archetypes: [bronie_t1]
+  ziola-t1:
+    title: "Zioła i mikstury"
+    entries:
+      - {item: health_potion_weak, buy: 50}
+      - {item: health_potion_weak, amount: 10, buy: 450, sell: none}
+      - {item: health_potion_strong, buy: 200, slot: 1}
+      - {item: health_potion_strong, amount: 10, buy: 1800, slot: 10}
+      - {item: energy_potion_weak, buy: 150, slot: 2}
+      - {item: energy_potion_strong, buy: 600, slot: 3}
+      - {item: energy_potion_weak, amount: 10, buy: 1350, slot: 11}
+      - {item: energy_potion_strong, amount: 10, buy: 5400, slot: 12}
 #shops:
 #  kowal-talmeria:
 #    title: "Kowal"
