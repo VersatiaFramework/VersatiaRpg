@@ -24,7 +24,7 @@ class ClassIdsTest {
         assertContains(assertFailsWith<ConfigurationValueException> { read("classes: [warrior, none]") }.message.orEmpty(), "holds none")
 
     @Test
-    fun `no class fails`() = assertContains(assertFailsWith<ConfigurationValueException> { read("classes: []") }.message.orEmpty(), "names no class")
+    fun `no class is allowed, until a server lists its own`() = assertEquals(emptyList(), read("classes: []"))
 }
 
 class SlotSettingsTest {

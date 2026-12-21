@@ -210,6 +210,9 @@ refused, so nobody plays on missing data. Another plugin keeping data per charac
 
 ## Corner cases
 
+- **No class**: the shipped `config.yml` lists none and `messages/characters.yml` names none, so nothing is
+  appended to a server's files; characters stay without a class until the server lists its own, and a listed class
+  without a name under `class:` fails the start or the reload, naming it.
 - **A class removed from `classes`** keeps its characters; `/character` lists them as unavailable and
   nobody can play them until the class is back. A **slot above `slots`** (after the number was lowered)
   keeps its character too, which `/character` lists and the player plays with `/character play <slot>`, but the

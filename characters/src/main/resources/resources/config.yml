@@ -2,10 +2,10 @@
 # has no class when it is created; a plugin gives it one later (Characters.assignClass, /characters class <player> <slot> <class>).
 slots: 4
 
-# The classes a character may be given, by id, in the order players see them. A class id is lower-case letters, digits, _ and -;
-# the name players read is in messages/characters.yml (class.<id>). A class removed here keeps its characters, which nobody
-# can play until it is back.
-classes: [warrior, mage, archer]
+# The classes a character may be given, by id, in the order players see them, such as [warrior, mage, hunter]; none until the
+# server lists its own. A class id is lower-case letters, digits, _ and -; the name players read is in
+# messages/characters.yml (class.<id>). A class removed here keeps its characters, which nobody can play until it is back.
+classes: []
 
 # The look of the skins folder (skins/*.yml) that a character without a class wears, and that a free slot's mannequin in the
 # lobby wears from free-slots there. While the folder has no skin of it, the look none (that of a player who plays no

@@ -86,7 +86,7 @@ character may be given; a character has no class when it is created, and a plugi
 
 ```yaml
 slots: 4
-classes: [warrior, mage, archer]
+classes: [warrior, mage, hunter]
 unclassed-look: novice
 ```
 

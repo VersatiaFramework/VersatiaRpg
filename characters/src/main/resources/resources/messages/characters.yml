@@ -1,11 +1,9 @@
 # The texts of VersatiaRpg-Characters. {slot} is a character slot, from 1; {class} the name of a character's class from class:
 # below, {id} a class's id from config.yml, {hours} and {minutes} a play time.
-# The name of each class of config.yml's classes, as players read it; unassigned is what a character without a class is called
+# The name of each class of config.yml's classes, as players read it (warrior: "Warrior"): every class listed there needs
+# one, or the start fails naming it; unassigned is what a character without a class is called
 class:
   unassigned: "Bez klasy"
-  warrior: "Warrior"
-  mage: "Mage"
-  archer: "Archer"
 
 # Klucze z sufiksem -slot są aktualne: kod czyta tylko je. Klucze bez sufiksu (list.free, list.playing, list.stashed,
 # list.unavailable, play.created, play.switched, play.already, play.create-denied, play.select-denied, deleted,

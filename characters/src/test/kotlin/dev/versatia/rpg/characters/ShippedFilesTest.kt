@@ -82,12 +82,10 @@ class ShippedFilesTest {
     }
 
     @Test
-    fun `every class of the shipped config has a name`() {
+    fun `the shipped files hold no class but the name of a character without one`() {
         val messages = yaml("/resources/messages/characters.yml")
-        val classes = yaml("/resources/config.yml").getStringList("classes")
-        assertTrue(classes.isNotEmpty())
-        for (id in classes) assertTrue(messages.isString("class.$id"), "messages/characters.yml lacks class.$id")
-        assertTrue(messages.isString("class.unassigned"), "messages/characters.yml lacks class.unassigned")
+        assertTrue(yaml("/resources/config.yml").getStringList("classes").isEmpty())
+        assertEquals(setOf("unassigned"), messages.getConfigurationSection("class")?.getKeys(false))
     }
 
     @Test

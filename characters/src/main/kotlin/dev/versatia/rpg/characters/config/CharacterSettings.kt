@@ -18,7 +18,7 @@ internal class CharacterSettings {
 
     /** The classes a character may be given, in the order players see them: none of them is chosen when a character is created. */
     @Value("classes", mapper = ClassIds::class)
-    var classes = listOf("warrior")
+    var classes = emptyList<String>()
 
     /** The look of the skins folder a character wears while it has no class, and a free slot's mannequin in the lobby. */
     @Value("unclassed-look", mapper = LookId::class)
@@ -51,7 +51,7 @@ internal object LookId : ValueMapper<String> {
 
 internal const val MAX_SLOTS = 99
 
-/** `classes`: at least one id, each made of lower-case letters, digits, `_` and `-`, none twice and none `none`. */
+/** `classes`: ids made of lower-case letters, digits, `_` and `-`, none twice and none `none`; none at all until a server lists its own. */
 internal object ClassIds : ValueMapper<List<String>> {
     /** A class id, and the id of a look or a rank of the skins folder. */
     val ID = Regex("[a-z0-9_-]{1,64}")
@@ -59,7 +59,6 @@ internal object ClassIds : ValueMapper<List<String>> {
     override fun map(section: ConfigurationSection, key: String): List<String> {
         val ids = section.getStringListOrThrow(key)
         val path = section.pathOf(key)
-        if (ids.isEmpty()) throw ConfigurationValueException("Value at \"$path\" names no class; list at least one, such as [warrior]")
         ids.firstOrNull { !ID.matches(it) }?.let {
             throw ConfigurationValueException("Value at \"$path\" holds \"$it\"; a class id is 1 to 64 lower-case letters, digits, _ or -")
         }
