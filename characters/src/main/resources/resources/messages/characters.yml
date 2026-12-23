@@ -53,13 +53,14 @@ play:
 deleted: "<warning>An admin deleted your character in slot {slot}; you play no character now. <hint>Choose one with</hint> <accent>/character</accent>"
 deleted-slot: "<warning>Admin usunął twoją postać w slocie {slot}; teraz nie grasz żadną postacią. <hint>Wybierz inną komendą</hint> <accent>/character</accent>"
 
-# /characters <player>, /characters delete <player> <slot> and /characters class <player> <slot> <class>; {created} is the day a character was created
+# /characters [player], /characters delete [player] <slot> and /characters class [player] <slot> <class>; {created} is the day a character was created
 admin:
   heading: "<heading>Characters of {player}</heading>"
   playing: "<neutral>Slot {slot}: {class} <hint>played now, {hours} h {minutes} min played, created {created}</hint>"
   stashed: "<neutral>Slot {slot}: {class} <hint>{hours} h {minutes} min played, created {created}</hint>"
   none: "<neutral>{player} has no characters."
   unknown-player: "<negative>{name} has never played on this server."
+  who: "<negative>Name a player: only a player may leave the name out."
   no-character: "<negative>{player} has no character in slot {slot}."
   deleted: "<positive>Deleted the character in slot {slot} ({class}) of {player}."
   # /characters class: what became of the class, by the result of Characters.assignClass
@@ -69,7 +70,7 @@ admin:
     has-class: "<negative>Ta postać ma już klasę."
     no-character: "<negative>{player} nie ma postaci w slocie {slot}."
     denied: "<negative>Inny plugin odmówił nadania postaci w slocie {slot} gracza {player} klasy {class}."
-    # /characters class <player> <slot> none: the class is taken away, or the character has none
+    # /characters class [player] <slot> none: the class is taken away, or the character has none
     cleared: "<positive>Postać w slocie {slot} gracza {player} nie ma teraz klasy."
     no-class: "<negative>Postać w slocie {slot} gracza {player} nie ma klasy."
     clear-denied: "<negative>Inny plugin odmówił odebrania postaci w slocie {slot} gracza {player} klasy."
@@ -113,7 +114,7 @@ selection:
   character-slot: "<heading>{class}</heading><newline><hint>Slot {slot}</hint><newline><label>Poziom</label> {level}<newline><label>Czas gry</label> {hours} h {minutes} min<newline><hint>Kliknij, aby grać</hint>"
   free-slot: "<heading>Slot {slot}</heading><newline><hint>Wolny slot</hint><newline><hint>Kliknij, aby utworzyć</hint>"
 
-# /characters skin refresh <player>; {look} is the look of the skins folder they wear, {rank} the rank of its skin
+# /characters skin refresh [player]; {look} is the look of the skins folder they wear, {rank} the rank of its skin
 skin:
   refreshed: "<positive>{player} wears the look {look} now, rank {rank}."
   own: "<positive>{player} wears their own skin now: the skins folder has no skin of the look {look} for them."

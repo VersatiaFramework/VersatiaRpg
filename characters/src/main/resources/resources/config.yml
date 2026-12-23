@@ -1,5 +1,5 @@
 # How many character slots each player has: a slot holds a character from the first time the player plays it. A character
-# has no class when it is created; a plugin gives it one later (Characters.assignClass, /characters class <player> <slot> <class>).
+# has no class when it is created; a plugin gives it one later (Characters.assignClass, /characters class [player] <slot> <class>).
 slots: 4
 
 # The classes a character may be given, by id, in the order players see them, such as [warrior, mage, hunter]; none until the

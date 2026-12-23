@@ -25,10 +25,12 @@ writes the same text in `few` and `many`; Polish writes `poteflon`, `poteflony`,
 | Command | Permission | Default | Does |
 |---|---|---|---|
 | `/money` | `versatia.economy.command.money` | everyone | shows your money |
-| `/economy balance <player>` | `versatia.economy.command.economy` | operators | shows the money of a player online |
-| `/economy give <player> <amount>` | the same | operators | adds to it |
-| `/economy take <player> <amount>` | the same | operators | takes from it, nothing when they have less |
-| `/economy set <player> <amount>` | the same | operators | sets it |
+| `/economy balance [player]` | `versatia.economy.command.economy` | operators | shows the money of a player online |
+| `/economy give [player] <amount>` | the same | operators | adds to it |
+| `/economy take [player] <amount>` | the same | operators | takes from it, nothing when they have less |
+| `/economy set [player] <amount>` | the same | operators | sets it |
+
+A `[player]` left out is you; the console names one.
 
 ## API
 

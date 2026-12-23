@@ -124,7 +124,7 @@ changes: a teacher's plugin refuses a class whose quest is not done. Fires for a
 
 ### CharacterClassClearEvent
 
-Before `character` loses its class, by `Characters.clearClass` or `/characters class <player> <slot> none`. Denied, nothing
+Before `character` loses its class, by `Characters.clearClass` or `/characters class [player] <slot> none`. Denied, nothing
 changes. Fires for a player offline too.
 
 | Property | |
