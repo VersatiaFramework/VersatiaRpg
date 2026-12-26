@@ -25,8 +25,8 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
 /**
- * `/money` shows a player their own money; `/economy balance|give|take|set <player> [amount]` reads and changes the money
- * of an online player. Registered only while the CommandAPI plugin is on the server.
+ * `/money` shows a player their own money; `/economy balance|give|take|set [player] [amount]` reads and changes the money
+ * of an online player, the sender's own without a name. Registered only while the CommandAPI plugin is on the server.
  */
 @ConditionalOnPlugin("CommandAPI")
 internal object EconomyCommands {
@@ -48,14 +48,14 @@ internal object EconomyCommands {
         commandAPICommand(ECONOMY, plugin) {
             withPermission(ECONOMY_PERMISSION)
             subcommand("balance") {
-                playerArgument()
-                anyExecutor { sender, args -> withPlayer(sender, messages, args["player"] as String) { balance(sender, economy, messages, it) } }
+                playerArgument(optional = true)
+                anyExecutor { sender, args -> withPlayer(sender, messages, args["player"] as String?) { balance(sender, economy, messages, it) } }
             }
-            for (change in Change.entries) subcommand(change.name.lowercase()) {
-                playerArgument()
+            for (change in Change.entries) for (named in listOf(false, true)) subcommand(change.name.lowercase()) {
+                if (named) playerArgument()
                 longArgument("amount", min = if (change == Change.SET) 0 else 1)
                 anyExecutor { sender, args ->
-                    withPlayer(sender, messages, args["player"] as String) { change(sender, economy, messages, it, change, args["amount"] as Long) }
+                    withPlayer(sender, messages, args["player"] as String?) { change(sender, economy, messages, it, change, args["amount"] as Long) }
                 }
             }
         }
@@ -67,11 +67,14 @@ internal object EconomyCommands {
         CommandAPI.unregister(ECONOMY, true)
     }
 
-    private fun CommandAPICommand.playerArgument() =
-        stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+    private fun CommandAPICommand.playerArgument(optional: Boolean = false) =
+        stringArgument("player", optional) { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
 
-    private fun withPlayer(sender: CommandSender, messages: Messages, name: String, action: (Player) -> Unit) =
-        VersatiaEngine.playerOrNull(name)?.let(action) ?: messages["unknown-player"].send(sender, arg("player", name))
+    private fun withPlayer(sender: CommandSender, messages: Messages, name: String?, action: (Player) -> Unit) {
+        val player = if (name == null) sender as? Player ?: return messages["who"].send(sender)
+        else VersatiaEngine.playerOrNull(name) ?: return messages["unknown-player"].send(sender, arg("player", name))
+        action(player)
+    }
 
     private fun balance(sender: CommandSender, economy: Economy, messages: Messages, player: Player) =
         economy.balance(player)?.let { messages["balance"].send(sender, arg("player", player), arg("money", Money(it))) }

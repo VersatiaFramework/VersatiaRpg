@@ -56,7 +56,7 @@ a character holds more than its level earned, such as after a lost level. `StatP
 read and set them by; `set` is absolute per stat, `save` refuses points beyond what the level earned. Each of the five
 stats must also be defined in the `stats` of stats.yml, or the plugin fails to start naming its `points` key.
 
-`/charstats <player>` shows a character's points and the pool; `/charstats <player> <stat> <points>` sets a stat
+`/charstats [player]` shows a character's points and the pool; `/charstats [player] <stat> <points>` sets a stat
 (`+N` adds, `-N` takes away). It is not held to the pool: points beyond what the level earned leave it negative,
 and the distribution window then lets the player take the deficit from any stat. Points taken away return to the
 pool. Permission `versatia.stats.command.charstats` (operators).

@@ -56,7 +56,7 @@ lore:
   # The line of the part unusable, for a player who misses a requirement
   unusable-notice: "<unmetRequirement>You cannot use this item</unmetRequirement>"
 
-# /items give <player> <type or set> [amount] [name:value...]
+# /items give [player] <type or set> [amount] [name:value...]
 give:
   given: "<positive>Gave {player} {amount} × {item}."
   # {set} is the id of the set, {items} the number of its types, {amount} how many of each was given
@@ -65,6 +65,7 @@ give:
   # {types} are the ids of the types and the sets
   unknown-type: '<negative>There is no item type or set {id}. <hint>Types and sets: {types}</hint>'
   offline: "<negative>{name} is not online."
+  who: "<negative>Name a player: only a player may leave the name out."
   # {option} is a word after the type that is neither the amount, first, nor a parameter's name:value
   bad-option: '<negative>"{option}" is neither an amount nor a parameter. <hint>Write [amount] then name:value, such as 2 upgradeLevel:8</hint>'
   # {type}, a type or a set, has no parameter {name}; {parameters} are those it has

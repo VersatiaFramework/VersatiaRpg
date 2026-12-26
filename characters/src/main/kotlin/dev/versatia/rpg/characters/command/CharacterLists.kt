@@ -11,7 +11,6 @@ import dev.versatia.text.arg
 import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.toKotlinDuration
-import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -42,11 +41,10 @@ internal class CharacterLists(
         }
     }
 
-    /** The characters of the player named [name], read from the database when they are offline. */
-    fun showOf(sender: CommandSender, name: String) {
-        val target = Bukkit.getOfflinePlayerIfCached(name) ?: return texts.send(sender, "admin.unknown-player", arg("name", name))
+    /** The characters of [target], read from the database when they are offline. */
+    fun showOf(sender: CommandSender, target: OfflinePlayer) {
         rosters.load(target.uniqueId).thenSync { roster -> showRoster(sender, target, roster) }
-            .onFailureSync { texts.send(sender, "admin.failed", arg("player", target.name ?: name), arg("error", it.message ?: it.javaClass.simpleName)) }
+            .onFailureSync { texts.send(sender, "admin.failed", arg("player", target.name ?: target.uniqueId.toString()), arg("error", it.message ?: it.javaClass.simpleName)) }
     }
 
     private fun showRoster(sender: CommandSender, target: OfflinePlayer, roster: Roster) {

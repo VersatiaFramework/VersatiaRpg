@@ -81,10 +81,12 @@ messages, and the scope `journal`, darker names for the book's light paper. `/ve
 | Command | Permission | Default | Does |
 |---|---|---|---|
 | `/quest` | `versatia.quests.command.quest` | everyone | opens your journal |
-| `/quests start <player> <quest> [start]` | `versatia.quests.command.quests` | operators | starts a quest anew, at a start objective |
-| `/quests next\|back <player> <quest> <objective>` | the same | operators | moves it to an objective it leads to, or back to one leading to where it is |
-| `/quests complete\|finish\|fail\|remove <player> <quest>` | the same | operators | completes its objective, ends it, or forgets it |
-| `/quests list <player>` | the same | operators | lists the quests of a player online |
+| `/quests start [player] <quest> [start]` | `versatia.quests.command.quests` | operators | starts a quest anew, at a start objective |
+| `/quests next\|back [player] <quest> <objective>` | the same | operators | moves it to an objective it leads to, or back to one leading to where it is |
+| `/quests complete\|finish\|fail\|remove [player] <quest>` | the same | operators | completes its objective, ends it, or forgets it |
+| `/quests list [player]` | the same | operators | lists the quests of a player online |
+
+A `[player]` left out is you; the console names one.
 
 ## API
 

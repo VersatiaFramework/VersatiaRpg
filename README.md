@@ -86,7 +86,7 @@ character may be given; a character has no class when it is created, and a plugi
 
 ```yaml
 slots: 4
-classes: [warrior, mage, archer]
+classes: [warrior, mage, hunter]
 unclassed-look: novice
 ```
 
@@ -137,25 +137,27 @@ in the inventory's crafting grid. `/versatia reload quests` applies a change. Se
 | `/character` | `versatia.characters.command.character` | everyone | lists your slots, with buttons to play or create |
 | `/character play <slot>` | the same | everyone | plays your character in the slot, creating it, without a class, in a free one |
 | `/character play <slot> <class>` | `versatia.characters.command.character.class` | operators | the same, a character created in a free slot gets the class |
-| `/characters <player>` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
-| `/characters delete <player> <slot>` | the same | operators | deletes a character |
-| `/characters class <player> <slot> <class>` | the same | operators | gives a character a class, or changes it; `none` takes the class away |
+| `/characters [player]` | `versatia.characters.command.characters` | operators | lists a player's characters, online or not |
+| `/characters delete [player] <slot>` | the same | operators | deletes a character |
+| `/characters class [player] <slot> <class>` | the same | operators | gives a character a class, or changes it; `none` takes the class away |
 | `/characters start` | the same | operators | shows what new characters start with |
 | `/characters start <location\|inventory\|effects> set [class]` | the same | operators | sets that part from you, for every class or one class |
 | `/characters start <location\|inventory\|effects> clear [class]` | the same | operators | removes that part, so that every class's (or vanilla's) applies |
 | `/characters lobby` | the same | operators | shows the lobby and the lobby of new accounts, each with a click teleporting there |
 | `/characters lobby <set\|clear> [new-accounts]` | the same | operators | sets a place of the lobby where you stand, or removes it |
 | `/characters lobby tp [new-accounts]` | the same | operators | teleports you to a place of the lobby |
-| `/characters skin refresh <player>` | the same | operators | puts the player's skin on again and says which look and rank they wear |
+| `/characters skin refresh [player]` | the same | operators | puts the player's skin on again and says which look and rank they wear |
 | `/stats` | `versatia.stats.command.stats` | everyone | shows your stats and what each source gives them |
 | `/stats <player>` | `versatia.stats.command.stats.others` | operators | shows the stats of a player online |
-| `/charstats <player> [stat] [points]` | `versatia.stats.command.charstats` | operators | shows or sets the stat points of the character a player plays |
+| `/charstats [player] [stat] [points]` | `versatia.stats.command.charstats` | operators | shows or sets the stat points of the character a player plays |
 | `/items list` | `versatia.items.command.items` | operators | lists the types of `items.yml` |
-| `/items give <player> <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
+| `/items give [player] <type> [amount] [name:value...]` | the same | operators | gives items of a type, made with the values of its parameters (`upgradeLevel:8`), what the inventory cannot hold dropped at the player's feet |
 | `/money` | `versatia.economy.command.money` | everyone | shows your money |
-| `/economy balance\|give\|take\|set <player> [amount]` | `versatia.economy.command.economy` | operators | shows or changes the money of a player online |
+| `/economy balance\|give\|take\|set [player] [amount]` | `versatia.economy.command.economy` | operators | shows or changes the money of a player online |
 | `/quest` | `versatia.quests.command.quest` | everyone | opens your quest journal |
-| `/quests start\|next\|back\|complete\|finish\|fail\|remove\|list <player> ...` | `versatia.quests.command.quests` | operators | starts, moves, ends, forgets or lists the quests of a player online |
+| `/quests start\|next\|back\|complete\|finish\|fail\|remove\|list [player] ...` | `versatia.quests.command.quests` | operators | starts, moves, ends, forgets or lists the quests of a player online |
+
+A `[player]` left out is you; the console names one.
 
 ## Other plugins
 
