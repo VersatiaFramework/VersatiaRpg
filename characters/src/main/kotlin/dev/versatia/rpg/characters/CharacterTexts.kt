@@ -43,7 +43,8 @@ internal class CharacterTexts(private val messages: Messages, private val settin
     fun checkClassNames() {
         val missing = (settings.classes + UNASSIGNED.removePrefix("class.")).filter { "class.$it" !in messages }
         check(missing.isEmpty()) {
-            "messages/characters.yml has no name for the classes $missing that config.yml lists; add class.${missing.first()}: \"...\" under class:"
+            "messages/characters.yml names no class ${missing.joinToString { "\"$it\"" }} that config.yml lists: add its name " +
+                "under class:, such as ${missing.first()}: \"...\""
         }
     }
 

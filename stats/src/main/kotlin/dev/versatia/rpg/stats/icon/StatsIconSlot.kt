@@ -9,6 +9,7 @@ import dev.versatia.rpg.stats.config.PointSettings
 import dev.versatia.rpg.stats.points.CharacterPointStore
 import dev.versatia.rpg.stats.points.PointPool
 import dev.versatia.text.arg
+import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
@@ -20,8 +21,9 @@ import org.bukkit.persistence.PersistentDataType
 
 /**
  * The stats icon pinned in the bottom-right slot of the 2x2 crafting grid (index [BOTTOM_RIGHT_MATRIX_INDEX]), under
- * where a journal may sit: its stack size is the pool of points left to give out (the exact pool is in its lore).
- * It is not a real item: copies anywhere else are taken away, and it follows the player only while they play a character.
+ * where a journal may sit: an enchanted book while there are points left to give out, a plain book otherwise (the exact
+ * pool is in its lore). It is not a real item: copies anywhere else are taken away, and it follows the player only while
+ * they play a character.
  */
 @ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
@@ -38,7 +40,12 @@ internal class StatsIconSlot(
         ensure(player.openInventory, player)
     }
 
+    /**
+     * Pins the icon to the grid of the player's own inventory. In creative and spectator mode it is taken away instead:
+     * those players cannot use it there, and it would only land among their items. It comes back once they leave the mode.
+     */
     fun ensure(view: InventoryView, player: Player) {
+        if (player.gameMode == GameMode.CREATIVE || player.gameMode == GameMode.SPECTATOR) return remove(player)
         if (view.type != InventoryType.CRAFTING) return
         removeLooseCopies(player)
         val crafting = view.topInventory as? CraftingInventory ?: return
@@ -57,7 +64,7 @@ internal class StatsIconSlot(
         crafting.result = null
     }
 
-    /** Refreshes the icon's pool number in an open crafting view, such as after a level change; a player without a character gets no icon. */
+    /** Refreshes the icon's look and pool number in an open crafting view, such as after a level change; a player without a character gets no icon. */
     fun refresh(player: Player) {
         if (characters[player] == null) return
         ensure(player.openInventory, player)
@@ -86,9 +93,16 @@ internal class StatsIconSlot(
         if (isIcon(player.itemOnCursor)) {
             player.setItemOnCursor(null)
         }
+        takeFromGrid(player.openInventory)
+    }
 
-        val view = player.openInventory
-        if (view.type != InventoryType.CRAFTING) return
+    /**
+     * Takes the icon out of the grid of [view] when it is the player's own inventory. Called while the window closes,
+     * it leaves the server nothing to move into the player's slots, which would swap the held item for a tick.
+     */
+    fun takeFromGrid(view: InventoryView) {
+        // The own inventory of a player in creative mode is reported as CREATIVE, with the same grid
+        if (view.type != InventoryType.CRAFTING && view.type != InventoryType.CREATIVE) return
         val crafting = view.topInventory as? CraftingInventory ?: return
         clearSlots(crafting.matrix) {
             crafting.matrix = it
@@ -105,7 +119,7 @@ internal class StatsIconSlot(
 
     private fun createIcon(player: Player): ItemStack {
         val pool = poolOf(player)
-        val item = ItemStack(Material.ENCHANTED_BOOK)
+        val item = ItemStack(materialFor(pool))
         val meta = item.itemMeta
         meta.displayName(messages["points.icon-title"].get())
         meta.lore(
@@ -116,7 +130,6 @@ internal class StatsIconSlot(
         )
         meta.persistentDataContainer.set(marker, PersistentDataType.BYTE, 1.toByte())
         item.itemMeta = meta
-        item.amount = pool.coerceIn(1, MAX_STACK)
         return item
     }
 
@@ -142,8 +155,10 @@ internal class StatsIconSlot(
         if (changed) write(slots)
     }
 
-    private companion object {
-        const val BOTTOM_RIGHT_MATRIX_INDEX = 3
-        const val MAX_STACK = 64
+    internal companion object {
+        private const val BOTTOM_RIGHT_MATRIX_INDEX = 3
+
+        /** An enchanted book while [pool] has points to give out, a plain book when it is empty or negative. */
+        fun materialFor(pool: Int): Material = if (pool > 0) Material.ENCHANTED_BOOK else Material.BOOK
     }
 }

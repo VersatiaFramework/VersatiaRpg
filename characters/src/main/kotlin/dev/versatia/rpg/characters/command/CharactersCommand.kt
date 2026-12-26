@@ -28,12 +28,15 @@ import dev.versatia.rpg.characters.skin.Skins
 import dev.versatia.rpg.characters.store.Rosters
 import dev.versatia.text.arg
 import org.bukkit.Bukkit
+import org.bukkit.OfflinePlayer
+import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 
 /**
- * `/characters <player>` lists anyone's characters, `/characters delete <player> <slot>` deletes one, `/characters class <player> <slot> <class>` gives a character a class (an admin may change one it has, and `none` takes it away), `/characters start`
+ * `/characters [player]` lists anyone's characters, `/characters delete [player] <slot>` deletes one, `/characters class [player] <slot> <class>` gives a character a class (an admin may change one it has, and `none` takes it away), `/characters start`
  * shows and changes what new characters start with, for every class or one class, `/characters lobby` where players who
- * play no character are sent, `/characters skin refresh <player>` puts a player's skin on again, and the skins of their
- * mannequins in the lobby. Registered only while
+ * play no character are sent, `/characters skin refresh [player]` puts a player's skin on again, and the skins of their
+ * mannequins in the lobby. Without a name, the sender is the player. Registered only while
  * the CommandAPI plugin is on the server.
  */
 @ConditionalOnPlugin("CommandAPI")
@@ -59,14 +62,13 @@ internal object CharactersCommand {
     ) =
         commandAPICommand(NAME, plugin) {
             withPermission(PERMISSION)
-            subcommand("delete") {
-                stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+            for (named in listOf(false, true)) subcommand("delete") {
+                if (named) stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
                 integerArgument("slot", 1, MAX_SLOTS) { replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() }) }
                 anyExecutor { sender, args ->
-                    val name = args["player"] as String
                     val slot = args["slot"] as Int
-                    val target = Bukkit.getOfflinePlayerIfCached(name) ?: return@anyExecutor texts.send(sender, "admin.unknown-player", arg("name", name))
-                    val player = arg("player", target.name ?: name)
+                    val target = targetOf(sender, args["player"] as String?, texts) ?: return@anyExecutor
+                    val player = arg("player", target.name ?: target.uniqueId.toString())
                     sessions.delete(target, slot)
                         .thenSync { deleted ->
                             if (deleted == null) texts.send(sender, "admin.no-character-slot", player, arg("slot", slot))
@@ -75,16 +77,15 @@ internal object CharactersCommand {
                         .onFailureSync { texts.send(sender, "admin.failed", player, arg("error", it.message ?: it.javaClass.simpleName)) }
                 }
             }
-            subcommand("class") {
-                stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+            for (named in listOf(false, true)) subcommand("class") {
+                if (named) stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
                 integerArgument("slot", 1, MAX_SLOTS) { replaceSuggestions(ArgumentSuggestions.strings { (1..settings.slots).map { it.toString() }.toTypedArray() }) }
                 stringArgument("class") { replaceSuggestions(ArgumentSuggestions.stringCollection { settings.classes + NO_CLASS }) }
                 anyExecutor { sender, args ->
-                    val name = args["player"] as String
                     val slot = args["slot"] as Int
                     val classId = args["class"] as String
-                    val target = Bukkit.getOfflinePlayerIfCached(name) ?: return@anyExecutor texts.send(sender, "admin.unknown-player", arg("name", name))
-                    val player = arg("player", target.name ?: name)
+                    val target = targetOf(sender, args["player"] as String?, texts) ?: return@anyExecutor
+                    val player = arg("player", target.name ?: target.uniqueId.toString())
                     rosters.load(target.uniqueId).thenSync { roster ->
                         val character = roster.ofSlot(slot)?.character ?: return@thenSync texts.send(sender, "admin.no-character-slot", player, arg("slot", slot))
                         // The future completes on the server thread
@@ -148,10 +149,11 @@ internal object CharactersCommand {
             }
             subcommand("skin") {
                 subcommand("refresh") {
-                    stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+                    stringArgument("player", optional = true) { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
                     anyExecutor { sender, args ->
-                        val name = args["player"] as String
-                        val target = VersatiaEngine.playerOrNull(name) ?: return@anyExecutor texts.send(sender, "skin.offline", arg("name", name))
+                        val name = args["player"] as String?
+                        val target = if (name == null) sender as? Player ?: return@anyExecutor texts.send(sender, "admin.who")
+                        else VersatiaEngine.playerOrNull(name) ?: return@anyExecutor texts.send(sender, "skin.offline", arg("name", name))
                         val player = arg("player", target)
                         val dressed = skins.refresh(target)
                         screen.refreshLooks(target)
@@ -163,10 +165,15 @@ internal object CharactersCommand {
                     }
                 }
             }
-            stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
-            anyExecutor { sender, args -> lists.showOf(sender, args["player"] as String) }
+            stringArgument("player", optional = true) { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+            anyExecutor { sender, args -> targetOf(sender, args["player"] as String?, texts)?.let { lists.showOf(sender, it) } }
         }
 
     @AutoInvoke(Phase.PLUGIN_STOP)
     fun unregister() = CommandAPI.unregister(NAME, true)
+
+    /** The player called [name], online or not, or the [sender] without a name; null once the sender was told why there is none. */
+    private fun targetOf(sender: CommandSender, name: String?, texts: CharacterTexts): OfflinePlayer? =
+        if (name == null) sender as? Player ?: null.also { texts.send(sender, "admin.who") }
+        else Bukkit.getOfflinePlayerIfCached(name) ?: null.also { texts.send(sender, "admin.unknown-player", arg("name", name)) }
 }

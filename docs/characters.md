@@ -135,7 +135,7 @@ online or not; the future completes on the server thread with an `AssignResult`:
 (a class is only given while there is none, unless `admin` is true, which changes it), `NO_CHARACTER` or `DENIED`.
 `CharacterClassAssignEvent` fires first and a plugin may deny it; `CharacterClassAssignedEvent` follows once it is saved.
 The skin of the character, if its player plays it, is put on again with the look of the class, and the mannequin in the lobby
-follows. `/characters class <player> <slot> <class>` does it for an admin, changing a class too; `none` in its place takes the class away with `Characters.clearClass`, which fires `CharacterClassClearEvent` first. Skills, quests and the like
+follows. `/characters class [player] <slot> <class>` does it for an admin, changing a class too; `none` in its place takes the class away with `Characters.clearClass`, which fires `CharacterClassClearEvent` first. Skills, quests and the like
 that a class brings are the business of the plugin that listens to the event: Characters keeps the class and nothing else.
 
 ### The skin API
@@ -153,7 +153,7 @@ A look without a skin for the player wears their own skin, which the plugin keep
 change. Paper sends a new skin as a respawn of the player, so a skin goes on a tick after a join, and
 nothing is sent when the skin stays the same. It goes on when a character becomes the one a player
 plays, after a deletion, at every start and reload of the plugin, and on `Characters.refreshSkin` and
-`/characters skin refresh <player>`, which also says which look and rank the player wears. A rank
+`/characters skin refresh [player]`, which also says which look and rank the player wears. A rank
 change shows at the next of these; the plugin follows no permission plugin.
 
 ## Joining and the lobby
@@ -179,7 +179,7 @@ their slots, theirs alone (entities visible to them only, never saved with the w
 mannequin wears its look and its armour and off hand, with `selection.character` above it (class,
 level, play time); a free slot's wears the skin of `free-slots` in `skins/`, with `selection.free`.
 `CharacterSlotShowEvent` lets a plugin change the look and the text, or hide a slot; on
-`Characters.refreshSkin` and `/characters skin refresh <player>` the player's mannequins take the skins
+`Characters.refreshSkin` and `/characters skin refresh [player]` the player's mannequins take the skins
 and texts it gives then, in place. A click, left or right, plays the character as `/character play`
 does; players in the lobby are hidden from each other until they play a character. While anyone is in
 the lobby, the chunks of the mannequins' places stay loaded.
@@ -210,6 +210,9 @@ refused, so nobody plays on missing data. Another plugin keeping data per charac
 
 ## Corner cases
 
+- **No class**: the shipped `config.yml` lists none and `messages/characters.yml` names none, so nothing is
+  appended to a server's files; characters stay without a class until the server lists its own, and a listed class
+  without a name under `class:` fails the start or the reload, naming it.
 - **A class removed from `classes`** keeps its characters; `/character` lists them as unavailable and
   nobody can play them until the class is back. A **slot above `slots`** (after the number was lowered)
   keeps its character too, which `/character` lists and the player plays with `/character play <slot>`, but the

@@ -26,6 +26,7 @@ import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareItemCraftEvent
+import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.event.player.PlayerLevelChangeEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.CraftingInventory
@@ -48,6 +49,17 @@ internal class StatsIconListener(
     @EventHandler
     fun onInventoryClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
+        icon.takeFromGrid(event.view)
+        scope.launch {
+            yield()
+            if (player.isOnline && characters[player] != null) icon.ensure(player)
+        }
+    }
+
+    /** Entering creative or spectator mode takes the icon away, leaving it pins it again; see [StatsIconSlot.ensure]. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onGameModeChange(event: PlayerGameModeChangeEvent) {
+        val player = event.player
         scope.launch {
             yield()
             if (player.isOnline && characters[player] != null) icon.ensure(player)

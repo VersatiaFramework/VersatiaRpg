@@ -50,13 +50,13 @@ class MigrationsTest {
             migrate(connection, "V1__create_characters.sql", "V2__playing.sql")
             insert(connection, first, "mage", "2026-01-02T10:00:00Z", playing = true)
             insert(connection, first, "warrior", "2026-01-01T10:00:00Z")
-            insert(connection, first, "archer", "2026-01-03T10:00:00Z")
+            insert(connection, first, "hunter", "2026-01-03T10:00:00Z")
             insert(connection, second, "mage", "2026-02-01T10:00:00Z")
             migrate(connection, "V3__character_slots.sql")
             assertEquals(
                 listOf(
                     listOf(first.toString(), 1, "warrior", false, "world"), listOf(first.toString(), 2, "mage", true, "world"),
-                    listOf(first.toString(), 3, "archer", false, "world"), listOf(second.toString(), 1, "mage", false, "world"),
+                    listOf(first.toString(), 3, "hunter", false, "world"), listOf(second.toString(), 1, "mage", false, "world"),
                 ).sortedWith(compareBy({ it[0] as String }, { it[1] as Int })),
                 rows(connection),
             )

@@ -22,11 +22,12 @@ import dev.versatia.text.arg
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 
 /**
- * `/charstats <player>` shows the points of the five stats of the character a player plays and the pool left to give
- * out, `/charstats <player> <stat> <points>` sets one of them for good (saved with the character), `+N` and `-N` adding
- * and taking away. It is not held to the pool: more than the level earned leaves the pool negative. The player must be
+ * `/charstats [player]` shows the points of the five stats of the character a player plays and the pool left to give
+ * out, `/charstats [player] <stat> <points>` sets one of them for good (saved with the character), `+N` and `-N` adding
+ * and taking away; without a name, the sender's own. It is not held to the pool: more than the level earned leaves the pool negative. The player must be
  * online and playing a character. Registered only while CommandAPI, VersatiaRpg-Characters and
  * VersatiaModule-Database are on the server.
  */
@@ -42,8 +43,9 @@ internal object CharStatsCommand {
             return if (key in stats) stats.nameOf(key) else Component.text(stat.id)
         }
 
-        fun run(sender: CommandSender, name: String, statId: String?, amount: String?) {
-            val player = VersatiaEngine.playerOrNull(name) ?: return messages["charstats.offline"].send(sender, arg("name", name))
+        fun run(sender: CommandSender, name: String?, statId: String?, amount: String?) {
+            val player = if (name == null) sender as? Player ?: return messages["charstats.who"].send(sender)
+            else VersatiaEngine.playerOrNull(name) ?: return messages["charstats.offline"].send(sender, arg("name", name))
             val own = points[player] ?: return messages["charstats.no-character"].send(sender, arg("player", player))
             if (statId == null) {
                 val list = PointStat.entries.map { messages["charstats.entry"].get(arg("stat", nameOf(it)), arg("points", own[it])) }
@@ -68,12 +70,12 @@ internal object CharStatsCommand {
             )
         }
 
-        commandAPICommand(NAME, plugin) {
+        for (named in listOf(false, true)) commandAPICommand(NAME, plugin) {
             withPermission(PERMISSION)
-            stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
+            if (named) stringArgument("player") { replaceSuggestions(ArgumentSuggestions.stringCollection { VersatiaEngine.onlinePlayers.map { it.name } }) }
             multiLiteralArgument("stat", *PointStat.entries.map { it.id }.toTypedArray(), optional = true)
             stringArgument("points", optional = true) { replaceSuggestions(ArgumentSuggestions.strings("10", "+5", "-5")) }
-            anyExecutor { sender, args -> run(sender, args["player"] as String, args["stat"] as String?, args["points"] as String?) }
+            anyExecutor { sender, args -> run(sender, args["player"] as String?, args["stat"] as String?, args["points"] as String?) }
         }
     }
 

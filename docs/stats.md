@@ -56,7 +56,7 @@ a character holds more than its level earned, such as after a lost level. `StatP
 read and set them by; `set` is absolute per stat, `save` refuses points beyond what the level earned. Each of the five
 stats must also be defined in the `stats` of stats.yml, or the plugin fails to start naming its `points` key.
 
-`/charstats <player>` shows a character's points and the pool; `/charstats <player> <stat> <points>` sets a stat
+`/charstats [player]` shows a character's points and the pool; `/charstats [player] <stat> <points>` sets a stat
 (`+N` adds, `-N` takes away). It is not held to the pool: points beyond what the level earned leave it negative,
 and the distribution window then lets the player take the deficit from any stat. Points taken away return to the
 pool. Permission `versatia.stats.command.charstats` (operators).
@@ -64,7 +64,8 @@ pool. Permission `versatia.stats.command.charstats` (operators).
 ## The distribution window
 
 A character's player carries a stats icon pinned in the bottom-right slot of the crafting grid (under the quest
-journal's slot, if one sits there), its stack size the pool left (1–64; the exact pool is in its lore). Clicking it,
+journal's slot, if one sits there), an enchanted book while there are points to give out and a plain book otherwise
+(the exact pool is in its lore); there is none in creative and spectator mode. Clicking it,
 left or right, opens a dialog listing the five stats with their points: `+` stages a point while the pool is above
 zero, `-` takes a staged point back, and only going below the points saved at opening is refused — unless the pool
 is below zero, where `-` may take points below the saved ones by the deficit to even it out. `Zatwierdź` saves the
