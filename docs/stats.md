@@ -64,7 +64,8 @@ pool. Permission `versatia.stats.command.charstats` (operators).
 ## The distribution window
 
 A character's player carries a stats icon pinned in the bottom-right slot of the crafting grid (under the quest
-journal's slot, if one sits there), its stack size the pool left (1–64; the exact pool is in its lore). Clicking it,
+journal's slot, if one sits there), an enchanted book while there are points to give out and a plain book otherwise
+(the exact pool is in its lore); there is none in creative and spectator mode. Clicking it,
 left or right, opens a dialog listing the five stats with their points: `+` stages a point while the pool is above
 zero, `-` takes a staged point back, and only going below the points saved at opening is refused — unless the pool
 is below zero, where `-` may take points below the saved ones by the deficit to even it out. `Zatwierdź` saves the
