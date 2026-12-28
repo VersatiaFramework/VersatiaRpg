@@ -47,7 +47,7 @@ internal class ItemsBridge(private val items: Items) : ItemsLink {
     override fun problemOf(typeId: String, parameters: Map<String, String>): String? {
         val type = items.types[typeId] ?: return "$typeId is no type of items.yml"
         val known = type.requiredParameters + type.optionalParameters
-        // itemTier is no parameter of the type: MaRPG adds it to equipment, so only making the item tells whether it takes it
+        // tier is no parameter of the type: MaRPG adds it to equipment, so only making the item tells whether it takes it
         val unknown = parameters.keys - known.toSet() - SellPricing.TIER
         if (unknown.isNotEmpty()) return "$typeId takes no parameter $unknown"
         val missing = ItemParameters.missing(type.requiredParameters, parameters, items.parameterDefaults)

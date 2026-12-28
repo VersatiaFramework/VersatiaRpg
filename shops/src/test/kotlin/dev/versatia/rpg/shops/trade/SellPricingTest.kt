@@ -30,7 +30,7 @@ class SellPricingTest {
 
     @Test
     fun `the 40 percent is of the variant sold, so selling it back never pays more`() {
-        val upgraded = ware(buy = 1000, sell = null, parameters = mapOf("upgradeLevel" to "9", "itemTier" to "2"))
+        val upgraded = ware(buy = 1000, sell = null, parameters = mapOf("upgradeLevel" to "9", "tier" to "2"))
         assertEquals(399L, paid(upgraded, 2, 9))
         assertEquals(21L, paid(upgraded, 1, 0))
     }
@@ -60,10 +60,10 @@ class SellPricingTest {
     @Test
     fun `a ware's parameters narrow nothing, those of an entry only bought by and sell-parameters do`() {
         assertEquals(100L, paid(ware(parameters = mapOf("upgradeLevel" to "0")), 1, 3))
-        val tierOnly = ware(buy = null, parameters = mapOf("itemTier" to "2"))
+        val tierOnly = ware(buy = null, parameters = mapOf("tier" to "2"))
         assertNull(paid(tierOnly, 1, 0))
         assertEquals(325L, paid(tierOnly, 2, 3))
-        val exact = ware(only = mapOf("itemTier" to "1", "upgradeLevel" to "3"))
+        val exact = ware(only = mapOf("tier" to "1", "upgradeLevel" to "3"))
         assertEquals(100L, paid(exact, 1, 3))
         assertNull(paid(exact, 1, 4))
         assertNull(paid(exact, 2, 3))

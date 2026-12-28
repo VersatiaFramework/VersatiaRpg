@@ -212,7 +212,7 @@ internal object ShopEntries {
         }
     }
 
-    /** The only tier or upgrade an entry buys: `{itemTier: 2, upgradeLevel: 3}`, either or both. */
+    /** The only tier or upgrade an entry buys: `{tier: 2, upgradeLevel: 3}`, either or both. */
     private fun sellParameters(path: String, raw: Any?): Map<String, String> = parameters(path, raw).onEach { (name, value) ->
         val range = SELL_PARAMETERS[name]
             ?: throw ConfigurationValueException("Value at \"$path\" names $name; what an entry buys is narrowed only by ${SELL_PARAMETERS.keys}")

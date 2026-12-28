@@ -7,7 +7,7 @@
 # kupisz. Brak sell przy buy: sklep płaci za sztukę 40% jej ceny kupna (a gdy wychodzi mniej niż 1, nie odkupuje);
 # sell: none, że tego nie sprzedasz. sell to cena za Tier 1 +0 i rośnie o siebie z każdym ulepszeniem
 # (+1 to dwa razy tyle, Tier 2 +0 tyle co Tier 1 +9). Sklep odkupuje każdy tier i ulepszenie przedmiotu; wyjątek:
-# sell-parameters: {itemTier: 2, upgradeLevel: 3} albo parameters we wpisie bez buy. Ceny to całe
+# sell-parameters: {tier: 2, upgradeLevel: 3} albo parameters we wpisie bez buy. Ceny to całe
 # poteflony sakiewki postaci (VersatiaEconomy).
 # Sklep wciąga też archetypy z archetypes/ (np. swords.yml): `archetypes: [swords]`,
 # wyrzuca z nich wpisy przez `remove: [stone_sword]` i zmienia ceny przez

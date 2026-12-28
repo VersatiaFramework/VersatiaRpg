@@ -22,7 +22,7 @@ internal object SellPricing {
     const val SHARE_OF_BUY = 40
     const val STEPS_PER_TIER = 9
     const val UPGRADE = "upgradeLevel"
-    const val TIER = "itemTier"
+    const val TIER = "tier"
 
     /** The tiers of MaRPG (`tiers` of its config.yml), the lowest first, as it keeps them in an item's data. */
     private val TIERS = listOf("common", "solid", "exceptional", "splendid", "legendary", "divine")

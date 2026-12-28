@@ -47,13 +47,13 @@ An entry of an item buys **every tier and upgrade** of its type. The price grows
 `trade/SellPricing.kt` alone so that it can be replaced:
 
 - a price to sell is that of **one item of tier 1, +0**, and every step adds it once more: with 25, +1 pays 50, +9 pays 250,
-- tier n +0 pays as much as tier n-1 +9 (tier 2 +0 is 250, tier 2 +9 is 475); tiers are MaRPG's `itemTier`, read from
+- tier n +0 pays as much as tier n-1 +9 (tier 2 +0 is 250, tier 2 +9 is 475); tiers are MaRPG's `tier`, read from
   the item's `marpg:tier`; an item without tiers or upgrades is tier 1, +0,
 - an entry with `buy` and no `sell` is bought back at 40% of what one item of the ware costs (`buy` divided by
   `amount`), and not at all when that comes out below 1; `sell: none` turns buying back off.
 
-To buy only some variants, name them: `sell-parameters: {itemTier: 2}` (every upgrade of tier 2),
-`sell-parameters: {itemTier: 2, upgradeLevel: 3}` (that one). In an entry without `buy`, `itemTier` and `upgradeLevel` of
+To buy only some variants, name them: `sell-parameters: {tier: 2}` (every upgrade of tier 2),
+`sell-parameters: {tier: 2, upgradeLevel: 3}` (that one). In an entry without `buy`, `tier` and `upgradeLevel` of
 `parameters` do the same. The `parameters` of a ware the shop sells say only what is sold. When several entries of one
 item buy a stack, the one narrowed the most wins. Among the stacks of one ware (the same item and parameters, another
 `amount`) a written `sell` wins, and without one the smallest stack alone says what is paid, or with `sell: none` that

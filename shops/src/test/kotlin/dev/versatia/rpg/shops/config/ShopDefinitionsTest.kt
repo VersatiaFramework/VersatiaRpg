@@ -225,9 +225,9 @@ class ShopDefinitionsTest {
 
     @Test
     fun `sell-parameters name the only tier or upgrade bought`() {
-        val entry = shops("s:\n  title: S\n  entries:\n    - {item: sword_1, buy: 120, sell-parameters: {itemTier: 2, upgradeLevel: 3}}\n").getValue("s").entries.single()
-        assertEquals(mapOf("itemTier" to "2", "upgradeLevel" to "3"), entry.sellParameters)
-        for (wrong in listOf("{itemTier: 7}", "{upgradeLevel: 10}", "{quality: 1}")) {
+        val entry = shops("s:\n  title: S\n  entries:\n    - {item: sword_1, buy: 120, sell-parameters: {tier: 2, upgradeLevel: 3}}\n").getValue("s").entries.single()
+        assertEquals(mapOf("tier" to "2", "upgradeLevel" to "3"), entry.sellParameters)
+        for (wrong in listOf("{tier: 7}", "{upgradeLevel: 10}", "{quality: 1}")) {
             assertFailsWith<ConfigurationValueException>(wrong) {
                 shops("s:\n  title: S\n  entries:\n    - {item: sword_1, buy: 120, sell-parameters: $wrong}\n")
             }
