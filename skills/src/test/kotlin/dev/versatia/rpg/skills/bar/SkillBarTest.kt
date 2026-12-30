@@ -6,6 +6,7 @@ import dev.versatia.rpg.skills.MemorySkills
 import dev.versatia.rpg.skills.config.OutOfCombat
 import dev.versatia.rpg.skills.config.SkillSettings
 import dev.versatia.rpg.skills.event.SkillIconShowEvent
+import dev.versatia.rpg.skills.event.SkillUseEvent
 import dev.versatia.rpg.skills.loreText
 import dev.versatia.rpg.skills.registeredSkill
 import dev.versatia.rpg.skills.registry.SkillRegistry
@@ -283,6 +284,24 @@ class SkillBarTest {
         assertNull(fill())
         cooled(20)
         assertEquals(0, fill())
+    }
+
+    @Test
+    fun `a use denied with an empty reason tells the player nothing, one denied without a reason the plugin's own sentence`() {
+        settings.useUnderwater = true
+        settings.useInAir = true
+        skills[player] = learned("strike")
+        val uses = SkillUses(registry, skills.sets, bar, FakeMessages(mapOf("use-denied" to "denied")), Logger.getLogger("test"), Hits(), settings)
+        var deny: (SkillUseEvent) -> Unit = { it.deny(Component.empty()) }
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onUse(event: SkillUseEvent) = deny(event)
+        }, plugin)
+        assertFalse(uses.use(player, "strike"))
+        assertNull(player.nextComponentMessage())
+        deny = { it.isCancelled = true }
+        assertFalse(uses.use(player, "strike"))
+        assertEquals(Component.text("denied"), player.nextComponentMessage())
     }
 
     @Test

@@ -9,6 +9,7 @@ import dev.versatia.rpg.combat.event.DodgedEvent
 import java.time.Instant
 import java.util.UUID
 import kotlin.time.toJavaDuration
+import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -35,7 +36,8 @@ internal class Dodges(private val modes: CombatModes, private val settings: Comb
         val strength = settings.dodgeStrength * if (settings.dodgeScalesWithSpeed) DodgeSpeed.of(player) else 1.0
         val dodge = DodgeEvent(player, direction, strength, settings.dodgeLift)
         if (!dodge.callEvent()) {
-            dodge.reason?.let(player::sendMessage) ?: messages["dodge-denied"].send(player)
+            val reason = dodge.reason ?: messages["dodge-denied"].get()
+            if (reason != Component.empty()) player.sendMessage(reason)
             return
         }
         val velocity = dodge.direction.setY(0).normalize().multiply(dodge.strength).setY(dodge.lift)

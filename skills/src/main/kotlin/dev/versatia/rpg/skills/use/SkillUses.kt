@@ -15,6 +15,7 @@ import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.toJavaDuration
+import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.util.BoundingBox
 
@@ -57,7 +58,8 @@ internal class SkillUses(
         }
         val event = SkillUseEvent(player, id, 1, skill.action.cooldown)
         if (!event.callEvent()) {
-            player.sendMessage(event.reason ?: messages["use-denied"].get(skillArgument))
+            val reason = event.reason ?: messages["use-denied"].get(skillArgument)
+            if (reason != Component.empty()) player.sendMessage(reason)
             return false
         }
         try {

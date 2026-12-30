@@ -90,6 +90,7 @@ class DodgeEvent(val player: Player, direction: Vector, var strength: Double, va
     var reason: Component? = null
         private set
 
+    /** Denies it for [reason], which the player reads; an empty component tells them nothing, for a plugin that shows it another way. */
     fun deny(reason: Component) {
         this.reason = reason
         cancelled = true
