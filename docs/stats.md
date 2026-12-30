@@ -48,7 +48,8 @@ takes its name from each player's game language, unless the file names it too (`
 With VersatiaRpg-Characters on the server, a character also holds points of five stats (`dexterity`, `agility`,
 `constitution`, `strength`, `intelligence`), saved per character in `{prefix}character_stats` and given to its player
 as the `character` part, beside what items and bonuses give. They are loaded while the character is played and gone
-when it is left, deleted or its player leaves. The pool left to give out is never stored: it is `points.starting`
+when it is left, deleted or its player leaves. A load that fails is logged as an error and tried again when the player
+opens their stats or `/charstats` asks for them, which say so. The pool left to give out is never stored: it is `points.starting`
 (a character begins with 30) plus `points.per-level` (default 1) for every experience level beyond the
 first, minus all points already given out, each of the five stats naming in stats.yml the stat its points add to.
 The pool is therefore always in step with the character's level, however the level changed; it can go negative when

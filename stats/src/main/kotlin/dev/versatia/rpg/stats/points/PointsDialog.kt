@@ -36,7 +36,7 @@ import org.bukkit.entity.Player
 @ConditionalOnPlugin("VersatiaRpg-Characters", "VersatiaModule-Database")
 @LocalBean
 internal class PointsDialog(
-    private val points: StatPoints,
+    private val points: StatPointsImpl,
     private val characters: Characters,
     private val stats: Stats,
     private val settings: PointSettings,
@@ -46,9 +46,12 @@ internal class PointsDialog(
 ) {
     fun open(player: Player) {
         val character = characters[player] ?: return messages["points.no-character"].send(player)
-        val base = points[player] ?: return messages["points.not-loaded"].send(player)
+        val base = points[player] ?: return sendMissing(player)
         safely(player) { show(player, character.id, base, base, saved = false) }
     }
+
+    private fun sendMissing(player: Player) =
+        messages[if (points.check(player) == PointsState.FAILED) "points.load-failed" else "points.not-loaded"].send(player)
 
     private fun show(player: Player, characterId: UUID, base: CharacterPoints, staged: CharacterPoints, saved: Boolean) {
         if (!player.isOnline || characters[player]?.id != characterId) return
@@ -212,7 +215,7 @@ internal class PointsDialog(
         }
         val fresh = points[clicker]
         if (fresh == null) {
-            messages["points.not-loaded"].send(clicker)
+            sendMissing(clicker)
             return
         }
         // Changed elsewhere since drawn: restart from the saved points instead of overwriting them.
@@ -223,7 +226,7 @@ internal class PointsDialog(
         if (points.save(clicker, staged)) {
             showAgain(clicker, characterId, staged, staged, saved = true)
         } else if (Allocation.canConfirm(clicker.level, staged.clamped(), settings.starting, settings.perLevel)) {
-            messages["points.not-loaded"].send(clicker)
+            sendMissing(clicker)
         } else {
             // Below what the level earned: reopen with the deficit spelled out, nothing saved.
             showAgain(clicker, characterId, base, staged, saved = false)
@@ -254,7 +257,7 @@ internal class PointsDialog(
                     }
                     val fresh = points[clicker]
                     if (fresh == null) {
-                        messages["points.not-loaded"].send(clicker)
+                        sendMissing(clicker)
                         return@safely
                     }
                     // Changed elsewhere since drawn: restart staging from the saved points, drop the click.

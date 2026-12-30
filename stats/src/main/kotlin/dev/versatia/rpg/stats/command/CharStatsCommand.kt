@@ -17,7 +17,8 @@ import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.StatsPlugin
 import dev.versatia.rpg.stats.config.PointSettings
 import dev.versatia.rpg.stats.points.PointStat
-import dev.versatia.rpg.stats.points.StatPoints
+import dev.versatia.rpg.stats.points.PointsState
+import dev.versatia.rpg.stats.points.StatPointsImpl
 import dev.versatia.text.arg
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
@@ -37,7 +38,7 @@ internal object CharStatsCommand {
     const val PERMISSION = "versatia.stats.command.charstats"
 
     @AutoInvoke(Phase.PLUGIN_START_ONLY)
-    fun register(plugin: StatsPlugin, points: StatPoints, stats: Stats, settings: PointSettings, messages: Messages) {
+    fun register(plugin: StatsPlugin, points: StatPointsImpl, stats: Stats, settings: PointSettings, messages: Messages) {
         fun nameOf(stat: PointStat): Component {
             val key = settings.statOf(stat)
             return if (key in stats) stats.nameOf(key) else Component.text(stat.id)
@@ -46,7 +47,11 @@ internal object CharStatsCommand {
         fun run(sender: CommandSender, name: String?, statId: String?, amount: String?) {
             val player = if (name == null) sender as? Player ?: return messages["charstats.who"].send(sender)
             else VersatiaEngine.playerOrNull(name) ?: return messages["charstats.offline"].send(sender, arg("name", name))
-            val own = points[player] ?: return messages["charstats.no-character"].send(sender, arg("player", player))
+            val own = points[player] ?: return when (points.check(player)) {
+                PointsState.NO_CHARACTER -> messages["charstats.no-character"]
+                PointsState.FAILED -> messages["charstats.load-failed"]
+                else -> messages["charstats.not-loaded"]
+            }.send(sender, arg("player", player))
             if (statId == null) {
                 val list = PointStat.entries.map { messages["charstats.entry"].get(arg("stat", nameOf(it)), arg("points", own[it])) }
                 return messages["charstats.shown"].send(

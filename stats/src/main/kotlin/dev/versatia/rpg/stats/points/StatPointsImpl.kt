@@ -14,6 +14,8 @@ import dev.versatia.rpg.characters.event.CharacterSelectedEvent
 import dev.versatia.rpg.stats.Stats
 import dev.versatia.rpg.stats.config.PointSettings
 import dev.versatia.rpg.stats.icon.StatsIconSlot
+import java.util.UUID
+import java.util.logging.Level
 import java.util.logging.Logger
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -36,7 +38,15 @@ internal class StatPointsImpl(
     private val icon: StatsIconSlot,
     private val logger: Logger,
 ) : StatPoints, Listener {
-    override fun get(player: Player) = characters[player]?.let { points[it.id] }
+    private val loaded = LoadedPoints(points)
+
+    override fun get(player: Player) = characters[player]?.let { loaded[it.id] }
+
+    /** Whether the points of [player] are there, and if not, why; points that failed to load are loaded again. */
+    fun check(player: Player): PointsState {
+        val character = characters[player] ?: return PointsState.NO_CHARACTER
+        return loaded.stateOf(character.id).also { if (it == PointsState.FAILED) select(player) }
+    }
 
     override fun available(player: Player): Int {
         val own = get(player) ?: return 0
@@ -45,20 +55,16 @@ internal class StatPointsImpl(
 
     override fun set(player: Player, stat: PointStat, amount: Int): Boolean {
         val character = characters[player] ?: return false
-        if (character.id !in points) return false
-        points.update(character.id) { it.with(stat, amount.coerceAtLeast(0)) }
-        points.save(character.id)
+        if (!loaded.change(character.id) { it.with(stat, amount.coerceAtLeast(0)) }) return false
         apply(player)
         return true
     }
 
     override fun save(player: Player, value: CharacterPoints): Boolean {
         val character = characters[player] ?: return false
-        if (character.id !in points) return false
         val cleaned = value.copy(id = character.id).clamped()
         if (!Allocation.canConfirm(player.level, cleaned, settings.starting, settings.perLevel)) return false
-        points.update(character.id) { cleaned }
-        points.save(character.id)
+        if (!loaded.change(character.id) { cleaned }) return false
         apply(player)
         return true
     }
@@ -72,16 +78,17 @@ internal class StatPointsImpl(
     @EventHandler
     fun onDeselected(event: CharacterDeselectedEvent) {
         stats.remove(event.player, SOURCE)
-        points.evict(event.character.id)
+        forget(event.character.id)
     }
 
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
-        characters[event.player]?.let { points.evict(it.id) }
+        characters[event.player]?.let { forget(it.id) }
     }
 
     @EventHandler
     fun onDeleted(event: CharacterDeletedEvent) {
+        loaded.drop(event.character.id)
         points.delete(event.character.id)
         // Deleting the played character fires no deselect: its part and icon must go here, unless another character is played already.
         VersatiaEngine.playerOrNull(event.character.account)?.let { player ->
@@ -90,12 +97,25 @@ internal class StatPointsImpl(
         }
     }
 
+    private fun forget(id: UUID) {
+        loaded.drop(id)
+        points.evict(id)
+    }
+
     private fun select(player: Player) {
         val character = characters[player] ?: return
+        fun plays() = player.isOnline && characters[player]?.id == character.id
+        loaded.loading(character.id)
         points.load(character.id)
-            .thenSync { if (player.isOnline && characters[player]?.id == character.id) apply(player) }
+            .thenSync {
+                if (plays()) {
+                    loaded.loaded(character.id, it)
+                    apply(player)
+                }
+            }
             .onFailureSync { error ->
-                logger.warning("The points of character ${character.id} could not be loaded: ${error.message}")
+                if (plays()) loaded.failed(character.id)
+                logger.log(Level.SEVERE, "The points of character ${character.id} of ${player.name} could not be loaded; they are loaded again once the player opens their stats.", error)
             }
     }
 

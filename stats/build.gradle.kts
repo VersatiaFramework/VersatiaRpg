@@ -15,6 +15,7 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.versatia.api)
+    testImplementation(libs.versatia.database)
     // MockBukkit leaves the Paper API to the test runtime classpath
     testImplementation(libs.paper.api)
     testImplementation(libs.mockbukkit)

@@ -38,6 +38,7 @@ points:
   no-character: "<negative>Nie grasz teraz żadną postacią.</negative>"
   stale: "<negative>Okno nieaktualne — otwórz statystyki ponownie.</negative>"
   not-loaded: "<negative>Punkty postaci jeszcze się ładują — spróbuj za chwilę.</negative>"
+  load-failed: "<negative>Nie udało się wczytać punktów postaci. Wczytuję je jeszcze raz — spróbuj za chwilę.</negative>"
   icon-title: "<label>Statystyki</label>"
   icon-pool: "<label>Punkty do rozdania:</label> {points}"
   icon-hint: "<hint>Kliknij, żeby rozdać punkty</hint>"
@@ -52,3 +53,5 @@ charstats:
   offline: "<negative>Gracza {name} nie ma na serwerze."
   who: "<negative>Podaj nazwę gracza: tylko gracz może ją pominąć."
   no-character: "<negative>{player} nie gra teraz żadną postacią."
+  not-loaded: "<negative>Punkty postaci gracza {player} jeszcze się ładują — spróbuj za chwilę."
+  load-failed: "<negative>Nie udało się wczytać punktów postaci gracza {player}. Wczytuję je jeszcze raz — spróbuj za chwilę."
