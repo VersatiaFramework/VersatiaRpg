@@ -25,6 +25,7 @@ internal class SkillBar(
     private val registry: SkillRegistry,
     private val sets: SkillSets,
     private val icons: SkillIcons,
+    private val loadings: Loadings,
 ) {
     /** The number of places, which are hotbar slots 0 to `size - 1`, as Bukkit counts them; players count from 1. */
     val size get() = settings.barSize
@@ -39,6 +40,7 @@ internal class SkillBar(
         val inventory = player.inventory
         val now = Instant.now()
         val slots = layout(player, set)
+        loadings.keep(player, set.skills.filter { it.left(now) != null }.mapTo(HashSet()) { it.id })
         for (place in 0 until size) {
             val current = inventory.getItem(place)?.takeUnless { it.isEmpty }
             val shown = icons.skillOf(current)
@@ -84,6 +86,7 @@ internal class SkillBar(
 
     /** Takes every icon away from [player], wherever it is. */
     fun clear(player: Player) {
+        loadings.forget(player)
         val inventory = player.inventory
         for (slot in 0 until inventory.size) if (icons.skillOf(inventory.getItem(slot)) != null) inventory.setItem(slot, null)
         if (icons.skillOf(player.itemOnCursor) != null) player.setItemOnCursor(null)

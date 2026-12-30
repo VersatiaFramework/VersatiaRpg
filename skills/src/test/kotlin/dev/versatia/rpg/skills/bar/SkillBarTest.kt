@@ -33,6 +33,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerItemHeldEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.ServerMock
@@ -55,8 +56,9 @@ class SkillBarTest {
         server = MockBukkit.mock()
         player = server.addPlayer()
         plugin = MockBukkit.createMockPlugin()
-        icons = SkillIcons(plugin, settings, loreText)
-        bar = SkillBar(settings, registry, skills.sets, icons)
+        val loadings = Loadings()
+        icons = SkillIcons(plugin, settings, loreText, loadings)
+        bar = SkillBar(settings, registry, skills.sets, icons, loadings)
         registry.register(listOf(registeredSkill("strike", Material.IRON_SWORD), registeredSkill("dash")))
     }
 
@@ -71,7 +73,8 @@ class SkillBarTest {
         val cooling = icons.icon(player, skill, 4.seconds)
         assertEquals(1, cooling.amount)
         assertEquals(100, cooling.getData(DataComponentTypes.MAX_DAMAGE))
-        assertEquals(80, cooling.getData(DataComponentTypes.DAMAGE))
+        assertEquals(100, cooling.getData(DataComponentTypes.DAMAGE), "a cooldown shorter than the skill's starts empty")
+        assertEquals(50, icons.update(player, cooling, skill, 2.seconds)?.getData(DataComponentTypes.DAMAGE))
         assertEquals(1, cooling.getData(DataComponentTypes.MAX_STACK_SIZE))
         assertEquals(100, icons.icon(player, skill, 150.seconds).getData(DataComponentTypes.DAMAGE), "a cooldown longer than the skill's starts empty")
         val ready = icons.icon(player, skill, null)
@@ -84,7 +87,7 @@ class SkillBarTest {
         val skill = registry.require("strike")
         val cooling = icons.icon(player, skill, 2300.milliseconds)
         assertNull(icons.update(player, cooling, skill, 2299.milliseconds))
-        assertEquals(30, icons.update(player, cooling, skill, 1500.milliseconds)?.getData(DataComponentTypes.DAMAGE))
+        assertEquals(50, icons.update(player, cooling, skill, 1150.milliseconds)?.getData(DataComponentTypes.DAMAGE))
         assertEquals(Material.IRON_SWORD, icons.update(player, cooling, skill, null)?.type)
         assertEquals(Material.GRAY_DYE, cooling.type)
     }
@@ -107,7 +110,7 @@ class SkillBarTest {
         action.lastsFor = null
         val cooling = icons.update(player, lasting, skill, 2.seconds)!!
         assertEquals(1, cooling.amount)
-        assertEquals(40, cooling.getData(DataComponentTypes.DAMAGE))
+        assertEquals(100, cooling.getData(DataComponentTypes.DAMAGE), "it starts from empty for what is left")
     }
 
     @Test
@@ -266,6 +269,20 @@ class SkillBarTest {
         assertFalse(uses.use(player, "strike"))
         assertEquals(0, strike.uses)
         assertNull(bar.shown(player).first())
+    }
+
+    @Test
+    fun `a cooldown over or taken away is forgotten, so the next one starts from empty`() {
+        val fill = { player.inventory.getItem(0)?.persistentDataContainer?.get(NamespacedKey(plugin, "fill"), PersistentDataType.INTEGER) }
+        val cooled = { seconds: Long -> skills[player] = learned("strike").cooled("strike", Instant.now().plusSeconds(seconds)); bar.refresh(player) }
+        cooled(60)
+        cooled(30)
+        assertTrue(fill() in 49..51, "half of it has passed, not ${fill()}%")
+        skills[player] = learned("strike")
+        bar.refresh(player)
+        assertNull(fill())
+        cooled(20)
+        assertEquals(0, fill())
     }
 
     @Test

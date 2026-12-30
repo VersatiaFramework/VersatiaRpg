@@ -32,7 +32,7 @@ import org.bukkit.plugin.Plugin
  * look, and glints once full. An icon gives no attributes.
  */
 @LocalBean
-internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, private val text: Text) {
+internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, private val text: Text, private val loadings: Loadings) {
     private val skillKey = NamespacedKey(plugin, "skill")
     private val coolingKey = NamespacedKey(plugin, "cooling")
     private val unusableKey = NamespacedKey(plugin, "unusable")
@@ -125,16 +125,15 @@ internal class SkillIcons(plugin: Plugin, private val settings: SkillSettings, p
 
     /**
      * How full the bar under the icon of [skill] is for [player], in its steps, [STEPS] when full: while the skill cools
-     * down, the share of its cooldown that has passed, measured against the skill's cooldown, or the time left when that
-     * is longer; else its charge. Null for no bar: a skill ready without a charge, and one still [lasting], whose icon
-     * counts the seconds it lasts instead.
+     * down, the share of that time that has passed ([Loadings]), whoever set it; else its charge. Null for no bar: a skill ready without
+     * a charge, and one still [lasting], whose icon counts the seconds it lasts instead.
      */
     private fun fillOf(player: Player, skill: RegisteredSkill, left: Duration?, lasting: Duration?): Int? = when {
-        lasting != null -> null
-        left != null -> {
-            val whole = maxOf(skill.action.cooldown, left)
-            ((whole - left) / whole * STEPS).toInt().coerceIn(0, STEPS - 1)
+        lasting != null -> {
+            loadings.forget(player, skill.id)
+            null
         }
+        left != null -> (loadings.passed(player, skill.id, left) * STEPS).toInt().coerceAtMost(STEPS - 1)
         else -> skill.action.charge(player)?.let { (it.coerceIn(0.0, 1.0) * STEPS).toInt() }
     }
 

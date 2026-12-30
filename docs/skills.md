@@ -102,11 +102,12 @@ while it is on) with the bar of a damaged tool under it, filling with the charge
 icon glints. Such an icon is a stack of one item. The icons follow it within a quarter of a second. It changes the look
 only: a listener of `SkillUseEvent` keeps the skill from being used before it is full and says why.
 
-A cooling icon is a stack of one item too: the same bar fills as its cooldown passes, measured against the skill's
-`cooldown` (or the time left, when a listener set a longer one). A skill whose use lasts a while, such as a buff,
-answers `lasting(player)` with the time it still lasts, `null` by default and once it is over. Meanwhile its icon shows
-`active-model` (or the ready look) and counts the seconds left, rounded up and at most 99, without a bar, which a stack of more
-than one item cannot have; then the bar shows the rest of the cooldown.
+A cooling icon is a stack of one item too: the same bar fills evenly from the moment its cooldown was set to its end,
+whether its use set it or `Skills.cooldown`. A cooldown shortened meanwhile moves the bar ahead, one set to end later
+starts it anew. A skill whose use lasts a while, such as a buff, answers `lasting(player)` with the time it still lasts,
+`null` by default and once it is over. Meanwhile its icon shows `active-model` (or the ready look) and counts the
+seconds left, rounded up and at most 99, without a bar, which a stack of more than one item cannot have; then the bar
+shows the rest of the cooldown, from empty.
 
 ## API
 
